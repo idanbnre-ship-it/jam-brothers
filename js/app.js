@@ -57,11 +57,11 @@ async function setupUpdates() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
 }
 
-/** Splash: visible for at least ~1.2s from app start, then fades out. */
+/** Splash: visible for at least ~2.7s from app start, then fades out. */
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp) return;
-  const wait = Math.max(0, 1200 - performance.now());
+  const wait = Math.max(0, 2700 - performance.now());
   setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 window.addEventListener('hashchange', () => route());
