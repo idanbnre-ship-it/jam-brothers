@@ -120,17 +120,3 @@ export async function toggleFavorite(songId) {
   await db.put('songs', s);
   return s.favorite;
 }
-
-export async function exportData() {
-  const [songs, sessions, playlists] = await Promise.all([allSongs(), db.getAll('sessions'), db.getAll('playlists')]);
-  return { app: 'jam-brothers', version: 1, exportedAt: new Date().toISOString(), songs, sessions, playlists, names: await db.kvGet('names', null) };
-}
-
-/** Merge an export into the local DB (same ids are overwritten). */
-export async function importData(data) {
-  if (data?.app !== 'jam-brothers') throw new Error('זה לא קובץ גיבוי של האפליקציה');
-  for (const s of data.songs || []) await db.put('songs', s);
-  for (const s of data.sessions || []) await db.put('sessions', s);
-  for (const p of data.playlists || []) await db.put('playlists', p);
-  return (data.songs?.length || 0) + (data.sessions?.length || 0);
-}

@@ -1,9 +1,9 @@
 import * as db from '../db.js';
 import * as spotify from '../spotify.js';
-import { exportData, importData } from '../store.js';
-import { modal, esc, toast, download, refresh } from '../ui.js';
+import { backupNow, restoreBackup, lastBackupAt, needsBackup } from '../backup.js';
+import { modal, esc, toast, refresh } from '../ui.js';
 
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 
 export async function openSettings() {
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
@@ -27,9 +27,15 @@ export async function openSettings() {
       <button class="btn primary" data-connect>התחברות לספוטיפיי</button>
       <p class="muted small">גם בלי ספוטיפיי – החיפוש עובד (דרך מאגר השירים של iTunes).</p>`}
     </div>
-    <div class="card"><h2>💾 גיבוי ושיתוף עם אסף</h2>
-      <p class="muted small" style="margin-top:0">הנתונים נשמרים על הטלפון. אפשר לייצא קובץ ולשלוח לאסף בוואטסאפ – והוא מייבא אצלו (התמונות וההקלטות לא נכללות בקובץ).</p>
-      <div class="row"><button class="btn" data-export>⬇️ ייצוא</button><label class="btn">⬆️ ייבוא<input type="file" accept="application/json,.json" data-import hidden></label></div>
+    <div class="card ${needsBackup() ? 'backup-warn' : ''}"><h2>💾 גיבוי ושחזור</h2>
+      <p class="small" style="margin-top:0">באייפון, <b>מחיקת האייקון ממסך הבית מוחקת גם את כל המידע שבאפליקציה</b>. הגיבוי שומר קובץ אחד מחוץ לאפליקציה – בחרו <b>"שמירה בקבצים" ← iCloud Drive</b>.</p>
+      <p class="muted small">${lastBackupAt() ? `גיבוי מלא אחרון: ${new Date(lastBackupAt()).toLocaleString('he-IL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${needsBackup() ? ' · <b style="color:var(--accent)">יש שינויים חדשים מאז</b>' : ' ✓'}` : '<b style="color:var(--accent)">עוד לא נשמר גיבוי</b>'}</p>
+      <button class="btn primary block" data-backupfull>💾 גיבוי מלא (כולל תמונות, וידאו והקלטות)</button>
+      <div class="row" style="margin-top:8px">
+        <button class="btn grow" data-backuplite>📤 גיבוי קטן לשליחה לאסף</button>
+        <label class="btn grow">⬆️ שחזור מגיבוי<input type="file" accept=".zip,.json,application/zip,application/json" data-import hidden></label>
+      </div>
+      <p class="muted small" style="margin-bottom:0">שחזור <b>מוסיף</b> את מה שבקובץ למה שכבר יש באפליקציה – לא מוחק כלום. הגיבוי הקטן כולל שירים, מפגשים ופלייליסטים בלי המדיה.</p>
     </div>
     <p class="muted small center">ג׳אם אחים · גרסה ${APP_VERSION}</p>`, (m, close) => {
     m.querySelector('[data-savenames]').onclick = async () => {
@@ -43,16 +49,22 @@ export async function openSettings() {
       try { await spotify.login(); } catch (e) { toast(e.message); }
     });
     m.querySelector('[data-disconnect]')?.addEventListener('click', () => { spotify.disconnect(); close(); toast('נותק'); refresh(); });
-    m.querySelector('[data-export]').onclick = async () => {
-      const data = await exportData();
-      const file = new File([JSON.stringify(data, null, 1)], `jam-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
-      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'גיבוי ג׳אם אחים' }); return; } catch { /* fall through */ } }
-      download(file.name, file);
+    const run = async (btn, full) => {
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'מכין גיבוי…';
+      try { const r = await backupNow(full); if (r.done) { toast(full ? 'הגיבוי המלא נשמר ✅' : 'הקובץ מוכן לשליחה ✅'); refresh(); } }
+      catch (err) { toast('שגיאה בגיבוי: ' + err.message); }
+      btn.disabled = false; btn.textContent = label;
     };
+    m.querySelector('[data-backupfull]').onclick = (e) => run(e.currentTarget, true);
+    m.querySelector('[data-backuplite]').onclick = (e) => run(e.currentTarget, false);
     m.querySelector('[data-import]').onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      toast('משחזר…');
       try {
-        const n = await importData(JSON.parse(await e.target.files[0].text()));
-        toast(`יובאו ${n} פריטים ✅`); close(); refresh();
+        const r = await restoreBackup(f);
+        toast(`שוחזרו ${r.sessions} מפגשים${r.media ? ` ו-${r.media} קבצי מדיה` : ''} ✅`); close(); refresh();
       } catch (err) { toast('שגיאה: ' + err.message); }
     };
   });

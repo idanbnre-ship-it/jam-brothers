@@ -2,6 +2,7 @@ import { computeStats } from '../store.js';
 import { kvGet } from '../db.js';
 import { esc, songArt, fmtDate, daysAgo } from '../ui.js';
 import { openSong } from './song.js';
+import { mountBackupBanner } from './backup-banner.js';
 
 export async function renderHome(el) {
   const st = await computeStats();
@@ -32,6 +33,7 @@ export async function renderHome(el) {
   const heP = t.he + t.en ? Math.round((t.he / (t.he + t.en)) * 100) : 0;
 
   el.innerHTML = hero + `
+  <div data-backup-banner></div>
   <div class="tiles">
     <div class="tile"><b>${t.sessions}</b><span>מפגשים</span></div>
     <div class="tile"><b>${t.unique}</b><span>שירים שונים</span></div>
@@ -53,5 +55,6 @@ export async function renderHome(el) {
   </div>
   ${forgotten.length ? `<div class="card"><h2>💤 מועדפים שמזמן לא ניגנו</h2><div class="list">${forgotten.map((r) => `<div class="item" data-song="${r.song.id}">${songArt(r.song)}<span class="grow"><span class="t">${esc(r.song.title)}</span><span class="s">${r.last ? `לפני ${daysAgo(r.last)} ימים` : 'עוד לא ניגנו במפגש'}</span></span></div>`).join('')}</div></div>` : ''}
   `;
+  mountBackupBanner(el.querySelector('[data-backup-banner]'));
   el.onclick = (e) => { const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song); };
 }

@@ -2,6 +2,7 @@ import * as db from '../db.js';
 import { computeStats, todayISO, toggleFavorite } from '../store.js';
 import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog } from '../ui.js';
 import { openSong } from './song.js';
+import { mountBackupBanner } from './backup-banner.js';
 
 // A new session is a draft until "💾 שמירת המפגש" is pressed.
 // If you leave the page in the middle, the draft is kept (kv 'sessionDraft') and resumed next time.
@@ -18,6 +19,7 @@ export async function renderSessions(el, _p, query) {
   const draft = await db.kvGet(DRAFT_KEY, null);
 
   el.innerHTML = `<a class="btn primary big block" href="#/session/new" style="margin-bottom:14px">${hasContent(draft) ? '📝 המשך את המפגש שהתחלת' : '➕ מפגש חדש'}</a>
+    <div data-backup-banner></div>
     <h2 class="section-title">📅 מפגשים אחרונים</h2>
     ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
       <span class="art">🎸</span>
@@ -26,6 +28,7 @@ export async function renderSessions(el, _p, query) {
       ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${mediaCount[s.id] ? `<span class="badge gold">${mediaCount[s.id]} 📎</span>` : ''}
     </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📅</span>עוד אין מפגשים. פתחו את הראשון!</div>'}`;
 
+  mountBackupBanner(el.querySelector('[data-backup-banner]'));
   if (savedId) {
     el.querySelector(`[data-sid="${savedId}"]`)?.scrollIntoView({ block: 'center' });
     history.replaceState(null, '', '#/sessions'); // so a refresh doesn't re-highlight
