@@ -1,0 +1,55 @@
+import * as spotify from './spotify.js';
+import { $, $$, esc, setRefresher, toast } from './ui.js';
+import { renderHome } from './views/home.js';
+import { renderSessions, renderSession } from './views/sessions.js';
+import { renderMashup } from './views/mashup.js';
+import { renderPlaylists, renderPlaylist } from './views/playlists.js';
+import { renderRandom } from './views/random.js';
+import { openSettings } from './views/settings.js';
+
+const routes = [
+  [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
+  [/^\/sessions$/, renderSessions, 'sessions', 'מפגשים'],
+  [/^\/session\/([\w-]+)$/, renderSession, 'sessions', 'מפגש', true],
+  [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
+  [/^\/playlists$/, renderPlaylists, 'playlists', 'פלייליסטים'],
+  [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'playlists', 'פלייליסט', true],
+  [/^\/random$/, renderRandom, 'random', 'מה ננגן? 🎲'],
+];
+
+let cleanup = null;
+async function route(keepModal = false) {
+  try { cleanup?.(); } catch (e) { console.warn(e); }
+  cleanup = null;
+  if (keepModal !== true) $('#modal-root').innerHTML = '';
+  const [path, qs] = (location.hash.replace(/^#/, '') || '/').split('?');
+  const query = new URLSearchParams(qs || '');
+  for (const [re, fn, tab, title, sub] of routes) {
+    const m = path.match(re);
+    if (!m) continue;
+    $('#page-title').textContent = title;
+    $('#btn-back').hidden = !sub;
+    $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+    const view = $('#view');
+    view.innerHTML = '';
+    view.onclick = view.oninput = view.onchange = null;
+    window.scrollTo(0, 0);
+    try { cleanup = (await fn(view, m[1], query)) || null; }
+    catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
+    return;
+  }
+  location.replace('#/');
+}
+
+setRefresher(() => route(true));
+window.addEventListener('hashchange', () => route());
+$('#btn-settings').onclick = openSettings;
+$('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+
+(async () => {
+  try { if (await spotify.handleRedirect()) toast('ספוטיפיי מחובר ✅'); }
+  catch (e) { toast('חיבור ספוטיפיי נכשל: ' + e.message); }
+  route();
+  navigator.storage?.persist?.();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+})();
