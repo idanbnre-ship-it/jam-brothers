@@ -1,16 +1,15 @@
-// Song detail modal: stats, favourite, chords editor, add to playlist.
+// Song screen (modal): favourite + rating, playlists, chords, lyrics sheet and full-screen "play now" mode.
 import * as db from '../db.js';
-import { computeStats, toggleFavorite } from '../store.js';
-import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog } from '../ui.js';
+import { computeStats } from '../store.js';
+import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars } from '../ui.js';
 import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
+import { renderSheet, sheetChords, guessLoop } from '../sheet.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
   return txt.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     const m = l.match(/^([^:]+):\s*(.+)$/);
-    const name = m ? m[1].trim() : '';
-    const chords = progName(parseProgression(m ? m[2] : l));
-    return { name, chords };
+    return { name: m ? m[1].trim() : '', chords: progName(parseProgression(m ? m[2] : l)) };
   }).filter((s) => s.chords);
 }
 
@@ -19,53 +18,232 @@ export async function openSong(id) {
   if (!song) return;
   const st = await computeStats();
   const p = st.per.get(id);
-  const playlists = st.playlists;
-  const allSeq = (song.sections || []).flatMap((s) => parseProgression(s.chords));
   const q = encodeURIComponent(`${song.title} ${song.artist}`);
+  const he = song.lang === 'he';
+  const chordSite = he
+    ? `https://www.google.com/search?q=${encodeURIComponent('site:tab4u.com ' + song.title + ' ' + song.artist)}`
+    : `https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`;
+  const allSeq = song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords));
 
   modal(`
     <div class="row nowrap" style="margin-bottom:12px">${songArt(song, 'lg')}
       <div class="grow"><h2 style="margin:0">${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
-      <button class="fav ${song.favorite ? 'on' : ''}" data-fav style="font-size:1.6rem">❤️</button></div></div>
+        <div style="margin-top:6px">${stars(song.rating || 0, 'data-rating title="הדירוג שלנו לשיר"')}</div>
+      </div></div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn fav-btn ${song.favorite ? 'on' : ''}" data-fav>${song.favorite ? '❤️ במועדפים' : '🤍 הוסף למועדפים'}</button>
+      <button class="btn primary grow" data-play>▶️ נגן עכשיו</button>
+    </div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
       <div class="tile"><b>${p?.plays || 0}</b><span>פעמים ניגנו</span></div>
       <div class="tile"><b>${p?.blendN ? p.blendAvg.toFixed(1) + '★' : '–'}</b><span>שילוב קולות</span></div>
       <div class="tile"><b style="font-size:1rem">${p?.last ? fmtDate(p.last, false) : '–'}</b><span>פעם אחרונה</span></div>
     </div>
-    <div class="card"><h2>🎸 אקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
-      <p class="muted small">שורה לכל חלק. למשל: <span class="chords-ltr">פזמון: C G Am F</span>. שירים עם אקורדים נכנסים אוטומטית למנוע המאשאפ.</p>
-      <textarea class="input chords-ltr" rows="3" data-chords placeholder="בית: Am F C G&#10;פזמון: C G Am F" style="direction:ltr;text-align:left">${esc(sectionsToText(song.sections))}</textarea>
-      <div class="row" style="margin-top:8px"><button class="btn primary" data-save>שמירת אקורדים</button>
-      <a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('אקורדים ')}${q}">🔎 חפש אקורדים</a></div>
+
+    <div class="card"><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
+      <div data-sheetview>${song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : `<p class="muted small" style="margin-top:0">עוד אין מילים לשיר הזה. פתחו את האתר, העתיקו את המילים עם האקורדים והדביקו כאן.</p>`}</div>
+      <div class="row" style="margin-top:8px">
+        <a class="btn" target="_blank" rel="noopener" href="${chordSite}">🔎 ${he ? 'חפש בטאב4יו' : 'חפש ב-Ultimate Guitar'}</a>
+        <button class="btn" data-paste>📋 הדבק</button>
+        <button class="btn ghost" data-editsheet>✏️ ${song.sheet ? 'עריכה' : 'כתיבה ידנית'}</button>
+      </div>
+      <div data-sheetedit hidden style="margin-top:10px">
+        <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
+      </div>
     </div>
+
     <div class="card"><h2>➕ הוספה לפלייליסט</h2>
-      ${playlists.length ? `<div class="row">${playlists.map((pl) => `<button class="btn" data-pl="${pl.id}">${pl.songIds.includes(id) ? '✓ ' : ''}${esc(pl.name)}</button>`).join('')}</div>` : '<p class="muted small">אין עדיין פלייליסטים – צרו אחד בלשונית פלייליסטים.</p>'}
+      <div class="row" data-pls>${st.playlists.map((pl) => `<button class="btn ${pl.songIds.includes(id) ? 'in' : ''}" data-pl="${pl.id}">${pl.songIds.includes(id) ? '✓ ' : ''}${esc(pl.name)}</button>`).join('')}</div>
+      <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newpl placeholder="פלייליסט חדש…"><button class="btn" data-addpl>➕ צור והוסף</button></div>
     </div>
+
+    <details class="card"><summary>🎸 לופ אקורדים למאשאפ ${song.sections?.length ? `<span class="chords-ltr small">· ${esc(song.sections[0].chords)}</span>` : ''}</summary>
+      <p class="muted small">שורה לכל חלק, למשל <span class="chords-ltr">פזמון: C G Am F</span>. מתמלא אוטומטית כשמדביקים מילים ואקורדים.</p>
+      <textarea class="input chords-ltr" rows="3" data-chords style="direction:ltr;text-align:left" placeholder="בית: Am F C G">${esc(sectionsToText(song.sections))}</textarea>
+      <button class="btn" data-save style="margin-top:8px">שמירת לופ</button>
+    </details>
+
     <div class="row">
-      ${song.spotifyId ? `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/track/${esc(song.spotifyId)}">🟢 פתח בספוטיפיי</a>` : `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">🟢 חפש בספוטיפיי</a>`}
+      ${song.spotifyId ? `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/track/${esc(song.spotifyId)}">🟢 ספוטיפיי</a>` : `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">🟢 ספוטיפיי</a>`}
       <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">▶️ יוטיוב</a>
-      <button class="btn danger" data-del>מחיקה מהרפרטואר</button>
+      <button class="btn danger" data-del>מחיקה</button>
     </div>`, (m, close) => {
-    m.querySelector('[data-fav]').onclick = async (e) => { const on = await toggleFavorite(id); e.currentTarget.classList.toggle('on', on); toast(on ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים'); refresh(); };
-    m.querySelector('[data-save]').onclick = async () => {
-      song.sections = textToSections(m.querySelector('[data-chords]').value);
+    const $ = (s) => m.querySelector(s);
+
+    // ❤️ favourites
+    $('[data-fav]').onclick = async (e) => {
+      const btn = e.currentTarget;
+      song.favorite = !song.favorite;
       await db.put('songs', song);
-      m.querySelector('[data-chords]').value = sectionsToText(song.sections);
-      toast('האקורדים נשמרו 🎸');
-    };
-    m.querySelectorAll('[data-pl]').forEach((b) => b.onclick = async () => {
-      const pl = await db.get('playlists', b.dataset.pl);
-      if (pl.songIds.includes(id)) { pl.songIds = pl.songIds.filter((x) => x !== id); b.textContent = pl.name; }
-      else { pl.songIds.push(id); b.textContent = '✓ ' + pl.name; }
-      await db.put('playlists', pl);
+      btn.classList.toggle('on', song.favorite);
+      btn.textContent = song.favorite ? '❤️ במועדפים' : '🤍 הוסף למועדפים';
+      toast(song.favorite ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים');
       refresh();
-    });
-    m.querySelector('[data-del]').onclick = async () => {
+    };
+    // ★ rating
+    $('[data-rating]').onclick = async (e) => {
+      const b = e.target.closest('[data-star]');
+      if (!b) return;
+      const v = +b.dataset.star;
+      song.rating = song.rating === v ? 0 : v;
+      await db.put('songs', song);
+      $('[data-rating]').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.star <= song.rating));
+      toast(song.rating ? `דירוג: ${'★'.repeat(song.rating)}` : 'הדירוג הוסר');
+      refresh();
+    };
+
+    // 📜 sheet
+    const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; };
+    const saveSheet = async (text) => {
+      song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      let msg = 'המילים נשמרו 📜';
+      if (song.sheet && !song.sections?.length) {
+        const loop = guessLoop(song.sheet);
+        if (loop) { song.sections = [{ name: 'מהשיר', chords: loop }]; $('[data-chords]').value = sectionsToText(song.sections); msg += ' · הלופ נוסף למאשאפ'; }
+      }
+      await db.put('songs', song);
+      $('[data-sheetview]').innerHTML = song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : '<p class="muted small">אין מילים.</p>';
+      $('[data-sheet]').value = song.sheet;
+      showEdit(false);
+      toast(msg);
+    };
+    $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    $('[data-cancelsheet]').onclick = () => showEdit(false);
+    $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
+    $('[data-paste]').onclick = async () => {
+      try {
+        const t = await navigator.clipboard.readText();
+        if (!t.trim()) throw new Error('empty');
+        $('[data-sheet]').value = t;
+        showEdit(true);
+        toast('הודבק – בדקו ולחצו שמירה');
+      } catch { showEdit(true); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
+    };
+
+    // ▶️ play mode
+    $('[data-play]').onclick = () => {
+      if (!song.sheet && !song.sections?.length) { toast('הוסיפו קודם מילים ואקורדים 📜'); showEdit(true); return; }
+      playMode(song);
+    };
+
+    // ➕ playlists
+    $('[data-pls]').onclick = async (e) => {
+      const b = e.target.closest('[data-pl]');
+      if (!b) return;
+      const pl = await db.get('playlists', b.dataset.pl);
+      const has = pl.songIds.includes(id);
+      pl.songIds = has ? pl.songIds.filter((x) => x !== id) : [...pl.songIds, id];
+      await db.put('playlists', pl);
+      b.classList.toggle('in', !has);
+      b.textContent = (has ? '' : '✓ ') + pl.name;
+      toast(has ? `הוסר מ"${pl.name}"` : `נוסף ל"${pl.name}" 🎶`);
+      refresh();
+    };
+    const addNew = async () => {
+      const name = $('[data-newpl]').value.trim();
+      if (!name) { $('[data-newpl]').focus(); return; }
+      const pl = await db.put('playlists', { id: db.uid(), name, songIds: [id], forNext: false, createdAt: new Date().toISOString() });
+      $('[data-pls]').insertAdjacentHTML('beforeend', `<button class="btn in" data-pl="${pl.id}">✓ ${esc(name)}</button>`);
+      $('[data-newpl]').value = '';
+      toast(`נוצר "${name}" והשיר נוסף 🎶`);
+      refresh();
+    };
+    $('[data-addpl]').onclick = addNew;
+    $('[data-newpl]').onkeydown = (e) => e.key === 'Enter' && addNew();
+
+    // 🎸 loop
+    $('[data-save]').onclick = async () => {
+      song.sections = textToSections($('[data-chords]').value);
+      await db.put('songs', song);
+      $('[data-chords]').value = sectionsToText(song.sections);
+      toast('הלופ נשמר 🎸');
+    };
+
+    $('[data-del]').onclick = async () => {
       if (!(await confirmDialog(`למחוק את "${song.title}" מהרפרטואר? הוא יוסר גם מהמפגשים והפלייליסטים.`))) return;
       await db.del('songs', id);
       for (const s of st.sessions) if ((s.entries || []).some((e) => e.songId === id)) { s.entries = s.entries.filter((e) => e.songId !== id); await db.put('sessions', s); }
-      for (const pl of playlists) if (pl.songIds.includes(id)) { pl.songIds = pl.songIds.filter((x) => x !== id); await db.put('playlists', pl); }
+      for (const pl of st.playlists) if (pl.songIds.includes(id)) { pl.songIds = pl.songIds.filter((x) => x !== id); await db.put('playlists', pl); }
       close(); refresh(); toast('נמחק');
     };
   });
+}
+
+/** Full-screen performance view with auto-scroll, font size, transpose and screen wake-lock. */
+export function playMode(song) {
+  const he = song.lang === 'he';
+  const text = song.sheet || (song.sections || []).map((s) => `${s.name ? s.name + ':' : ''}\n${s.chords}`).join('\n\n');
+  let speed = song.scrollSpeed ?? 20; // px per second
+  let font = song.fontSize ?? 22;
+  let transpose = 0, playing = false, raf = 0, lastT = 0, acc = 0, wake = null;
+
+  const ov = document.createElement('div');
+  ov.className = 'play-mode';
+  ov.innerHTML = `
+    <div class="pm-top"><button class="pm-btn" data-x aria-label="סגור">✕</button>
+      <div class="grow pm-title"><b>${esc(song.title)}</b><span>${esc(song.artist)}</span></div>
+      <button class="pm-btn" data-tdown aria-label="טון למטה">♭</button><span class="pm-val" data-tval>0</span><button class="pm-btn" data-tup aria-label="טון למעלה">♯</button>
+    </div>
+    <div class="pm-scroll" data-scroll><div class="sheet pm-sheet" dir="${he ? 'rtl' : 'ltr'}" data-sheet></div><div style="height:70vh"></div></div>
+    <div class="pm-bar">
+      <button class="pm-btn" data-fdown>A−</button><button class="pm-btn" data-fup>A+</button>
+      <button class="pm-play" data-toggle>▶</button>
+      <div class="pm-speed"><span>🐢</span><input type="range" min="4" max="80" step="1" value="${speed}" data-speed><span>🐇</span></div>
+    </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const $ = (s) => ov.querySelector(s);
+  const scroller = $('[data-scroll]');
+
+  const draw = () => {
+    $('[data-sheet]').innerHTML = renderSheet(text, { transpose });
+    $('[data-sheet]').style.fontSize = font + 'px';
+    $('[data-tval]').textContent = transpose > 0 ? '+' + transpose : transpose;
+  };
+  const persist = () => { song.scrollSpeed = speed; song.fontSize = font; db.put('songs', song); };
+  const step = (t) => {
+    if (!playing) return;
+    if (lastT) {
+      acc += ((t - lastT) / 1000) * speed;
+      if (acc >= 1) { const px = Math.floor(acc); scroller.scrollTop += px; acc -= px; }
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) setPlaying(false);
+    }
+    lastT = t;
+    raf = requestAnimationFrame(step);
+  };
+  async function setPlaying(on) {
+    playing = on;
+    $('[data-toggle]').textContent = on ? '❚❚' : '▶';
+    cancelAnimationFrame(raf);
+    lastT = 0;
+    if (on) { raf = requestAnimationFrame(step); try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
+  }
+  const onVis = async () => { if (document.visibilityState === 'visible' && playing) { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* */ } } };
+  document.addEventListener('visibilitychange', onVis);
+  // keep the screen awake even before pressing play
+  navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
+
+  const close = () => {
+    setPlaying(false); persist();
+    wake?.release?.().catch(() => {});
+    document.removeEventListener('visibilitychange', onVis);
+    document.body.style.overflow = '';
+    ov.remove();
+  };
+  $('[data-x]').onclick = close;
+  $('[data-toggle]').onclick = () => setPlaying(!playing);
+  $('[data-speed]').oninput = (e) => { speed = +e.target.value; };
+  $('[data-speed]').onchange = persist;
+  $('[data-fup]').onclick = () => { font = Math.min(44, font + 2); draw(); persist(); };
+  $('[data-fdown]').onclick = () => { font = Math.max(14, font - 2); draw(); persist(); };
+  $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; draw(); };
+  $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; draw(); };
+  // tap on the lyrics = pause / resume (handy while playing)
+  scroller.addEventListener('click', () => setPlaying(!playing));
+  // manual dragging pauses auto-scroll briefly
+  scroller.addEventListener('touchstart', () => { if (playing) { cancelAnimationFrame(raf); lastT = 0; } }, { passive: true });
+  scroller.addEventListener('touchend', () => { if (playing) raf = requestAnimationFrame(step); }, { passive: true });
+  window.addEventListener('hashchange', close, { once: true });
+  draw();
 }

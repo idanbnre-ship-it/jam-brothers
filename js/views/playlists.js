@@ -76,7 +76,7 @@ export async function renderPlaylist(el, id) {
   const isFav = id === FAV;
   async function draw() {
     const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
-    const pl = isFav ? { name: 'המועדפים שלנו', songIds: [...songs.values()].filter((s) => s.favorite).map((s) => s.id) } : await db.get('playlists', id);
+    const pl = isFav ? { name: 'המועדפים שלנו', songIds: [...songs.values()].filter((s) => s.favorite).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title)).map((s) => s.id) } : await db.get('playlists', id);
     if (!pl) { el.innerHTML = '<div class="card">לא נמצא</div>'; return; }
     document.getElementById('page-title').textContent = pl.name;
     const list = pl.songIds.map((sid) => songs.get(sid)).filter(Boolean);
@@ -87,7 +87,7 @@ export async function renderPlaylist(el, id) {
         ${!isFav ? `<button class="btn" data-next>${pl.forNext ? '📌 מסומן למפגש הבא' : '📌 סמן למפגש הבא'}</button><button class="btn" data-rename>✏️</button><button class="btn danger" data-del>🗑️</button>` : ''}
       </div>
       <div class="card"><div data-search style="margin-bottom:10px"></div>
-      <div class="list">${list.map((s, i) => `<div class="item">${songArt(s)}<span class="grow" data-open="${s.id}"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist)}</span></span>
+      <div class="list">${list.map((s, i) => `<div class="item">${songArt(s)}<span class="grow" data-open="${s.id}"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist)}${s.rating ? ` · <span style="color:var(--accent)">${'★'.repeat(s.rating)}</span>` : ''}${s.sheet ? ' · 📜' : ''}</span></span>
         ${!isFav ? `<button class="x" data-up="${i}" aria-label="למעלה">▲</button>` : ''}<button class="x" data-rm="${s.id}" aria-label="הסר">✕</button></div>`).join('') || '<p class="muted small">חפשו שירים כדי להוסיף.</p>'}</div></div>`;
 
     songSearch(el.querySelector('[data-search]'), async (song) => {

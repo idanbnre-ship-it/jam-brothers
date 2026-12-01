@@ -44,6 +44,7 @@ export async function renderRandom(el, _p, query) {
       if (opts.blend && r.blendN) w += (r.blendAvg - 2.5) * 0.8;
       if (opts.stale) w += r.last ? Math.min(daysAgo(r.last) / 14, 3) : 1.5;
       if (r.song.favorite) w += 0.7;
+      if (r.song.rating) w += (r.song.rating - 3) * 0.5;
       return { r, w: Math.max(0.2, w) };
     });
   }
