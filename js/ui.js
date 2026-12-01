@@ -67,9 +67,36 @@ export function songRow(s, extra = '', meta = '') {
 }
 
 /** Autocomplete song picker. Local repertoire + seed library first, then Spotify (if connected) or iTunes. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export const canDictate = !!SR;
+
+/** Voice dictation into an input (Hebrew / English toggle, remembered). */
+export function attachVoice(input, holder) {
+  if (!SR) return;
+  let lang = localStorage.getItem('jam.voiceLang') || 'he-IL';
+  holder.insertAdjacentHTML('beforeend', `<button type="button" class="btn voice-btn" data-voice aria-label="הקלטה קולית">🎤</button><button type="button" class="btn voice-lang" data-vlang>${lang === 'he-IL' ? 'עב' : 'EN'}</button>`);
+  const btn = holder.querySelector('[data-voice]'), lb = holder.querySelector('[data-vlang]');
+  let rec = null;
+  lb.onclick = () => { lang = lang === 'he-IL' ? 'en-US' : 'he-IL'; localStorage.setItem('jam.voiceLang', lang); lb.textContent = lang === 'he-IL' ? 'עב' : 'EN'; };
+  btn.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1;
+    btn.classList.add('rec'); btn.textContent = '⏺';
+    rec.onresult = (e) => {
+      input.value = [...e.results].map((r) => r[0].transcript).join(' ').trim();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast('ההקלטה הקולית לא זמינה – אפשר להשתמש במיקרופון של המקלדת'); };
+    rec.onend = () => { rec = null; btn.classList.remove('rec'); btn.textContent = '🎤'; };
+    try { rec.start(); } catch { rec = null; btn.classList.remove('rec'); btn.textContent = '🎤'; }
+  };
+}
+
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…') {
-  container.innerHTML = `<div class="search"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><div class="search-results"></div></div>`;
+  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div></div>`;
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
+  attachVoice(input, container.querySelector('.search-row'));
   let timer, seq = 0, items = [];
   const render = (local, online, loading) => {
     items = [...local, ...online];
