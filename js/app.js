@@ -42,6 +42,14 @@ async function route(keepModal = false) {
 }
 
 setRefresher(() => route(true));
+
+/** Splash: visible for at least ~1.2s from app start, then fades out. */
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  const wait = Math.max(0, 1200 - performance.now());
+  setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
+}
 window.addEventListener('hashchange', () => route());
 $('#btn-settings').onclick = openSettings;
 $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
@@ -49,7 +57,8 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
 (async () => {
   try { if (await spotify.handleRedirect()) toast('ספוטיפיי מחובר ✅'); }
   catch (e) { toast('חיבור ספוטיפיי נכשל: ' + e.message); }
-  route();
+  await route();
+  hideSplash();
   navigator.storage?.persist?.();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();

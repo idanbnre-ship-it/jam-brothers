@@ -14,10 +14,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ג׳אם אחים">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" as="image" href="assets/splash-logo.jpg">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="splash" aria-label="טוען">
+  <div class="sp-bg"></div>
+  <img class="sp-logo" src="assets/splash-logo.jpg" alt="Jam Brothers">
+  <div class="sp-loader">
+    <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="sp-bar"><span></span></div>
+    <div class="sp-text" dir="ltr">Loading…</div>
+  </div>
+</div>
+<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove();},6000);</script>
 <header class="topbar">
   <button id="btn-back" class="icon-btn" aria-label="חזרה" hidden>→</button>
   <h1 id="page-title">ג׳אם אחים</h1>
