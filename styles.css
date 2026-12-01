@@ -259,3 +259,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .hist-head .when { color: var(--muted); font-size: .75rem; white-space: nowrap; }
 .hist-recs { color: var(--muted); font-size: .82rem; margin-top: 6px; }
 .hist-detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+
+/* v1.3 – explicit session save */
+.save-bar { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px); z-index: 5; display: flex; gap: 8px; padding: 8px; margin: 0 -8px; border-radius: 20px; background: rgba(20, 12, 31, .88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.section-title { font-size: 1.05rem; margin: 4px 2px 10px; }
+.item.just-saved { border-color: var(--accent); background: rgba(245, 158, 11, .12); animation: pop .5s ease-out; }
