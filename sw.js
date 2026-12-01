@@ -1,10 +1,10 @@
 // Network-first for the app files (so updates show up right away), cache fallback for offline.
-const CACHE = 'jam-v4';
+const CACHE = 'jam-v5';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/spotify.js',
   'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js',
-  'icons/icon-192.png', 'icons/icon.svg',
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
