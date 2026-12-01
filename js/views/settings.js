@@ -3,7 +3,7 @@ import * as spotify from '../spotify.js';
 import { exportData, importData } from '../store.js';
 import { modal, esc, toast, download, refresh } from '../ui.js';
 
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 export async function openSettings() {
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });

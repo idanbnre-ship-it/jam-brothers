@@ -43,6 +43,20 @@ async function route(keepModal = false) {
 
 setRefresher(() => route(true));
 
+/** Updates: check for a new version whenever the app comes back to the foreground, and reload once it's installed. */
+async function setupUpdates() {
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+}
+
 /** Splash: visible for at least ~1.2s from app start, then fades out. */
 function hideSplash() {
   const sp = document.getElementById('splash');
@@ -60,5 +74,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   await route();
   hideSplash();
   navigator.storage?.persist?.();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  setupUpdates();
 })();
