@@ -1,6 +1,6 @@
 import * as spotify from './spotify.js';
 import { $, $$, esc, setRefresher, toast } from './ui.js';
-import { renderHome } from './views/home.js';
+import { renderSketchHome } from './views/sketch-home.js';
 import { renderSessions, renderSession } from './views/sessions.js';
 import { renderMashup } from './views/mashup.js';
 import { renderPlaylists, renderPlaylist } from './views/playlists.js';
@@ -8,7 +8,7 @@ import { renderRandom } from './views/random.js';
 import { openSettings } from './views/settings.js';
 
 const routes = [
-  [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
+  [/^\/?$/, renderSketchHome, 'home', 'ג׳אם אחים'],
   [/^\/sessions$/, renderSessions, 'sessions', 'מפגשים'],
   [/^\/session\/([\w-]+)$/, renderSession, 'sessions', 'מפגש', true],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
