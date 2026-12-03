@@ -1,5 +1,5 @@
 // Tiny IndexedDB wrapper. Everything is stored locally on the device.
-const DB_NAME = 'jam-brothers';
+import { DB_NAME, K } from './config.js';
 const VERSION = 1;
 const STORES = ['songs', 'sessions', 'playlists', 'media', 'kv'];
 let dbp;
@@ -28,7 +28,7 @@ async function store(name, mode = 'readonly') { return (await open()).transactio
 export async function getAll(name) { return req((await store(name)).getAll()); }
 export async function get(name, id) { return req((await store(name)).get(id)); }
 // remember when real data changed, so the app can remind you to back up (see backup.js)
-const touched = (name) => { if (name !== 'kv') { try { localStorage.setItem('jam.lastChange', String(Date.now())); } catch { /* */ } } };
+const touched = (name) => { if (name !== 'kv') { try { localStorage.setItem(K('lastChange'), String(Date.now())); } catch { /* */ } } };
 export async function put(name, obj) { await req((await store(name, 'readwrite')).put(obj)); touched(name); return obj; }
 export async function del(name, id) { const r = await req((await store(name, 'readwrite')).delete(id)); touched(name); return r; }
 export async function clear(name) { return req((await store(name, 'readwrite')).clear()); }

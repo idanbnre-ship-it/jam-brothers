@@ -1,5 +1,6 @@
 import { computeStats } from '../store.js';
 import { kvGet } from '../db.js';
+import { loadDraft, hasContent } from '../jamdraft.js';
 import { esc, songArt, fmtDate, daysAgo } from '../ui.js';
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
@@ -9,11 +10,13 @@ export async function renderHome(el) {
   const names = await kvGet('names', { me: 'אני', partner: 'אסף' });
   const t = st.totals;
   const next = st.playlists.find((p) => p.forNext);
+  const draft = await loadDraft();
+  const live = hasContent(draft);
 
   const hero = `<div class="card hero">
     <h2>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</h2>
     <p>${t.sessions ? `${t.sessions} מפגשים, ${t.plays} שירים מנוגנים. ממשיכים?` : 'מוכנים לג׳אם הראשון? פתחו מפגש ותתחילו לתעד.'}</p>
-    <div class="row"><a class="btn primary" href="#/sessions?new=1">➕ מפגש חדש</a><a class="btn" href="#/random">🎲 הגרילו שיר</a><a class="btn" href="#/mashup">🎧 מאשאפ חי</a></div>
+    <div class="row"><a class="btn primary" href="#/jam">${live ? `🔴 חזרה לג׳אם (${draft.ses.entries.length} שירים)` : '▶️ מתחילים ג׳אם'}</a><a class="btn" href="#/songs">🎵 השירים שלנו</a></div>
   </div>`;
 
   if (!t.sessions && !st.songs.length) {

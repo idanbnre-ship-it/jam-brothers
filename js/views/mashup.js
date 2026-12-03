@@ -29,7 +29,7 @@ function whenLabel(iso) {
     : d.toLocaleDateString('he-IL', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
 }
 
-export async function renderMashup(el) {
+export async function renderMashup(el, _p, query = new URLSearchParams()) {
   const pool = await mashupPool();
   let listener = null, lastLoopKey = '', lastMicLoop = null;
   let current = null;       // the song we said we're playing
@@ -164,7 +164,7 @@ export async function renderMashup(el) {
         <button class="btn" data-opensong>📜 הוספת אקורדים</button></div>` : ''}`;
   }
 
-  songSearch($('[data-songsearch]'), async (song) => {
+  async function selectSong(song) {
     current = await db.get('songs', song.id) || song;
     micEntryId = listener ? db.uid() : null; // a new song = a new history entry for the running mic
     const loop = songLoop(current);
@@ -175,7 +175,9 @@ export async function renderMashup(el) {
     } else {
       toast(listener ? 'מאזין… נגנו את השיר והלופ יזוהה' : 'אין עדיין אקורדים לשיר – הפעילו האזנה או הוסיפו אקורדים');
     }
-  }, 'שם השיר שמנגנים…');
+  }
+  songSearch($('[data-songsearch]'), selectSong, 'שם השיר שמנגנים…');
+  if (query.get('song')) { const s = await db.get('songs', query.get('song')); if (s) selectSong(s); }
 
   $('[data-nowsong]').onclick = async (e) => {
     if (e.target.closest('[data-clearsong]')) { current = null; micEntryId = listener ? db.uid() : null; drawNowSong(); return; }

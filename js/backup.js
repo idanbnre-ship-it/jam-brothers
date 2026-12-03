@@ -2,9 +2,10 @@
 // On iPhone, a home-screen web app keeps its data inside the app itself – deleting the icon deletes the data.
 // So we keep a backup FILE outside the app (Files → iCloud Drive), including photos, videos and recordings.
 import * as db from './db.js';
+import { K } from './config.js';
 
-const CHANGE_KEY = 'jam.lastChange';
-const BACKUP_KEY = 'jam.lastBackup';
+const CHANGE_KEY = K('lastChange');
+const BACKUP_KEY = K('lastBackup');
 const ls = { get: (k) => { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }, set: (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* */ } } };
 
 export const markChanged = () => ls.set(CHANGE_KEY, Date.now());

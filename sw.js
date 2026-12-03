@@ -2,8 +2,8 @@
 const CACHE = 'jam-v9';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/spotify.js',
-  'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js', 'js/views/backup-banner.js',
+  'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/jamdraft.js', 'js/spotify.js',
+  'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js', 'js/views/backup-banner.js', 'js/views/songs.js', 'js/views/jam.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png', 'assets/splash-logo.jpg',
 ];
 // cache: 'reload' bypasses the browser's HTTP cache, so a new version never stores stale files

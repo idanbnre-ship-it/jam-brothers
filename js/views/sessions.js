@@ -18,7 +18,7 @@ export async function renderSessions(el, _p, query) {
   for (const m of media) mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1;
   const draft = await db.kvGet(DRAFT_KEY, null);
 
-  el.innerHTML = `<a class="btn primary big block" href="#/session/new" style="margin-bottom:14px">${hasContent(draft) ? '📝 המשך את המפגש שהתחלת' : '➕ מפגש חדש'}</a>
+  el.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn primary big grow" href="#/jam">${hasContent(draft) ? '🔴 חזרה לג׳אם' : '▶️ ג׳אם חדש'}</a><a class="btn big" href="#/session/new">📝 תיעוד מפגש שעבר</a></div>
     <div data-backup-banner></div>
     <h2 class="section-title">📅 מפגשים אחרונים</h2>
     ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">

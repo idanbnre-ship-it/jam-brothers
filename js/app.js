@@ -5,16 +5,21 @@ import { renderSessions, renderSession } from './views/sessions.js';
 import { renderMashup } from './views/mashup.js';
 import { renderPlaylists, renderPlaylist } from './views/playlists.js';
 import { renderRandom } from './views/random.js';
+import { renderSongs } from './views/songs.js';
+import { renderJam } from './views/jam.js';
+import { IS_PREVIEW } from './config.js';
 import { openSettings } from './views/settings.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
+  [/^\/songs$/, renderSongs, 'songs', 'השירים שלנו'],
+  [/^\/jam$/, renderJam, 'jam', '🔴 ג׳אם'],
   [/^\/sessions$/, renderSessions, 'sessions', 'מפגשים'],
   [/^\/session\/([\w-]+)$/, renderSession, 'sessions', 'מפגש', true],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
-  [/^\/playlists$/, renderPlaylists, 'playlists', 'פלייליסטים'],
-  [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'playlists', 'פלייליסט', true],
-  [/^\/random$/, renderRandom, 'random', 'מה ננגן? 🎲'],
+  [/^\/playlists$/, renderPlaylists, 'songs', 'פלייליסטים', true],
+  [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
+  [/^\/random$/, renderRandom, 'songs', 'מה ננגן? 🎲', true],
 ];
 
 let cleanup = null;
@@ -45,6 +50,7 @@ setRefresher(() => route(true));
 
 /** Updates: check for a new version whenever the app comes back to the foreground, and reload once it's installed. */
 async function setupUpdates() {
+  if (IS_PREVIEW) return; // the preview never installs a service worker (keeps it fully separate from the real app)
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
   const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
@@ -65,6 +71,7 @@ function hideSplash() {
   setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 window.addEventListener('hashchange', () => route());
+if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.topbar h1').insertAdjacentHTML('afterend', '<span class="preview-badge">🧪 ניסיון</span>'); }
 $('#btn-settings').onclick = openSettings;
 $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 

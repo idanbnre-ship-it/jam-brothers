@@ -120,3 +120,20 @@ export async function toggleFavorite(songId) {
   await db.put('songs', s);
   return s.favorite;
 }
+
+/** Weight for the random pick: better vocal blend, not played for a while, favourites and rating count more. */
+export function songWeight(r, { blend = true, stale = true } = {}) {
+  let w = 1;
+  if (blend && r.blendN) w += (r.blendAvg - 2.5) * 0.8;
+  if (stale) w += r.last ? Math.min((Date.now() - new Date(r.last + 'T12:00:00')) / 86400000 / 14, 3) : 1.5;
+  if (r.song.favorite) w += 0.7;
+  if (r.song.rating) w += (r.song.rating - 3) * 0.5;
+  return Math.max(0.2, w);
+}
+export function weightedPick(rows, opts) {
+  if (!rows.length) return null;
+  const ws = rows.map((r) => songWeight(r, opts));
+  let x = Math.random() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < rows.length; i++) { x -= ws[i]; if (x <= 0) return rows[i]; }
+  return rows[rows.length - 1];
+}
