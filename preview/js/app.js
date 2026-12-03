@@ -1,0 +1,85 @@
+import * as spotify from './spotify.js';
+import { $, $$, esc, setRefresher, toast } from './ui.js';
+import { renderHome } from './views/home.js';
+import { renderSessions, renderSession } from './views/sessions.js';
+import { renderMashup } from './views/mashup.js';
+import { renderPlaylists, renderPlaylist } from './views/playlists.js';
+import { renderRandom } from './views/random.js';
+import { renderSongs } from './views/songs.js';
+import { renderJam } from './views/jam.js';
+import { IS_PREVIEW } from './config.js';
+import { openSettings } from './views/settings.js';
+
+const routes = [
+  [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
+  [/^\/songs$/, renderSongs, 'songs', 'השירים שלנו'],
+  [/^\/jam$/, renderJam, 'jam', '🔴 ג׳אם'],
+  [/^\/sessions$/, renderSessions, 'sessions', 'מפגשים'],
+  [/^\/session\/([\w-]+)$/, renderSession, 'sessions', 'מפגש', true],
+  [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
+  [/^\/playlists$/, renderPlaylists, 'songs', 'פלייליסטים', true],
+  [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
+  [/^\/random$/, renderRandom, 'songs', 'מה ננגן? 🎲', true],
+];
+
+let cleanup = null;
+async function route(keepModal = false) {
+  try { cleanup?.(); } catch (e) { console.warn(e); }
+  cleanup = null;
+  if (keepModal !== true) $('#modal-root').innerHTML = '';
+  const [path, qs] = (location.hash.replace(/^#/, '') || '/').split('?');
+  const query = new URLSearchParams(qs || '');
+  for (const [re, fn, tab, title, sub] of routes) {
+    const m = path.match(re);
+    if (!m) continue;
+    $('#page-title').textContent = title;
+    $('#btn-back').hidden = !sub;
+    $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+    const view = $('#view');
+    view.innerHTML = '';
+    view.onclick = view.oninput = view.onchange = null;
+    window.scrollTo(0, 0);
+    try { cleanup = (await fn(view, m[1], query)) || null; }
+    catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
+    return;
+  }
+  location.replace('#/');
+}
+
+setRefresher(() => route(true));
+
+/** Updates: check for a new version whenever the app comes back to the foreground, and reload once it's installed. */
+async function setupUpdates() {
+  if (IS_PREVIEW) return; // the preview never installs a service worker (keeps it fully separate from the real app)
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+}
+
+/** Splash: visible for at least ~2.7s from app start, then fades out. */
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  const wait = Math.max(0, 2700 - performance.now());
+  setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
+}
+window.addEventListener('hashchange', () => route());
+if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.topbar h1').insertAdjacentHTML('afterend', '<span class="preview-badge">🧪 ניסיון</span>'); }
+$('#btn-settings').onclick = openSettings;
+$('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+
+(async () => {
+  try { if (await spotify.handleRedirect()) toast('ספוטיפיי מחובר ✅'); }
+  catch (e) { toast('חיבור ספוטיפיי נכשל: ' + e.message); }
+  await route();
+  hideSplash();
+  navigator.storage?.persist?.();
+  setupUpdates();
+})();
