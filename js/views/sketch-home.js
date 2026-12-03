@@ -1,11 +1,12 @@
 // UI sketch – new main screen (top part only): profile, settings, logo, "what do we feel like playing?" search + growing list.
+import { K } from '../config.js';
 import * as db from '../db.js';
 import { toggleFavorite } from '../store.js';
 import { esc, songArt, stars, songSearch, toast } from '../ui.js';
 import { openSettings } from './settings.js';
 import { openSong } from './song.js';
 
-const LS = 'jam.sketchList';
+const LS = K('sketchList');
 const loadIds = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } };
 const saveIds = (ids) => { try { localStorage.setItem(LS, JSON.stringify(ids)); } catch { /* */ } };
 

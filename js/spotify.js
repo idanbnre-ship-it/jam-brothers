@@ -1,3 +1,4 @@
+import { K } from './config.js';
 // Spotify Web API with Authorization Code + PKCE (no server needed).
 // The user creates a free app at developer.spotify.com, pastes the Client ID in Settings,
 // and adds this page's address as a Redirect URI.
@@ -5,7 +6,7 @@ const AUTH = 'https://accounts.spotify.com/authorize';
 const TOKEN = 'https://accounts.spotify.com/api/token';
 const API = 'https://api.spotify.com/v1';
 const SCOPES = 'playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-library-read';
-const LS = 'jam.spotify';
+const LS = K('spotify');
 
 export const redirectUri = () => location.origin + location.pathname;
 const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
@@ -24,7 +25,7 @@ export async function login() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  sessionStorage.setItem('jam.pkce', JSON.stringify({ verifier, state, hash: location.hash }));
+  sessionStorage.setItem(K('pkce'), JSON.stringify({ verifier, state, hash: location.hash }));
   const p = new URLSearchParams({
     response_type: 'code', client_id: clientId, scope: SCOPES, redirect_uri: redirectUri(),
     code_challenge_method: 'S256', code_challenge: challenge, state,
@@ -43,7 +44,7 @@ async function tokenRequest(body) {
 export async function handleRedirect() {
   const p = new URLSearchParams(location.search);
   if (!p.has('code') && !p.has('error')) return false;
-  const pk = JSON.parse(sessionStorage.getItem('jam.pkce') || '{}');
+  const pk = JSON.parse(sessionStorage.getItem(K('pkce')) || '{}');
   history.replaceState(null, '', redirectUri() + (pk.hash || '#/'));
   if (p.get('error') || p.get('state') !== pk.state) return false;
   await tokenRequest({ grant_type: 'authorization_code', code: p.get('code'), redirect_uri: redirectUri(), client_id: getClientId(), code_verifier: pk.verifier });

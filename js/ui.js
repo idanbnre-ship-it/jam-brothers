@@ -1,3 +1,4 @@
+import { K } from './config.js';
 import { searchLocal, searchOnline, ensureSong, songKey } from './store.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -73,11 +74,11 @@ export const canDictate = !!SR;
 /** Voice dictation into an input (Hebrew / English toggle, remembered). */
 export function attachVoice(input, holder) {
   if (!SR) return;
-  let lang = localStorage.getItem('jam.voiceLang') || 'he-IL';
+  let lang = localStorage.getItem(K('voiceLang')) || 'he-IL';
   holder.insertAdjacentHTML('beforeend', `<button type="button" class="btn voice-btn" data-voice aria-label="הקלטה קולית">🎤</button><button type="button" class="btn voice-lang" data-vlang>${lang === 'he-IL' ? 'עב' : 'EN'}</button>`);
   const btn = holder.querySelector('[data-voice]'), lb = holder.querySelector('[data-vlang]');
   let rec = null;
-  lb.onclick = () => { lang = lang === 'he-IL' ? 'en-US' : 'he-IL'; localStorage.setItem('jam.voiceLang', lang); lb.textContent = lang === 'he-IL' ? 'עב' : 'EN'; };
+  lb.onclick = () => { lang = lang === 'he-IL' ? 'en-US' : 'he-IL'; localStorage.setItem(K('voiceLang'), lang); lb.textContent = lang === 'he-IL' ? 'עב' : 'EN'; };
   btn.onclick = () => {
     if (rec) { rec.stop(); return; }
     rec = new SR();

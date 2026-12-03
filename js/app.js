@@ -1,3 +1,4 @@
+import { IS_PREVIEW } from './config.js';
 import * as spotify from './spotify.js';
 import { $, $$, esc, setRefresher, toast } from './ui.js';
 import { renderSketchHome } from './views/sketch-home.js';
@@ -45,6 +46,7 @@ setRefresher(() => route(true));
 
 /** Updates: check for a new version whenever the app comes back to the foreground, and reload once it's installed. */
 async function setupUpdates() {
+  if (IS_PREVIEW) return;
   if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
   const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
