@@ -1,3 +1,4 @@
+import { settle } from './viewport.js';
 import { searchLocal, searchOnline, ensureSong, songKey } from './store.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -125,26 +126,14 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
-  const vv = window.visualViewport;
-  const fit = () => {
-    // The screen stays fully covered (also behind the keyboard and its see-through toolbar);
-    // only the content is fitted to the part the keyboard leaves visible.
-    // (On iPhone innerHeight shrinks with the keyboard, so the full height comes from clientHeight.)
-    const full = document.documentElement.clientHeight;
-    const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : full;
-    const kb = Math.max(0, Math.round(full - top - h));
-    root.style.setProperty('--vvt', `${Math.round(top)}px`);
-    root.style.setProperty('--kb', `${kb}px`);
-    root.classList.toggle('kb', kb > 80); // keyboard is up: no home-bar gap needed
-    root.classList.toggle('ios', IOS);
-  };
+  // keyboard height & visible area come from viewport.js (--kb / --vvt on <html>, class kb-open)
+  root.classList.toggle('ios', IOS);
   const open = () => {
     if (root.classList.contains('full')) return;
-    fit();
+    settle();
     root.classList.add('full');
     document.body.classList.add('search-open');
     if (!box.innerHTML) box.innerHTML = hint();
-    vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
     addEventListener('hashchange', () => { closeList(); close(); }, { once: true });
     if (document.activeElement !== input) input.focus({ preventScroll: true });
   };
@@ -152,8 +141,8 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     if (!root.classList.contains('full')) return;
     root.classList.remove('full');
     document.body.classList.remove('search-open');
-    vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit);
     input.blur();
+    settle();
   };
   input.addEventListener('focus', open);
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeList(); close(); } });
