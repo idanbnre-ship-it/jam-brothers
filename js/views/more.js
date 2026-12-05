@@ -25,7 +25,9 @@ export async function renderPlanned(el) {
   const live = hasContent(await loadDraft());
   let openId = list[0]?.id || null;
 
+  let searchFor = null;
   function draw() {
+    const prevSearch = searchFor === openId ? el.querySelector('[data-search]') : null;
     el.innerHTML = `
       <p class="muted" style="margin-top:0">אוספים שירים מראש לג׳אם הבא. כשהערב מגיע לוחצים "התחל", והשירים נכנסים לתור.</p>
       <div class="row nowrap" style="margin-bottom:14px"><input class="input grow" data-name placeholder="שם, למשל: אצל אסף בשישי"><input class="input" type="date" data-date style="max-width:150px"><button class="btn primary" data-create>➕</button></div>
@@ -37,11 +39,14 @@ export async function renderPlanned(el) {
           <div class="row" style="margin-top:10px"><button class="btn primary grow" data-start>▶ התחל את הג׳אם הזה</button><button class="btn danger" data-del>🗑️</button></div>` : ''}
       </div>`).join('') : '<div class="card empty"><span class="big">📅</span>אין ג׳אמים מתוכננים. צרו אחד למעלה, או שייכו שיר מעמוד השירים.</div>'}`;
     const box = el.querySelector('[data-search]');
-    if (box) songSearch(box, async (song) => {
+    searchFor = box ? openId : null;
+    if (box && prevSearch) box.replaceWith(prevSearch);
+    else if (box) songSearch(box, async (song) => {
       const p = list.find((x) => x.id === openId);
+      if (!p) return;
       if (p.songIds.includes(song.id)) { toast('השיר כבר שם'); return; }
-      p.songIds.push(song.id); songs.set(song.id, song); await savePlanned(list); draw();
-    }, '🔎 הוספת שיר לג׳אם הזה');
+      p.songIds.push(song.id); songs.set(song.id, song); await savePlanned(list); toast(`"${song.title}" נוסף`); draw();
+    }, '🔎 הוספת שיר לג׳אם הזה', { multi: true });
   }
 
   el.onclick = async (e) => {

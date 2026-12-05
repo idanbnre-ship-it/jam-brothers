@@ -69,6 +69,7 @@ export async function renderSession(el, id) {
     if (!alive) return;
     const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
     const media = await listMedia();
+    const prevSearch = el.querySelector('[data-search]');
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
 
@@ -108,12 +109,13 @@ export async function renderSession(el, id) {
       : `<div class="save-bar"><button class="btn primary big grow" data-done>✓ שמירה וחזרה למפגשים</button></div>
          <button class="btn danger block" data-delses style="margin-top:10px">🗑️ מחיקת המפגש</button>`}`;
 
-    songSearch(el.querySelector('[data-search]'), async (song) => {
+    if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
+    else songSearch(el.querySelector('[data-search]'), async (song) => {
       ses.entries.push({ songId: song.id, at: new Date().toISOString() });
       await save();
       toast(`"${song.title}" נוסף 🎶`);
-      draw();
-    });
+      await draw();
+    }, undefined, { multi: true });
   }
 
   el.oninput = (e) => { const f = e.target.dataset.f; if (f) { ses[f] = e.target.value; clearTimeout(el._t); el._t = setTimeout(save, 400); } };

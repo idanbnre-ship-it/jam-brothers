@@ -106,7 +106,7 @@ export async function renderSongs(el) {
     if (row) { row.classList.remove('just-saved'); void row.offsetWidth; row.classList.add('just-saved'); }
     toast(existed ? `"${song.title}" כבר ברפרטואר` : `"${song.title}" נוסף ✓`);
     addInput.focus();
-  }, 'שם שיר או אמן – עברית או לועזית…');
+  }, 'שם שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
   el.querySelector('[data-list]').onclick = async (e) => {
     const pl = e.target.closest('[data-play]');
