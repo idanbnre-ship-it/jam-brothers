@@ -1,5 +1,5 @@
 // The two big moments of a jam:
-//   countdown() – after "התחל ג׳אם": 3, 2, 1, stage lights, "יאללה!" (~2.3s, tap to skip).
+//   jamShow() – after "התחל ג׳אם": intro, stage lights, the screen fades, 3, 2, 1, "יאללה!" + confetti (tap to skip).
 //   wrapped(id) – after closing a jam: the evening in colorful cards with running numbers,
 //                 savable as an image to send to the group.
 // Neither blocks anything: the screen underneath is already updated while they play.
@@ -8,34 +8,116 @@ import { esc, fmtDate } from './ui.js';
 
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function countdown() {
+/** Old entry point (e.g. starting a planned jam from "עוד"): the same show, without fading a screen. */
+export function countdown() { return jamShow({}); }
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * The "let's go" moment after starting a jam:
+ *   intro (high five, or song covers flying from the chip into the queue)
+ *   → stage lights start moving, slowly, from where the background beams rest (1s before the screen is empty)
+ *   → the brothers fade out, then the rest of the screen
+ *   → 3, 2, 1 → "יאללה!" + a confetti burst from the middle of the screen
+ * Resolves when the caller should draw the live jam screen; then call showIn(view).
+ * The lights then glide back to rest and fade into the static background by themselves. Tap to skip.
+ *   opts: { view, from: element the covers fly from, count, sub: line under "יאללה!" }
+ */
+export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) {
   if (reduce()) return Promise.resolve();
   return new Promise((resolve) => {
     const o = document.createElement('div');
-    o.className = 'cd';
+    o.className = 'show';
     o.setAttribute('role', 'status');
-    o.innerHTML = `<span class="cd-beam l"></span><span class="cd-beam r"></span><div class="cd-num" aria-live="assertive"></div><div class="cd-skip">הקישו לדילוג</div>`;
+    o.innerHTML = `<span class="show-beam a"></span><span class="show-beam b"></span><span class="show-beam c"></span>
+      <canvas class="show-conf"></canvas><div class="show-cd"><b class="show-num" aria-live="assertive"></b><small class="show-sub"></small></div><div class="cd-skip">הקישו לדילוג</div>`;
     document.body.appendChild(o);
-    const num = o.querySelector('.cd-num');
-    const steps = ['3', '2', '1', 'יאללה!'];
-    let i = 0, t = 0, over = false;
-    const end = () => {
-      if (over) return; over = true; clearTimeout(t);
-      o.classList.add('out');
-      setTimeout(() => { o.remove(); resolve(); }, 260);
+    const num = o.querySelector('.show-num'), subEl = o.querySelector('.show-sub'), beams = [...o.querySelectorAll('.show-beam')];
+    const start = view?.querySelector('.jam-start');
+    const timers = [];
+    let over = false, raf = 0;
+    const at = (ms, f) => timers.push(setTimeout(() => !over && f(), ms));
+    const finish = () => {
+      if (over) return; over = true;
+      timers.forEach(clearTimeout);
+      o.classList.add('done'); // stop catching taps, hide the skip hint
+      o.querySelectorAll('.show-fly, .show-stack').forEach((x) => x.remove());
+      o.querySelector('.show-cd').classList.add('out');
+      // freeze each beam where it is, then glide back to its resting angle and fade into the background
+      beams.forEach((x) => { x.style.transform = getComputedStyle(x).transform; x.classList.add('settle'); });
+      void o.offsetWidth; o.classList.remove('lit');
+      beams.forEach((x) => { x.style.transform = ''; x.style.opacity = '0'; });
+      setTimeout(() => { cancelAnimationFrame(raf); o.remove(); }, 2200);
+      resolve();
     };
-    const step = () => {
-      if (i >= steps.length) { t = setTimeout(end, 650); return; }
-      num.textContent = steps[i];
-      num.classList.toggle('go', i === steps.length - 1);
-      if (i === steps.length - 1) { o.classList.add('lit'); navigator.vibrate?.([20, 40, 60]); } else navigator.vibrate?.(10);
-      num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
-      i++;
-      t = setTimeout(step, i === steps.length ? 700 : 520);
-    };
-    o.addEventListener('click', end);
-    requestAnimationFrame(step);
+    o.addEventListener('click', finish);
+    const show = (txt, yl) => { num.className = 'show-num'; void num.offsetWidth; num.textContent = txt; num.classList.add('pop'); if (yl) num.classList.add('yl'); };
+
+    let t = 0;
+    if (from) { flyCovers(o, from, count); t = 1150; }
+    else if (start) { start.classList.add('hf'); navigator.vibrate?.([0, 420, 40]); t = 950; }
+    const fadeEnd = t + 950;
+    at(Math.max(0, fadeEnd - 1000), () => o.classList.add('lit'));
+    if (view) {
+      at(t, () => view.classList.add('show-f1'));
+      at(t + 450, () => { view.classList.add('show-f2'); o.querySelectorAll('.show-fly').forEach((x) => { x.style.opacity = '0'; }); o.querySelector('.show-stack')?.classList.add('out'); });
+    }
+    t = fadeEnd + 250;
+    at(t, () => { show('3'); navigator.vibrate?.(10); });
+    at(t += 750, () => { show('2'); navigator.vibrate?.(10); });
+    at(t += 750, () => { show('1'); navigator.vibrate?.(10); });
+    at(t += 750, () => { show('יאללה!', true); if (sub) { subEl.textContent = sub; subEl.classList.add('on'); } navigator.vibrate?.([20, 40, 60]); raf = confetti(o.querySelector('.show-conf')); });
+    at(t + 1000, finish);
   });
+}
+
+/** After drawing the live screen: bring the content back in, gently. */
+export function showIn(view) {
+  if (!view) return;
+  view.classList.remove('show-f1', 'show-f2');
+  if (reduce()) return;
+  view.classList.add('show-in');
+  setTimeout(() => view.classList.remove('show-in'), 700);
+}
+
+function flyCovers(o, from, count) {
+  const r = from.getBoundingClientRect(), n = Math.max(1, Math.min(count, 8));
+  const cols = ['#7c3aed', '#c2417a', '#f59e0b', '#0ea5e9', '#22c55e', '#ff7a66', '#a78bfa', '#eab308'];
+  const tx = innerWidth / 2 - 22, ty = innerHeight * .38 - 22, x0 = r.left + r.width / 2 - 22, y0 = r.top - 8;
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('span');
+    f.className = 'show-fly';
+    f.style.cssText = `left:${x0}px;top:${y0}px;background:linear-gradient(135deg,${cols[i]},#1a1030)`;
+    o.appendChild(f);
+    setTimeout(() => { f.style.transform = `translate(${tx - x0 + (i - n / 2) * 2}px, ${ty - y0 - i * 2}px) rotate(${(i - n / 2) * 4}deg)`; }, 40 + i * 70);
+  }
+  const st = document.createElement('span');
+  st.className = 'show-stack';
+  st.style.cssText = `left:${innerWidth / 2 + 4}px;top:${innerHeight * .38 - 52}px`;
+  st.textContent = count;
+  o.appendChild(st);
+  setTimeout(() => st.classList.add('on'), 650);
+}
+
+/** A burst from the middle of the screen, in every direction, then gravity. Returns the rAF id. */
+function confetti(cv) {
+  const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  cv.width = w * d; cv.height = h * d;
+  const c = cv.getContext('2d'); c.scale(d, d);
+  const cols = ['#f59e0b', '#ff7a66', '#a78bfa', '#fde68a', '#ffffff'], cx = w / 2, cy = h / 2;
+  const P = Array.from({ length: 160 }, () => { const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 12;
+    return { x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .5, c: cols[(Math.random() * cols.length) | 0] }; });
+  const t0 = performance.now();
+  let id = 0;
+  const tick = (t) => {
+    const k = (t - t0) / 2000;
+    c.clearRect(0, 0, w, h);
+    for (const p of P) { p.vx *= .955; p.vy = p.vy * .955 + .18; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      c.save(); c.globalAlpha = Math.max(0, 1 - k * k); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore(); }
+    if (k < 1) id = requestAnimationFrame(tick); else c.clearRect(0, 0, w, h);
+  };
+  id = requestAnimationFrame(tick);
+  return id;
 }
 
 /* ---------- wrapped ---------- */
