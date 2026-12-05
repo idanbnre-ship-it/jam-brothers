@@ -89,3 +89,37 @@ export function guessLoop(text) {
   const [best] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
   return progName(reduceRepeat(parseProgression(best)));
 }
+
+// ---- cleaning a page copied from a chords site (Tab4u, Ultimate Guitar…)
+// Rule #1: a line that has ANY chord in it is never touched. Only short lines with no chords that look like
+// site UI (print / share / views / copyright …) are dropped. If the chord count changes, the original is kept.
+const JUNK_RE = [
+  /^(הדפס(ה)?|שתף|שיתוף|שתפו|העתק|מועדפים|הוסף למועדפים|הוספה למועדפים|דווח(ו)? על טעות|דיווח על טעות|תגובות|הוסף תגובה|כניסה|התחברות|הרשמה|חזרה|לכל השירים|לכל השירים של.*|שירים נוספים.*|עוד שירים.*|גלילה( אוטומטית)?|מהירות גלילה|גודל (גופן|טקסט)|הגדל|הקטן|שנה טון|שינוי טון|טרנספוזיציה|הורד טון|העלה טון|אקורדים בלבד|מילים בלבד|הצג אקורדים|הסתר אקורדים|פרסומת|מודעה|tab4u(\.com)?|טאב4יו|tab 4 u)[\s:.!]*$/i,
+  /^(print|share|favorites?|add to favorites|report( bad tab)?|comments?|log ?in|sign ?up|autoscroll|font size|transpose|show chords|hide chords|ultimate[- ]guitar(\.com)?|advertisement|ad)[\s:.!]*$/i,
+  /^\d[\d,.]*\s*(צפיות|views|כניסות)?$/i,                    // view counters / stray numbers
+  /^(https?:\/\/|www\.)\S+$/i,                                  // links
+  /(©|כל הזכויות|all rights reserved|copyright)/i,
+  /^(מילים( ולחן)?|לחן|ביצוע|עיבוד|tabbed by|author|difficulty|tuning)\s*:.{0,40}$/i,
+];
+const chordCount = (text) => text.split('\n').reduce((n, l) => n + (l.match(/\[[^\]\n]+\]/g) || []).length + l.trim().split(/\s+/).filter(isChordToken).length, 0);
+const hasChord = (line) => /\[[^\]\n]+\]/.test(line) || line.trim().split(/\s+/).some(isChordToken);
+
+/** Returns { text, removed } – removed = how many junk lines were dropped. */
+export function cleanPastedSheet(raw, { title = '', artist = '' } = {}) {
+  const src = (raw || '').replace(/\r/g, '').replace(/ /g, ' ').replace(/[‎‏‪-‮]/g, '');
+  const norm = (s) => s.trim().toLowerCase().replace(/[\s\-–—|·•:]+/g, ' ');
+  const tops = new Set([title, artist, `${title} ${artist}`, `${artist} ${title}`].filter(Boolean).map(norm));
+  let removed = 0;
+  const out = src.split('\n').filter((line, i) => {
+    const t = line.trim();
+    if (!t || hasChord(line)) return true;                     // keep blank lines (spacing) and anything with chords
+    if (t.length > 60) return true;                            // long lines are lyrics
+    if (i < 8 && tops.has(norm(t))) { removed++; return false; } // the song's name / artist repeated at the top
+    if (JUNK_RE.some((re) => re.test(t))) { removed++; return false; }
+    if (!/[\p{L}\p{N}]/u.test(t)) { removed++; return false; } // icons / separators only
+    return true;
+  });
+  const text = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (chordCount(text) !== chordCount(src)) return { text: src.trim(), removed: 0 }; // safety net: never lose a chord
+  return { text, removed };
+}
