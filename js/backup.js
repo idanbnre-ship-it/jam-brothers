@@ -77,6 +77,7 @@ async function collect() {
     songs, sessions, playlists,
     names: await db.kvGet('names', null),
     mashupHistory: await db.kvGet('mashupHistory', []),
+    plannedJams: await db.kvGet('plannedJams', []),
   };
 }
 
@@ -131,6 +132,11 @@ export async function restoreBackup(file) {
   for (const s of data.sessions || []) { await db.put('sessions', s); n++; }
   for (const p of data.playlists || []) { await db.put('playlists', p); n++; }
   if (data.names) await db.kvSet('names', data.names);
+  if (data.plannedJams?.length) {
+    const cur = await db.kvGet('plannedJams', []);
+    const ids = new Set(cur.map((x) => x.id));
+    await db.kvSet('plannedJams', [...cur, ...data.plannedJams.filter((x) => !ids.has(x.id))]);
+  }
   if (data.mashupHistory?.length) {
     const cur = await db.kvGet('mashupHistory', []);
     const ids = new Set(cur.map((x) => x.id));

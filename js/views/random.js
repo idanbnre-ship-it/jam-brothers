@@ -1,19 +1,20 @@
 import * as db from '../db.js';
-import { computeStats, getTodaySession, addSongToSession, todayISO } from '../store.js';
-import { esc, toast, daysAgo } from '../ui.js';
+import { computeStats, songWeight } from '../store.js';
+import { loadDraft, addToCurrentJam } from '../jamdraft.js';
+import { esc, toast } from '../ui.js';
 import { openSong } from './song.js';
 
 export async function renderRandom(el, _p, query) {
   const st = await computeStats();
-  const opts = { from: query.get('from') || 'all', blend: true, stale: true, skipToday: true };
-  const today = st.sessions.find((s) => s.date === todayISO());
+  const opts = { from: query.get('from') || 'all', skipToday: true };
+  const jam = (await loadDraft()).ses;
   let last = null;
 
   el.innerHTML = `
     <div class="slot" data-slot><div><div class="t">🎲</div><div class="s">מה ננגן עכשיו?</div></div></div>
     <button class="btn primary big block" data-spin>🎲 הגרילו לנו שיר!</button>
     <div class="row" data-after style="margin-top:10px;display:none">
-      <button class="btn grow" data-played>✅ ניגנו! הוסף למפגש של היום</button><button class="btn" data-info>ℹ️</button>
+      <button class="btn grow" data-played>🔴 לתור של הג׳אם</button><button class="btn" data-info>ℹ️</button>
     </div>
     <div class="card" style="margin-top:14px"><h2>⚙️ מאיפה להגריל</h2>
       <select class="input" data-from>
@@ -21,9 +22,8 @@ export async function renderRandom(el, _p, query) {
         <option value="favorites">❤️ המועדפים (${st.songs.filter((s) => s.favorite).length})</option>
         ${st.playlists.map((p) => `<option value="${p.id}">${p.forNext ? '📌 ' : ''}${esc(p.name)} (${p.songIds.length})</option>`).join('')}
       </select>
-      <label class="toggle"><input type="checkbox" data-o="blend" checked> העדף שירים שהקולות שלנו משתלבים בהם</label>
-      <label class="toggle"><input type="checkbox" data-o="stale" checked> העדף שירים שמזמן לא ניגנו</label>
-      <label class="toggle"><input type="checkbox" data-o="skipToday" checked> בלי שירים שכבר ניגנו היום</label>
+      <label class="toggle"><input type="checkbox" data-o="skipToday" checked> בלי שירים שכבר ניגנו בג׳אם או שנמצאים בתור</label>
+      <p class="muted small" style="margin-bottom:0">עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.</p>
     </div>`;
   const $ = (s) => el.querySelector(s);
   $('[data-from]').value = [...$('[data-from]').options].some((o) => o.value === opts.from) ? opts.from : 'all';
@@ -36,17 +36,10 @@ export async function renderRandom(el, _p, query) {
     if (opts.from === 'all') ids = st.songs.map((s) => s.id);
     else if (opts.from === 'favorites') ids = st.songs.filter((s) => s.favorite).map((s) => s.id);
     else ids = st.playlists.find((p) => p.id === opts.from)?.songIds || [];
-    const playedToday = new Set((today?.entries || []).map((e) => e.songId));
+    const playedToday = new Set([...jam.entries.map((e) => e.songId), ...jam.queue.map((q) => q.songId), jam.now?.songId]);
     let rows = ids.map((id) => st.per.get(id)).filter(Boolean);
     if (opts.skipToday && rows.some((r) => !playedToday.has(r.song.id))) rows = rows.filter((r) => !playedToday.has(r.song.id));
-    return rows.map((r) => {
-      let w = 1;
-      if (opts.blend && r.blendN) w += (r.blendAvg - 2.5) * 0.8;
-      if (opts.stale) w += r.last ? Math.min(daysAgo(r.last) / 14, 3) : 1.5;
-      if (r.song.favorite) w += 0.7;
-      if (r.song.rating) w += (r.song.rating - 3) * 0.5;
-      return { r, w: Math.max(0.2, w) };
-    });
+    return rows.map((r) => ({ r, w: songWeight(r) }));
   }
 
   $('[data-spin]').onclick = () => {
@@ -69,7 +62,7 @@ export async function renderRandom(el, _p, query) {
         slot.classList.remove('spin'); slot.classList.add('done');
         last = pick.r.song;
         const r = pick.r;
-        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${r.plays ? `ניגנו ${r.plays} פעמים${r.blendN ? ` · ${r.blendAvg.toFixed(1)}★` : ''}` : 'עוד לא ניגנו במפגש 🌱'}</div>`);
+        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו במפגש 🌱'}</div>`);
         $('[data-after]').style.display = 'flex';
         $('[data-spin]').disabled = false;
         navigator.vibrate?.(60);
@@ -79,11 +72,9 @@ export async function renderRandom(el, _p, query) {
   };
   $('[data-played]').onclick = async () => {
     if (!last) return;
-    const ses = await getTodaySession(true);
-    await addSongToSession(ses.id, last.id);
-    toast(`נוסף למפגש של היום 🎶`);
+    const ok = await addToCurrentJam(last.id);
+    toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור');
     $('[data-after]').style.display = 'none';
-    Object.assign(st, await computeStats());
   };
   $('[data-info]').onclick = () => last && openSong(last.id);
   void db;

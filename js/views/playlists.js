@@ -10,13 +10,13 @@ async function createPlaylist(name, songIds = []) {
   return db.put('playlists', { id: db.uid(), name, songIds, forNext: false, createdAt: new Date().toISOString() });
 }
 
-/** Smart playlist for the next session: best blends + forgotten favourites + a couple of fresh ones. */
+/** Smart playlist for the next session: top-rated + forgotten favourites + a couple of fresh ones. */
 async function buildNextSession() {
   const st = await computeStats();
   const pick = new Set();
   const add = (rows, n) => { for (const r of rows) { if (n <= 0) break; if (!pick.has(r.song.id)) { pick.add(r.song.id); n--; } } };
   const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-  add(shuffle(st.rows.filter((r) => r.blendAvg >= 4)), 4);
+  add(shuffle(st.rows.filter((r) => (r.song.rating || 0) >= 4)), 4);
   add(shuffle(st.rows.filter((r) => r.song.favorite && (!r.last || daysAgo(r.last) > 21))), 3);
   add(shuffle(st.rows.filter((r) => !r.plays)), 2);
   add(shuffle(st.rows), 10 - pick.size);

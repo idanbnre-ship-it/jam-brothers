@@ -1,6 +1,8 @@
-// Environment: the experimental preview (served under /preview/) gets its OWN database and keys,
+// Environment: a test copy served from a sub-folder (/v3/, /preview/, /sketch/) gets its OWN database and keys,
 // so trying it out can never touch the real app's data.
-export const IS_PREVIEW = /\/preview\//.test(location.pathname);
-export const DB_NAME = IS_PREVIEW ? 'jam-brothers-preview' : 'jam-brothers';
+const m = location.pathname.match(/\/(v3|preview|sketch)\//);
+export const IS_PREVIEW = !!m;
+export const ENV = m ? m[1] : '';
+export const DB_NAME = m ? `jam-brothers-${m[1]}` : 'jam-brothers';
 /** namespaced localStorage / sessionStorage key */
-export const K = (k) => (IS_PREVIEW ? 'jamp.' : 'jam.') + k;
+export const K = (k) => (m ? `jam-${m[1]}.` : 'jam.') + k;

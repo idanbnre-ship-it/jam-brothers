@@ -70,29 +70,28 @@ export async function mashupPool() {
 }
 
 export async function computeStats() {
-  const [sessions, songs, playlists] = await Promise.all([db.getAll('sessions'), allSongs(), db.getAll('playlists')]);
+  const [sessions, songs, playlists, media] = await Promise.all([db.getAll('sessions'), allSongs(), db.getAll('playlists'), db.getAll('media')]);
   sessions.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const per = new Map(songs.map((s) => [s.id, { song: s, plays: 0, blendSum: 0, blendN: 0, last: null }]));
+  const per = new Map(songs.map((s) => [s.id, { song: s, plays: 0, last: null, recs: 0 }]));
   for (const ses of sessions) {
     for (const e of ses.entries || []) {
       const p = per.get(e.songId);
       if (!p) continue;
       p.plays++;
-      if (e.blend) { p.blendSum += e.blend; p.blendN++; }
       if (!p.last || ses.date > p.last) p.last = ses.date;
     }
   }
-  for (const p of per.values()) p.blendAvg = p.blendN ? p.blendSum / p.blendN : 0;
+  const recordings = media.filter((m) => m.type === 'audio').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  for (const m of recordings) { const p = per.get(m.songId); if (p) p.recs++; }
   const rows = [...per.values()];
   const played = rows.filter((r) => r.plays);
-  const blends = played.filter((r) => r.blendN);
   return {
-    sessions, songs, playlists, per, rows,
+    sessions, songs, playlists, per, rows, recordings,
     totals: {
       sessions: sessions.length,
       unique: played.length,
       plays: played.reduce((a, r) => a + r.plays, 0),
-      avgBlend: blends.length ? blends.reduce((a, r) => a + r.blendAvg, 0) / blends.length : 0,
+      recordings: recordings.length,
       he: played.filter((r) => r.song.lang === 'he').length,
       en: played.filter((r) => r.song.lang !== 'he').length,
     },
@@ -109,7 +108,7 @@ export async function getTodaySession(create = true) {
 export async function addSongToSession(sessionId, songId) {
   const s = await db.get('sessions', sessionId);
   s.entries = s.entries || [];
-  s.entries.push({ songId, blend: 0, at: new Date().toISOString() });
+  s.entries.push({ songId, at: new Date().toISOString() });
   await db.put('sessions', s);
   return s;
 }
@@ -121,18 +120,24 @@ export async function toggleFavorite(songId) {
   return s.favorite;
 }
 
-/** Weight for the random pick: better vocal blend, not played for a while, favourites and rating count more. */
-export function songWeight(r, { blend = true, stale = true } = {}) {
-  let w = 1;
-  if (blend && r.blendN) w += (r.blendAvg - 2.5) * 0.8;
-  if (stale) w += r.last ? Math.min((Date.now() - new Date(r.last + 'T12:00:00')) / 86400000 / 14, 3) : 1.5;
-  if (r.song.favorite) w += 0.7;
-  if (r.song.rating) w += (r.song.rating - 3) * 0.5;
-  return Math.max(0.2, w);
+/**
+ * Weight for the smart random pick (agreed rules):
+ *  ★ rating = how much I love the song (unrated counts as 3) – the main factor
+ *  + not played for a while · + never played yet (a little surprise) · ❤️ favourite · 📜 has lyrics & chords
+ * Songs already played tonight / already in the queue are excluded by the caller.
+ */
+const RATING_W = { 1: 0.35, 2: 0.65, 3: 1, 4: 1.6, 5: 2.4 };
+export function songWeight(r) {
+  let w = RATING_W[r.song.rating || 3];
+  if (!r.plays) w *= 1.3;
+  else if (r.last) w *= 1 + Math.min((Date.now() - new Date(r.last + 'T12:00:00')) / 86400000 / 21, 2);
+  if (r.song.favorite) w *= 1.4;
+  if (r.song.sheet) w *= 1.3;
+  return w;
 }
-export function weightedPick(rows, opts) {
+export function weightedPick(rows) {
   if (!rows.length) return null;
-  const ws = rows.map((r) => songWeight(r, opts));
+  const ws = rows.map((r) => songWeight(r));
   let x = Math.random() * ws.reduce((a, b) => a + b, 0);
   for (let i = 0; i < rows.length; i++) { x -= ws[i]; if (x <= 0) return rows[i]; }
   return rows[rows.length - 1];

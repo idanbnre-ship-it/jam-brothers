@@ -6,18 +6,22 @@ import { renderMashup } from './views/mashup.js';
 import { renderPlaylists, renderPlaylist } from './views/playlists.js';
 import { renderRandom } from './views/random.js';
 import { renderSongs } from './views/songs.js';
-import { renderJam } from './views/jam.js';
-import { IS_PREVIEW } from './config.js';
+import { renderJam, renderShared } from './views/jam.js';
+import { renderMore, renderPlanned } from './views/more.js';
+import { IS_PREVIEW, ENV } from './config.js';
 import { openSettings } from './views/settings.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
   [/^\/songs$/, renderSongs, 'songs', 'השירים שלנו'],
-  [/^\/jam$/, renderJam, 'jam', '🔴 ג׳אם'],
-  [/^\/sessions$/, renderSessions, 'sessions', 'מפגשים'],
-  [/^\/session\/([\w-]+)$/, renderSession, 'sessions', 'מפגש', true],
+  [/^\/jam$/, renderJam, 'jam', '🎸 ג׳אם'],
+  [/^\/sessions$/, renderSessions, 'jam', 'ג׳אמים קודמים'],
+  [/^\/session\/([\w-]+)$/, renderSession, 'jam', 'ג׳אם', true],
+  [/^\/more$/, renderMore, 'more', 'עוד'],
+  [/^\/planned$/, renderPlanned, 'more', 'ג׳אמים מתוכננים', true],
+  [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
-  [/^\/playlists$/, renderPlaylists, 'songs', 'פלייליסטים', true],
+  [/^\/playlists$/, renderPlaylists, 'more', 'פלייליסטים', true],
   [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
   [/^\/random$/, renderRandom, 'songs', 'מה ננגן? 🎲', true],
 ];
@@ -71,7 +75,7 @@ function hideSplash() {
   setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 window.addEventListener('hashchange', () => route());
-if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.topbar h1').insertAdjacentHTML('afterend', '<span class="preview-badge">🧪 ניסיון</span>'); }
+if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.topbar h1').insertAdjacentHTML('afterend', `<span class="preview-badge">🧪 ${ENV === 'v3' ? 'גרסה 3' : 'ניסיון'}</span>`); }
 $('#btn-settings').onclick = openSettings;
 $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 

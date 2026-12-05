@@ -4,6 +4,7 @@ import { computeStats } from '../store.js';
 import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars } from '../ui.js';
 import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
 import { renderSheet, sheetChords, guessLoop } from '../sheet.js';
+import { assignToJam } from './assign.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -23,12 +24,14 @@ export async function openSong(id) {
   const chordSite = he
     ? `https://www.google.com/search?q=${encodeURIComponent('site:tab4u.com ' + song.title + ' ' + song.artist)}`
     : `https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`;
+  const recs = (await db.getAll('media')).filter((m) => m.songId === id && m.type === 'audio').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const allSeq = song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords));
 
   modal(`
     <div class="row nowrap" style="margin-bottom:12px">${songArt(song, 'lg')}
       <div class="grow"><h2 style="margin:0">${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
-        <div style="margin-top:6px">${stars(song.rating || 0, 'data-rating title="הדירוג שלנו לשיר"')}</div>
+        <div style="margin-top:6px">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div>
       </div></div>
     <div class="row" style="margin-bottom:12px">
       <button class="btn fav-btn ${song.favorite ? 'on' : ''}" data-fav>${song.favorite ? '❤️ במועדפים' : '🤍 הוסף למועדפים'}</button>
@@ -36,9 +39,11 @@ export async function openSong(id) {
     </div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
       <div class="tile"><b>${p?.plays || 0}</b><span>פעמים ניגנו</span></div>
-      <div class="tile"><b>${p?.blendN ? p.blendAvg.toFixed(1) + '★' : '–'}</b><span>שילוב קולות</span></div>
+      <div class="tile"><b>${recs.length}</b><span>הקלטות</span></div>
       <div class="tile"><b style="font-size:1rem">${p?.last ? fmtDate(p.last, false) : '–'}</b><span>פעם אחרונה</span></div>
     </div>
+    <button class="btn block" data-assign style="margin-bottom:12px">🎸 שיוך לג׳אם (עכשיו או עתידי)</button>
+    ${recs.length ? `<div class="card"><h2>🎙️ הקלטות של השיר (${recs.length})</h2><div class="list">${recs.map((m) => `<div class="rec-card"><span class="grow"><small class="muted">${fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false)}</small><audio src="${URL.createObjectURL(m.blob)}" controls preload="none"></audio></span></div>`).join('')}</div></div>` : ''}
 
     <div class="card"><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
       <div data-sheetview>${song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : `<p class="muted small" style="margin-top:0">עוד אין מילים לשיר הזה. פתחו את האתר, העתיקו את המילים עם האקורדים והדביקו כאן.</p>`}</div>
@@ -81,6 +86,7 @@ export async function openSong(id) {
       toast(song.favorite ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים');
       refresh();
     };
+    $('[data-assign]').onclick = () => { close(); assignToJam(song); };
     // ★ rating
     $('[data-rating]').onclick = async (e) => {
       const b = e.target.closest('[data-star]');

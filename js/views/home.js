@@ -1,63 +1,60 @@
+// 🏠 בית – quick look: 3 stats, top 10 most played (2 columns, ▶ play), latest recordings, back-to-jam card.
+import * as db from '../db.js';
 import { computeStats } from '../store.js';
-import { kvGet } from '../db.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
-import { esc, songArt, fmtDate, daysAgo } from '../ui.js';
-import { openSong } from './song.js';
+import { esc, songArt, fmtDate, toast } from '../ui.js';
+import { openSong, playMode } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
 
 export async function renderHome(el) {
   const st = await computeStats();
-  const names = await kvGet('names', { me: 'אני', partner: 'אסף' });
+  const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const t = st.totals;
-  const next = st.playlists.find((p) => p.forNext);
   const draft = await loadDraft();
   const live = hasContent(draft);
+  const urls = [];
+  const sesDate = new Map(st.sessions.map((s) => [s.id, s.date]));
 
-  const hero = `<div class="card hero">
-    <h2>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</h2>
-    <p>${t.sessions ? `${t.sessions} מפגשים, ${t.plays} שירים מנוגנים. ממשיכים?` : 'מוכנים לג׳אם הראשון? פתחו מפגש ותתחילו לתעד.'}</p>
-    <div class="row"><a class="btn primary" href="#/jam">${live ? `🔴 חזרה לג׳אם (${draft.ses.entries.length} שירים)` : '▶️ מתחילים ג׳אם'}</a><a class="btn" href="#/songs">🎵 השירים שלנו</a></div>
+  const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
+  const recs = st.recordings.slice(0, 4);
+  const row = (r, i) => `<div class="top-row" data-song="${r.song.id}"><span class="top-n">${i + 1}</span>${songArt(r.song, 'sm')}
+    <span class="grow top-t"><b>${esc(r.song.title)}</b><small>${r.plays}×${r.recs ? ' · 🎙️' : ''}</small></span>
+    <button class="top-play" data-play="${r.song.id}" aria-label="נגן">▶</button></div>`;
+
+  el.innerHTML = `
+  ${live ? `<a class="card live-card" href="#/jam"><span class="live-dot"></span><span class="grow"><b>ג׳אם בעיצומו</b><span class="muted small"> · ${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</span></span><span class="btn small primary">חזרה לג׳אם ←</span></a>`
+    : `<div class="card hero"><h2>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</h2><p>${t.sessions ? 'ממשיכים לנגן?' : 'מוכנים לג׳אם הראשון?'}</p><a class="btn primary" href="#/jam">▶️ מתחילים ג׳אם</a></div>`}
+  <div data-backup-banner></div>
+
+  <div class="tiles tiles3">
+    <div class="tile"><b>${t.sessions}</b><span>מפגשים</span></div>
+    <div class="tile"><b>${t.plays}</b><span>שירים שניגנו</span></div>
+    <div class="tile"><b>${t.recordings}</b><span>ביצועים מוקלטים</span></div>
+  </div>
+
+  <div class="card"><h2>🔥 10 הכי מנוגנים</h2>
+    ${top.length ? `<div class="top10"><div>${top.slice(0, 5).map(row).join('')}</div><div>${top.slice(5, 10).map((r, i) => row(r, i + 5)).join('')}</div></div>`
+      : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
+  </div>
+
+  <div class="card"><h2>🎙️ הקלטות אחרונות</h2>
+    ${recs.length ? `<div class="list">${recs.map((m) => {
+      const s = m.songId && st.per.get(m.songId)?.song;
+      const u = URL.createObjectURL(m.blob); urls.push(u);
+      return `<div class="rec-card">${s ? songArt(s, 'sm') : '<span class="art sm">🎙️</span>'}<span class="grow"><b>${esc(s ? s.title : m.name.replace(/\.(webm|m4a|mp3|wav)$/i, ''))}</b><small class="muted">${fmtDate(sesDate.get(m.sessionId) || m.createdAt.slice(0, 10), false)}</small>
+        <audio src="${u}" controls preload="none"></audio></span></div>`;
+    }).join('')}</div>` : '<p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
   </div>`;
 
-  if (!t.sessions && !st.songs.length) {
-    el.innerHTML = hero + `<div class="card"><div class="empty"><span class="big">🎸🎤</span>
-      כאן יופיע הדשבורד שלכם: השירים שהכי ניגנתם, איפה הקולות שלכם הכי משתלבים, ומה מזמן לא ניגנתם.<br><br>
-      <b>איך מתחילים?</b><br>1. פותחים מפגש ומוסיפים שירים.<br>2. מדרגים בכוכבים כמה הקולות השתלבו.<br>3. מעלים תמונות, וידאו או הקלטה.</div></div>`;
-    return;
-  }
-
-  const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || b.blendAvg - a.blendAvg).slice(0, 6);
-  const maxPlays = top[0]?.plays || 1;
-  const blend = st.rows.filter((r) => r.blendN).sort((a, b) => b.blendAvg - a.blendAvg || b.plays - a.plays).slice(0, 6);
-  const forgotten = st.rows
-    .filter((r) => r.song.favorite && (!r.last || daysAgo(r.last) > 30))
-    .sort((a, b) => (a.last || '').localeCompare(b.last || '')).slice(0, 5);
-  const recent = st.sessions.slice(0, 3);
-  const heP = t.he + t.en ? Math.round((t.he / (t.he + t.en)) * 100) : 0;
-
-  el.innerHTML = hero + `
-  <div data-backup-banner></div>
-  <div class="tiles">
-    <div class="tile"><b>${t.sessions}</b><span>מפגשים</span></div>
-    <div class="tile"><b>${t.unique}</b><span>שירים שונים</span></div>
-    <div class="tile"><b>${t.plays}</b><span>ניגונים בסה״כ</span></div>
-    <div class="tile"><b>${t.avgBlend ? t.avgBlend.toFixed(1) + '★' : '–'}</b><span>ממוצע שילוב קולות</span></div>
-  </div>
-  ${next ? `<a class="card item" href="#/playlist/${next.id}" style="display:flex"><span class="art">📌</span><span class="grow"><span class="t">${esc(next.name)}</span><span class="s">${next.songIds.length} שירים מחכים</span></span><span>←</span></a>` : ''}
-  <div class="card"><h2>🔥 הכי מנוגנים</h2>
-    ${top.length ? `<div class="bars">${top.map((r) => `<div class="bar-row" data-song="${r.song.id}"><span class="label">${esc(r.song.title)} <span class="muted small">· ${esc(r.song.artist)}</span></span><span class="val">${r.plays}×</span><div class="track"><div class="fill" style="width:${(r.plays / maxPlays) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted">עוד לא ניגנתם שירים במפגשים.</p>'}
-  </div>
-  <div class="card"><h2>🎤 הקולות שלנו הכי משתלבים</h2>
-    ${blend.length ? `<div class="bars">${blend.map((r) => `<div class="bar-row" data-song="${r.song.id}"><span class="label">${esc(r.song.title)}</span><span class="val">${r.blendAvg.toFixed(1)}★</span><div class="track"><div class="fill" style="width:${(r.blendAvg / 5) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted small">דרגו בכוכבים כל שיר במפגש – כמה הקולות השתלבו – והרשימה תתמלא.</p>'}
-  </div>
-  ${t.he + t.en ? `<div class="card"><h2>🌍 עברית מול לועזית</h2>
-    <div class="split"><div style="width:${heP}%"></div><div style="width:${100 - heP}%"></div></div>
-    <div class="row small" style="justify-content:space-between;margin-top:6px"><span>🇮🇱 עברית ${t.he} (${heP}%)</span><span>לועזית ${t.en} (${100 - heP}%)</span></div></div>` : ''}
-  <div class="card"><h2>📅 מפגשים אחרונים<span class="spacer"></span><a class="small" href="#/sessions">הכל</a></h2>
-    <div class="list">${recent.length ? recent.map((s) => `<a class="item" href="#/session/${s.id}"><span class="art">🎸</span><span class="grow"><span class="t">${fmtDate(s.date)}${s.location ? ' · ' + esc(s.location) : ''}</span><span class="s">${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).slice(0, 4).map(esc).join(' · ') || 'אין שירים עדיין'}</span></span><span class="badge">${(s.entries || []).length} שירים</span></a>`).join('') : '<p class="muted">אין מפגשים עדיין.</p>'}</div>
-  </div>
-  ${forgotten.length ? `<div class="card"><h2>💤 מועדפים שמזמן לא ניגנו</h2><div class="list">${forgotten.map((r) => `<div class="item" data-song="${r.song.id}">${songArt(r.song)}<span class="grow"><span class="t">${esc(r.song.title)}</span><span class="s">${r.last ? `לפני ${daysAgo(r.last)} ימים` : 'עוד לא ניגנו במפגש'}</span></span></div>`).join('')}</div></div>` : ''}
-  `;
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
-  el.onclick = (e) => { const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song); };
+  el.onclick = async (e) => {
+    const p = e.target.closest('[data-play]');
+    if (p) {
+      const s = await db.get('songs', p.dataset.play);
+      if (s.sheet || s.sections?.length) playMode(s); else { toast('אין עדיין מילים לשיר – אפשר להוסיף בכרטיס השיר'); openSong(s.id); }
+      return;
+    }
+    const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song);
+  };
+  return () => urls.forEach((u) => URL.revokeObjectURL(u));
 }

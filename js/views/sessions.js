@@ -4,34 +4,40 @@ import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog } from '
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
 
-// A new session is a draft until "💾 שמירת המפגש" is pressed.
-// If you leave the page in the middle, the draft is kept (kv 'sessionDraft') and resumed next time.
-const DRAFT_KEY = 'sessionDraft';
+import { listPlanned } from '../jamdraft.js';
+
+// "תיעוד ג׳אם שעבר" is a draft (its own kv key, separate from the live jam) until "💾 שמירת המפגש".
+const DRAFT_KEY = 'pastDraft';
 const hasContent = (d) => d && (d.ses.entries.length || d.media.length || d.ses.location.trim() || d.ses.notes.trim());
 
-export async function renderSessions(el, _p, query) {
-  if (query.get('new')) { location.replace('#/session/new'); return; }
-  const savedId = query.get('saved');
+export async function renderSessions(_el, _p, query) {
+  const saved = query.get('saved');
+  location.replace('#/jam?tab=past' + (saved ? '&saved=' + saved : ''));
+}
+
+/** The archive ("ג׳אמים קודמים" tab on the jam page). */
+export async function renderPastJams(el, savedId) {
   const st = await computeStats();
   const media = await db.getAll('media');
-  const mediaCount = {};
-  for (const m of media) mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1;
-  const draft = await db.kvGet(DRAFT_KEY, null);
+  const mediaCount = {}, recCount = {};
+  for (const m of media) { mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1; if (m.type === 'audio') recCount[m.sessionId] = (recCount[m.sessionId] || 0) + 1; }
+  const planned = await listPlanned();
 
-  el.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn primary big grow" href="#/jam">${hasContent(draft) ? '🔴 חזרה לג׳אם' : '▶️ ג׳אם חדש'}</a><a class="btn big" href="#/session/new">📝 תיעוד מפגש שעבר</a></div>
+  el.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn big grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a><a class="btn big" href="#/planned">📅 מתוכננים${planned.length ? ` (${planned.length})` : ''}</a></div>
     <div data-backup-banner></div>
-    <h2 class="section-title">📅 מפגשים אחרונים</h2>
+    ${planned.length ? `<h2 class="section-title">📅 ג׳אמים מתוכננים</h2><div class="list" style="margin-bottom:16px">${planned.map((p) => `<a class="item planned" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span></a>`).join('')}</div>` : ''}
+    <h2 class="section-title">📚 ג׳אמים קודמים</h2>
     ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
       <span class="art">🎸</span>
       <span class="grow"><span class="t">${fmtDate(s.date)}</span>
       <span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).map(esc).join(' · ') || 'אין שירים'}</span></span>
-      ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${mediaCount[s.id] ? `<span class="badge gold">${mediaCount[s.id]} 📎</span>` : ''}
-    </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📅</span>עוד אין מפגשים. פתחו את הראשון!</div>'}`;
+      ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${recCount[s.id] ? `<span class="badge gold">${recCount[s.id]} 🎙️</span>` : ''}${mediaCount[s.id] - (recCount[s.id] || 0) > 0 ? `<span class="badge">${mediaCount[s.id] - (recCount[s.id] || 0)} 📷</span>` : ''}
+    </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
   if (savedId) {
     el.querySelector(`[data-sid="${savedId}"]`)?.scrollIntoView({ block: 'center' });
-    history.replaceState(null, '', '#/sessions'); // so a refresh doesn't re-highlight
+    history.replaceState(null, '', '#/jam?tab=past');
   }
 }
 
@@ -79,10 +85,10 @@ export async function renderSession(el, id) {
         const s = songs.get(e.songId);
         if (!s) return '';
         return `<div class="item" data-i="${i}">${songArt(s)}
-          <span class="grow"><span class="t" data-open="${s.id}">${esc(s.title)}</span><span class="s">${esc(s.artist)}</span>${stars(e.blend || 0)}</span>
+          <span class="grow"><span class="t" data-open="${s.id}">${esc(s.title)}</span><span class="s">${esc(s.artist)}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
           <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
           <button class="x" data-rm="${i}" aria-label="הסר">✕</button></div>`;
-      }).reverse().join('') || '<p class="muted small">חפשו שיר למעלה כדי להוסיף. ★ = כמה הקולות שלנו השתלבו.</p>'}</div>
+      }).reverse().join('') || '<p class="muted small">חפשו שיר למעלה כדי להוסיף.</p>'}</div>
     </div>
 
     <div class="card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>
@@ -103,7 +109,7 @@ export async function renderSession(el, id) {
          <button class="btn danger block" data-delses style="margin-top:10px">🗑️ מחיקת המפגש</button>`}`;
 
     songSearch(el.querySelector('[data-search]'), async (song) => {
-      ses.entries.push({ songId: song.id, blend: 0, at: new Date().toISOString() });
+      ses.entries.push({ songId: song.id, at: new Date().toISOString() });
       await save();
       toast(`"${song.title}" נוסף 🎶`);
       draw();
@@ -124,11 +130,11 @@ export async function renderSession(el, id) {
     const t = e.target;
     const star = t.closest('[data-star]');
     if (star) {
-      const i = +t.closest('[data-i]').dataset.i;
-      const v = +star.dataset.star;
-      ses.entries[i].blend = ses.entries[i].blend === v ? 0 : v;
-      await save();
-      star.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.star <= ses.entries[i].blend));
+      const sid = star.closest('[data-rate]').dataset.rate, v = +star.dataset.star;
+      const sg = await db.get('songs', sid);
+      sg.rating = sg.rating === v ? 0 : v;
+      await db.put('songs', sg);
+      el.querySelectorAll(`[data-rate="${sid}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= sg.rating));
       return;
     }
     if (t.closest('[data-open]')) return openSong(t.closest('[data-open]').dataset.open);
@@ -143,15 +149,15 @@ export async function renderSession(el, id) {
     if (t.closest('[data-cancel]')) {
       if (hasContent(draft) && !(await confirmDialog('לבטל את המפגש? מה שהוספתם לא יישמר.', 'כן, לבטל'))) return;
       saved = true; await db.del('kv', DRAFT_KEY);
-      location.hash = '#/sessions';
+      location.hash = '#/jam?tab=past';
       return;
     }
-    if (t.closest('[data-done]')) { clearTimeout(el._t); await save(); toast('המפגש נשמר ✅'); location.hash = '#/sessions?saved=' + ses.id; return; }
+    if (t.closest('[data-done]')) { clearTimeout(el._t); await save(); toast('המפגש נשמר ✅'); location.hash = '#/jam?tab=past&saved=' + ses.id; return; }
     if (t.closest('[data-delses]')) {
       if (!(await confirmDialog('למחוק את המפגש וכל הקבצים שלו?'))) return;
       for (const m of await db.byIndex('media', 'sessionId', ses.id)) await db.del('media', m.id);
       await db.del('sessions', ses.id);
-      location.hash = '#/sessions';
+      location.hash = '#/jam?tab=past';
     }
   };
 
@@ -165,7 +171,7 @@ export async function renderSession(el, id) {
     for (const m of draft.media) await db.put('media', { ...m, sessionId: ses.id });
     await db.del('kv', DRAFT_KEY);
     toast('המפגש נשמר ✅');
-    location.hash = '#/sessions?saved=' + ses.id;
+    location.hash = '#/jam?tab=past&saved=' + ses.id;
   }
 
   async function startRec() {
