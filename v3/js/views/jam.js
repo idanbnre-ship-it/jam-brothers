@@ -2,9 +2,10 @@
 // Live: now playing (quick buttons + "סיים ועבור לשיר הבא"), what to play (random / search), the queue (drag to reorder,
 // who suggested, share link), already played, and documentation. One button at the end saves everything.
 import * as db from '../db.js';
-import { computeStats, weightedPick } from '../store.js';
+import { computeStats } from '../store.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
 import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal } from '../ui.js';
+import { spinPick } from './spin.js';
 
 // "מי הציע" (אני / אסף / אורח) – hidden for now; comes back in stage 2 when the jam is shared live.
 const SHOW_BY = false;
@@ -86,7 +87,7 @@ export async function renderJam(el, _p, query) {
     </div>
 
     ${now ? `<div class="card now-card">
-      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow">🎶 מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
+      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap">${songArt(now, 'lg')}
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
@@ -347,20 +348,16 @@ export async function renderJam(el, _p, query) {
     const st = await computeStats();
     const busy = new Set([...ses.entries.map((e) => e.songId), ...ses.queue.map((x) => x.songId), ses.now?.songId]);
     const pool = st.rows.filter((r) => !busy.has(r.song.id));
-    if (!pool.length) { toast('אין עוד שירים להגריל – הוסיפו שירים לרפרטואר'); return; }
-    let r = weightedPick(pool);
-    const card = () => `<div class="slot done" style="margin-bottom:12px"><div><div class="t">${esc(r.song.title)}</div><div class="s">${esc(r.song.artist)}</div>
-      <div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו 🌱'}${r.song.favorite ? ' · ❤️' : ''}${r.song.sheet ? ' · 📜' : ''}</div></div></div>`;
-    modal(`<h2>🎲 מה ננגן?</h2><div data-r>${card()}</div>
-      <div class="row"><button class="btn primary grow" data-go="now">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue">➕ לתור</button><button class="btn" data-go="again">🎲 שוב</button></div>
-      <p class="muted small" style="margin-bottom:0">שירים עם יותר כוכבים מקבלים עדיפות, וגם מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם. מה שכבר ניגנתם הערב או שנמצא בתור לא יוגרל.</p>`, (m, close) => {
-      m.onclick = async (e) => {
-        const b = e.target.closest('[data-go]'); if (!b) return;
-        if (b.dataset.go === 'again') { r = weightedPick(pool.length > 1 ? pool.filter((x) => x !== r) : pool); m.querySelector('[data-r]').innerHTML = card(); navigator.vibrate?.(40); return; }
-        if (b.dataset.go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
+    spinPick(pool, {
+      empty: 'אין עוד שירים להגריל – הוסיפו שירים לרפרטואר',
+      note: 'שירים עם יותר כוכבים מקבלים עדיפות, וגם מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם. מה שכבר ניגנתם הערב או שנמצא בתור לא יוגרל.',
+      actions: () => '<button class="btn primary grow" data-go="now">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue">➕ לתור</button><button class="btn" data-go="again">🎲 שוב</button>',
+      onAction: async (go, r, close) => {
+        if (go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
         else enqueue(d, r.song.id, '');
-        await save(); close(); toast(b.dataset.go === 'now' ? 'מנגנים! 🎶' : 'נוסף לתור'); draw();
-      };
+        await save(); close(); toast(go === 'now' ? 'מנגנים! 🎶' : 'נוסף לתור'); draw();
+        if (go === 'now') window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
     });
   }
 

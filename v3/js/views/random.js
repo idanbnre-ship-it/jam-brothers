@@ -1,21 +1,17 @@
 import * as db from '../db.js';
-import { computeStats, songWeight } from '../store.js';
-import { loadDraft, addToCurrentJam } from '../jamdraft.js';
-import { esc, toast } from '../ui.js';
-import { openSong } from './song.js';
+import { computeStats } from '../store.js';
+import { loadDraft } from '../jamdraft.js';
+import { esc } from '../ui.js';
+import { spinPick } from './spin.js';
 
 export async function renderRandom(el, _p, query) {
   const st = await computeStats();
   const opts = { from: query.get('from') || 'all', skipToday: true };
   const jam = (await loadDraft()).ses;
-  let last = null;
 
   el.innerHTML = `
-    <div class="slot" data-slot><div><div class="t">🎲</div><div class="s">מה ננגן עכשיו?</div></div></div>
+    <div class="slot"><div><div class="t">🎲</div><div class="s">מה ננגן עכשיו?</div></div></div>
     <button class="btn primary big block" data-spin>🎲 הגרילו לנו שיר!</button>
-    <div class="row" data-after style="margin-top:10px;display:none">
-      <button class="btn grow" data-played>🔴 לתור של הג׳אם</button><button class="btn" data-info>ℹ️</button>
-    </div>
     <div class="card" style="margin-top:14px"><h2>⚙️ מאיפה להגריל</h2>
       <select class="input" data-from>
         <option value="all">כל הרפרטואר שלנו (${st.songs.length})</option>
@@ -39,43 +35,9 @@ export async function renderRandom(el, _p, query) {
     const playedToday = new Set([...jam.entries.map((e) => e.songId), ...jam.queue.map((q) => q.songId), jam.now?.songId]);
     let rows = ids.map((id) => st.per.get(id)).filter(Boolean);
     if (opts.skipToday && rows.some((r) => !playedToday.has(r.song.id))) rows = rows.filter((r) => !playedToday.has(r.song.id));
-    return rows.map((r) => ({ r, w: songWeight(r) }));
+    return rows;
   }
 
-  $('[data-spin]').onclick = () => {
-    const c = candidates();
-    if (!c.length) { toast('אין שירים במקור הזה – הוסיפו שירים קודם'); return; }
-    const total = c.reduce((a, x) => a + x.w, 0);
-    let x = Math.random() * total, pick = c[0];
-    for (const it of c) { x -= it.w; if (x <= 0) { pick = it; break; } }
-    const slot = $('[data-slot]');
-    slot.classList.remove('done'); slot.classList.add('spin');
-    $('[data-after]').style.display = 'none';
-    $('[data-spin]').disabled = true;
-    let n = 0;
-    const frames = 18;
-    const tick = () => {
-      const s = n < frames ? c[Math.floor(Math.random() * c.length)].r.song : pick.r.song;
-      slot.innerHTML = `<div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.artist)}</div></div>`;
-      if (n++ < frames) setTimeout(tick, 50 + n * 9);
-      else {
-        slot.classList.remove('spin'); slot.classList.add('done');
-        last = pick.r.song;
-        const r = pick.r;
-        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו במפגש 🌱'}</div>`);
-        $('[data-after]').style.display = 'flex';
-        $('[data-spin]').disabled = false;
-        navigator.vibrate?.(60);
-      }
-    };
-    tick();
-  };
-  $('[data-played]').onclick = async () => {
-    if (!last) return;
-    const ok = await addToCurrentJam(last.id);
-    toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור');
-    $('[data-after]').style.display = 'none';
-  };
-  $('[data-info]').onclick = () => last && openSong(last.id);
+  $('[data-spin]').onclick = () => spinPick(candidates(), { empty: 'אין שירים במקור הזה – הוסיפו שירים קודם' });
   void db;
 }
