@@ -2,13 +2,12 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
-import { esc, songArt, fmtDate, daysAgo } from '../ui.js';
+import { esc, songArt, fmtDate, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
 
-const agoText = (n) => (n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n < 14 ? `לפני ${n} ימים` : n < 60 ? `לפני ${Math.round(n / 7)} שבועות` : `לפני ${Math.round(n / 30)} חודשים`);
 
 export async function renderHome(el) {
   const st = await computeStats();
