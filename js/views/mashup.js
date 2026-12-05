@@ -176,7 +176,7 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
       toast(listener ? 'מאזין… נגנו את השיר והלופ יזוהה' : 'אין עדיין אקורדים לשיר – הפעילו האזנה או הוסיפו אקורדים');
     }
   }
-  songSearch($('[data-songsearch]'), selectSong, 'שם השיר שמנגנים…');
+  songSearch($('[data-songsearch]'), selectSong, 'מה מנגנים עכשיו?');
   if (query.get('song')) { const s = await db.get('songs', query.get('song')); if (s) selectSong(s); }
 
   $('[data-nowsong]').onclick = async (e) => {
