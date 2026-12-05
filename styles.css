@@ -1066,3 +1066,6 @@ html.kb-open .modal { max-height: calc(var(--vvh, 100dvh) - 12px); padding-botto
 .card.flash { animation: cardFlash 1.6s ease-out; }
 @keyframes cardFlash { 0%, 60% { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,158,11,.28); } }
 @media (prefers-reduced-motion: reduce) { .card.flash { animation: none; } }
+
+/* calm background for the "more" area: the original purple glow, no stage lights */
+body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radial-gradient(1200px 600px at 100% -10%, #3b1d6e 0%, transparent 60%), var(--bg); }
