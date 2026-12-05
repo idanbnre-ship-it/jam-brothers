@@ -491,6 +491,20 @@ html, body { overscroll-behavior-y: contain; }
 .now-card.swap-in > :not(:first-child) { animation: nowIn .35s ease-out both; }
 @keyframes nowIn { from { opacity: 0; transform: translateY(8px); } }
 .now-card.eq-hold .eq i { animation-play-state: paused; }
+/* now playing: a faint, blurred hint of the album cover behind the card, with frosted-glass buttons */
+.now-card.cg { position: relative; isolation: isolate; overflow: hidden; border-color: rgba(255,255,255,.14);
+  background: linear-gradient(180deg, rgba(20,12,31,.35), rgba(20,12,31,.72)); }
+.now-card.cg::before { content: ''; position: absolute; inset: -40px; z-index: -1; background: var(--cover) center / cover;
+  filter: blur(34px) saturate(1.5); opacity: .2; transition: opacity .25s ease; pointer-events: none; }
+.now-card.cg::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 70% at 85% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(180deg, transparent 40%, rgba(20,12,31,.5)); }
+.now-card.cg.swap-out::before { opacity: 0; }
+.now-card.cg.cg-in::before { animation: cgIn .7s ease both; }
+@keyframes cgIn { from { opacity: 0; } }
+.now-card.cg .muted { color: rgba(236,228,255,.78); }
+.now-card.cg .btn:not(.primary), .now-card.cg .now-x { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.now-card.cg .art.lg { box-shadow: 0 10px 28px -8px rgba(0,0,0,.7); }
 .jam-actions3 .btn { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding-inline: 8px; }
 
 /* v3 – "⋮" more-actions menu */

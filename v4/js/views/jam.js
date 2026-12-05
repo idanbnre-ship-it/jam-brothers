@@ -87,7 +87,7 @@ export async function renderJam(el, _p, query) {
         <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
     </div>
 
-    ${now ? `<div class="card now-card">
+    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
       <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap">${songArt(now, 'lg')}
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
@@ -304,8 +304,9 @@ export async function renderJam(el, _p, query) {
       // … and the next one in, then let the equalizer play again
       const card = el.querySelector('.now-card');
       if (card && !reduce) {
-        card.classList.add('eq-hold', 'swap-in');
+        card.classList.add('eq-hold', 'swap-in', 'cg-in');
         setTimeout(() => card.classList.remove('swap-in'), 400);
+        setTimeout(() => card.classList.remove('cg-in'), 750);
         setTimeout(() => card.classList.remove('eq-hold'), 650);
       }
       swapping = false;
