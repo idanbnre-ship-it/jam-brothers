@@ -169,7 +169,7 @@ export async function renderSongs(el, _p, query) {
     if (row) { row.classList.remove('just-saved'); void row.offsetWidth; row.classList.add('just-saved'); }
     toast(existed ? `"${song.title}" כבר ברפרטואר` : `"${song.title}" נוסף ✓`);
     addInput.focus();
-  }, 'שם שיר או אמן – עברית או לועזית…', { multi: true });
+  }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
   const removeSong = async (id, wrap) => {
     const r = st.per.get(id); if (!r) return false;

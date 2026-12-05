@@ -99,10 +99,13 @@ export function attachVoice(input, holder) {
 
 /** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row).
  *  Tapping the ✓ again calls opts.onRemove(song) and turns it back into ＋. */
+// iPhone/iPad (newer iPads say they are a Mac): their prev/next/done bar floats over the page above the keyboard
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
-  container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done">סיום</button>' : ''}</div></div>`;
+  container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" name="jam-song-query" placeholder="${esc(placeholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done">סיום</button>' : ''}</div></div>`;
   const root = container.querySelector('.search');
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   const doneBtn = container.querySelector('.search-done');
@@ -118,7 +121,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     const n = added.size;
     doneBtn.textContent = !n ? 'סיום' : n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
   };
-  const hint = () => `<div class="search-hint">${opts.multi ? 'מקלידים שם שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם שיר או אמן'}</div>`;
+  const hint = () => `<div class="search-hint">${opts.multi ? 'מקלידים שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שיר או אמן'}</div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
@@ -133,6 +136,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     root.style.setProperty('--vvt', `${Math.round(top)}px`);
     root.style.setProperty('--kb', `${kb}px`);
     root.classList.toggle('kb', kb > 80); // keyboard is up: no home-bar gap needed
+    root.classList.toggle('ios', IOS);
   };
   const open = () => {
     if (root.classList.contains('full')) return;

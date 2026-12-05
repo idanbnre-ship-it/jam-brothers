@@ -713,6 +713,9 @@ svg.ptr-icon { vertical-align: -4px; color: var(--accent); }
 .search.full .search-foot { display: block; flex: none; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--bg); }
 .search.full .search-foot:empty { display: none; }
 .search.full.kb .search-foot { padding-bottom: 10px; }
+/* iPhone: leave room for the floating prev/next/done bar that sits on top of the page, above the keyboard */
+.search.full.kb.ios .search-foot { padding-bottom: 64px; }
+.search-field .input { color-scheme: dark; }
 .search-done { width: 100%; }
 body.search-open { overflow: hidden; }
 body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
