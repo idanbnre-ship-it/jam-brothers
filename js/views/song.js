@@ -6,6 +6,7 @@ import { parseProgression, progName, keyFromChords, keyName } from '../music.js'
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
 import { K } from '../config.js';
 import { assignToJam } from './assign.js';
+import { morphIntoModal } from '../motion.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -99,6 +100,7 @@ export async function openSong(id) {
       <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">▶️ יוטיוב</a>
       <button class="btn danger" data-del>מחיקה</button>
     </div>`, (m, close) => {
+    morphIntoModal(m.querySelector('.art.lg'), m);
     const $ = (s) => m.querySelector(s);
 
     // ❤️ favourites
