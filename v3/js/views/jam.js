@@ -26,7 +26,7 @@ export async function renderJam(el, _p, query) {
   const ses = d.ses;
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
-  let alive = true, tick = null, closed = false, moreOpen = false;
+  let alive = true, tick = null, closed = false, moreOpen = false, swapping = false;
   const rec = { mr: null, stream: null, t0: 0 };
   const urls = [];
 
@@ -289,9 +289,25 @@ export async function renderJam(el, _p, query) {
     if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);
     if (q('[data-fromplan]')) { await startFromPlanned(q('[data-fromplan]').dataset.fromplan); toast('הג׳אם התחיל מהתוכנית 📅'); return refresh(); }
     if (q('[data-next]')) {
+      if (swapping) return;
+      swapping = true;
       if (rec.mr) stopRec();
-      finishCurrent(d); await save(); navigator.vibrate?.(30);
-      await draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+      navigator.vibrate?.(30);
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      // fade the current song out (the equalizer freezes for a beat) …
+      const oldCard = el.querySelector('.now-card');
+      if (oldCard && !reduce) { oldCard.classList.add('eq-hold', 'swap-out'); await new Promise((r) => setTimeout(r, 220)); }
+      finishCurrent(d); await save();
+      await draw();
+      // … and the next one in, then let the equalizer play again
+      const card = el.querySelector('.now-card');
+      if (card && !reduce) {
+        card.classList.add('eq-hold', 'swap-in');
+        setTimeout(() => card.classList.remove('swap-in'), 400);
+        setTimeout(() => card.classList.remove('eq-hold'), 650);
+      }
+      swapping = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
     if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else { toast('אין עדיין מילים לשיר – הוסיפו בכרטיס השיר'); openSong(s.id); } return; }
     if (q('[data-by]')) {
