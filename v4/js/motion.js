@@ -35,6 +35,132 @@ export function setupMotion() {
 
   setupTabPill();
   setupJamPress();
+  setupSegPills();
+  setupQueueFlight();
+  // remember what was tapped last, so a song page can grow out of the row that opened it
+  document.addEventListener('pointerdown', (e) => { lastTap = e.target; lastTapAt = performance.now(); }, { capture: true, passive: true });
+}
+
+let lastTap = null, lastTapAt = 0;
+/** the artwork of the row the user just tapped (null if the tap was long ago or had no art) */
+function tappedArt() {
+  if (!lastTap?.isConnected || performance.now() - lastTapAt > 1500) return null;
+  const row = lastTap.closest('.art') || lastTap.closest('[data-song], [data-open], .song-row, .item, .result, .now-card, .card, li');
+  const art = row?.classList?.contains('art') ? row : row?.querySelector('.art');
+  return art && art.getBoundingClientRect().width ? art : null;
+}
+
+/** shared element: the small cover in the list flies and grows into the song page's big cover */
+export function morphIntoModal(dst, panel) {
+  const src = tappedArt();
+  if (!src || !dst || reduce() || src.closest('.modal')) return;
+  panel?.classList.add('morph'); // the sheet fades in place instead of sliding, so the cover lands where it stays
+  const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
+  if (!b.width) return;
+  const ghost = src.cloneNode(true);
+  ghost.classList.add('morph-ghost');
+  Object.assign(ghost.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, fontSize: getComputedStyle(src).fontSize });
+  document.body.appendChild(ghost);
+  dst.style.visibility = 'hidden';
+  const sx = b.width / a.width, sy = b.height / a.height;
+  const anim = ghost.animate([
+    { transform: 'translate(0,0) scale(1)', borderRadius: getComputedStyle(src).borderRadius },
+    { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${sx}, ${sy})`, borderRadius: getComputedStyle(dst).borderRadius },
+  ], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  const done = () => { dst.style.visibility = ''; ghost.remove(); };
+  anim.onfinish = done; anim.oncancel = done;
+}
+
+/** in-page tabs (.seg): one highlight that slides to the chosen tab, like the bottom bar.
+ *  Works across re-renders: the last chosen tab of each tab group is remembered. */
+function setupSegPills() {
+  const last = new Map();
+  const items = (seg) => [...seg.children].filter((c) => c.matches('a, button'));
+  const keyOf = (seg) => seg.className.replace(/\bhas-pill\b/, '') + ':' + items(seg).map((c) => c.getAttribute('href') || c.dataset.g || c.textContent.trim()).join('|');
+  const sync = (seg, instant = false) => {
+    const its = items(seg);
+    if (its.length < 2) return;
+    let pill = seg.querySelector(':scope > .seg-pill');
+    if (!pill) {
+      pill = document.createElement('span'); pill.className = 'seg-pill instant'; seg.prepend(pill); seg.classList.add('has-pill');
+      // tabs inside a closed panel have no size yet: place the pill once they appear / resize
+      let first = true;
+      new ResizeObserver(() => { if (first) { first = false; return; } sync(seg, true); }).observe(seg);
+    }
+    const i = its.findIndex((c) => c.classList.contains('on'));
+    if (i < 0) { pill.style.opacity = '0'; return; }
+    pill.style.opacity = '';
+    const key = keyOf(seg);
+    const prev = last.get(key);
+    last.set(key, i);
+    const place = (el) => { pill.style.width = `${el.offsetWidth}px`; pill.style.height = `${el.offsetHeight}px`; pill.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`; };
+    requestAnimationFrame(() => {
+      if (!its[i].offsetWidth) return;
+      if (!instant && prev != null && prev !== i && its[prev] && pill.dataset.at !== String(i) && !reduce()) {
+        pill.classList.add('instant'); place(its[prev]); void pill.offsetWidth;
+        pill.classList.remove('instant'); place(its[i]);
+      } else { pill.classList.add('instant'); place(its[i]); void pill.offsetWidth; pill.classList.remove('instant'); }
+      pill.dataset.at = String(i);
+    });
+  };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches('.seg')) sync(n); n.querySelectorAll?.('.seg').forEach(sync); };
+  new MutationObserver((muts) => {
+    const segs = new Set();
+    for (const m of muts) {
+      if (m.type === 'attributes') { const seg = m.target.parentElement; if (seg?.classList.contains('seg') && !m.target.classList.contains('seg-pill')) segs.add(seg); }
+      else m.addedNodes.forEach(scan);
+    }
+    segs.forEach((seg) => sync(seg)); // one sync per tab group, even when two tabs changed class
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  scan(document.body);
+}
+
+/** a song added to the jam queue flies in an arc from where it was tapped into the jam button,
+ *  which catches it with a bounce and shows how many songs are waiting */
+function setupQueueFlight() {
+  const tab = document.querySelector('.tabbar a.tab-jam');
+  if (!tab) return;
+  const disc = tab.querySelector('span');
+  const badge = document.createElement('b');
+  badge.className = 'jam-badge'; badge.hidden = true;
+  tab.appendChild(badge);
+  const setCount = (n) => { badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n || ''); };
+  const refresh = () => import('./jamdraft.js').then(async (m) => { const d = await m.loadDraft(); setCount(d.ses.queue.length); }).catch(() => {});
+  window.addEventListener('hashchange', refresh);
+  // a save right after a flight shouldn't make the number jump before the song lands
+  let flying = 0;
+  window.addEventListener('jam:saved', (e) => { if (!flying) setCount(e.detail.count); });
+  refresh();
+  window.addEventListener('jam:queued', (e) => {
+    const n = e.detail?.count ?? 0;
+    const land = () => {
+      setCount(n);
+      if (reduce()) return;
+      disc.classList.remove('catch'); void disc.offsetWidth; disc.classList.add('catch');
+      badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+    };
+    const src = tappedArt() || (lastTap?.isConnected && performance.now() - lastTapAt < 1500 ? lastTap.closest('button, a, .result') : null);
+    const visible = getComputedStyle(tab.closest('.tabbar')).visibility !== 'hidden';
+    if (!src || !visible || reduce()) { land(); return; }
+    flying++;
+    const a = src.getBoundingClientRect(), b = disc.getBoundingClientRect();
+    const size = 40;
+    const g = document.createElement('div');
+    g.className = 'fly-ghost';
+    const art = src.classList.contains('art') ? src.cloneNode(true) : null;
+    if (art) { art.className = 'art'; g.appendChild(art); } else g.innerHTML = '<span class="fly-note">🎵</span>';
+    const x0 = a.left + a.width / 2 - size / 2, y0 = a.top + a.height / 2 - size / 2;
+    const x1 = b.left + b.width / 2 - size / 2, y1 = b.top + b.height / 2 - size / 2;
+    Object.assign(g.style, { left: `${x0}px`, top: `${y0}px`, width: `${size}px`, height: `${size}px` });
+    document.body.appendChild(g);
+    const dx = x1 - x0, dy = y1 - y0, lift = Math.min(160, Math.max(70, Math.abs(dy) * 0.45));
+    const anim = g.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${Math.min(0, dy) * 0.5 - lift}px) scale(.9) rotate(-12deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.35) rotate(-24deg)`, opacity: 0.4 },
+    ], { duration: 650, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
+    anim.onfinish = anim.oncancel = () => { flying--; g.remove(); land(); };
+  });
 }
 
 /** the round jam button presses like a real button: sinks under the finger, a ripple spreads

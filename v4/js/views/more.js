@@ -1,6 +1,7 @@
 // ••• עוד – everything that isn't needed during the jam itself. Plus the planned (future) jams page.
 import * as db from '../db.js';
 import { esc, songArt, toast, confirmDialog, fmtDate, songSearch, refresh } from '../ui.js';
+import { countdown } from '../celebrate.js';
 import { listPlanned, savePlanned, createPlanned, startFromPlanned, loadDraft, hasContent } from '../jamdraft.js';
 import { openSettings, APP_VERSION } from './settings.js';
 import { openSong } from './song.js';
@@ -63,7 +64,7 @@ export async function renderPlanned(el) {
     if (e.target.closest('[data-del]')) { if (await confirmDialog(`למחוק את "${p.name}"?`)) { list = list.filter((x) => x !== p); await savePlanned(list); openId = list[0]?.id || null; draw(); } return; }
     if (e.target.closest('[data-start]')) {
       if (live && !(await confirmDialog('יש כבר ג׳אם פתוח. להוסיף את השירים האלה לתור שלו?', 'כן, להוסיף'))) return;
-      await startFromPlanned(p.id); toast('יאללה, מנגנים! 🎸'); location.hash = '#/jam';
+      await startFromPlanned(p.id); location.hash = '#/jam'; countdown();
     }
   };
   draw();

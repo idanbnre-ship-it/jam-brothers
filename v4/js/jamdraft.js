@@ -23,9 +23,10 @@ export async function loadDraft() {
   return fresh();
 }
 export async function saveDraft(d) {
+  window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: hasContent(d) ? d.ses.queue.length : 0 } }));
   return hasContent(d) ? db.kvSet(DRAFT_KEY, d) : db.del('kv', DRAFT_KEY);
 }
-export const discardDraft = () => db.del('kv', DRAFT_KEY);
+export const discardDraft = () => { window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: 0 } })); return db.del('kv', DRAFT_KEY); };
 
 export function startJam(d) { if (!d.ses.startedAt) d.ses.startedAt = new Date().toISOString(); d.ses.date = todayISO(); }
 
@@ -46,10 +47,11 @@ export function playNow(d, songId, by = '') {
   s.now = { songId, by, at: new Date().toISOString() };
 }
 /** Add to the end of the queue. Returns false if it's already queued / playing. */
-export function enqueue(d, songId, by = '') {
+export function enqueue(d, songId, by = '', quiet = false) {
   const s = d.ses;
   if (s.now?.songId === songId || s.queue.some((q) => q.songId === songId)) return false;
   s.queue.push({ songId, by });
+  if (!quiet) window.dispatchEvent(new CustomEvent('jam:queued', { detail: { songId, count: s.queue.length } }));
   return true;
 }
 /** From anywhere in the app: add a song to the current jam's queue (starts the jam if needed). */
@@ -73,6 +75,7 @@ export async function commitDraft(d) {
   const back = await db.get('sessions', s.id);
   if (!back || (back.entries || []).length !== entries.length) throw new Error('session not saved');
   await db.del('kv', DRAFT_KEY);
+  window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: 0 } }));
   return s.id;
 }
 
@@ -100,7 +103,7 @@ export async function startFromPlanned(planId) {
   if (!p) return;
   const d = await loadDraft();
   startJam(d);
-  for (const id of p.songIds) enqueue(d, id, '');
+  for (const id of p.songIds) enqueue(d, id, '', true);
   if (p.name && !d.ses.notes) d.ses.notes = p.name;
   await saveDraft(d);
   await savePlanned(list.filter((x) => x.id !== planId));

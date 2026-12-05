@@ -3,10 +3,10 @@
 // folder and old versions are cleaned up only within that same folder — never another copy's offline files.
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'jam' + SCOPE.replace(/\//g, '_') + '-';
-const CACHE = PREFIX + '18';
+const CACHE = PREFIX + '19';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js', 'js/motion.js', 'js/icons.js', 'js/vendor/huge-static.js', 'js/vendor/huge-anim.js', 'js/vendor/animateicons.js',
+  'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js', 'js/motion.js', 'js/icons.js', 'js/celebrate.js', 'js/vendor/huge-static.js', 'js/vendor/huge-anim.js', 'js/vendor/animateicons.js',
   'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js', 'js/views/backup-banner.js', 'js/views/songs.js', 'js/views/jam.js', 'js/views/more.js', 'js/views/assign.js', 'js/views/spin.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png', 'assets/splash-logo.jpg',
 ];
