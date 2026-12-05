@@ -15,6 +15,18 @@ import { renderPastJams } from './sessions.js';
 
 const BY = ['', 'me', 'partner', 'guest'];
 
+/** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
+function spin(card, on) {
+  const rot = card.querySelector('.now-rot');
+  if (on) { rot.style.transition = ''; rot.style.transform = ''; card.classList.add('playing'); return; }
+  const m = getComputedStyle(rot).transform.match(/matrix\(([^)]+)\)/);
+  const a = m ? ((Math.atan2(+m[1].split(',')[1], +m[1].split(',')[0]) * 180) / Math.PI + 360) % 360 : 0;
+  card.classList.remove('playing');
+  rot.style.animation = 'none'; rot.style.transition = 'none'; rot.style.transform = `rotate(${a}deg)`; void rot.offsetWidth;
+  rot.style.transition = ''; rot.style.transform = 'rotate(360deg)';
+  setTimeout(() => { if (!card.classList.contains('playing')) { rot.style.transition = 'none'; rot.style.transform = ''; void rot.offsetWidth; rot.style.transition = ''; } rot.style.animation = ''; }, 650);
+}
+
 export async function renderJam(el, _p, query) {
   const tabs = (past) => `<div class="seg"><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
   if (query.get('tab') === 'past') {
@@ -87,9 +99,9 @@ export async function renderJam(el, _p, query) {
         <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
     </div>
 
-    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
+    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
       <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
-      <div class="row nowrap">${songArt(now, 'lg')}
+      <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
         <button class="fav ${now.favorite ? 'on' : ''}" data-fav="${now.id}" aria-label="מועדף" style="font-size:1.6rem">❤️</button>
@@ -317,6 +329,10 @@ export async function renderJam(el, _p, query) {
       const i = +q('[data-by]').dataset.by;
       ses.queue[i].by = BY[(BY.indexOf(ses.queue[i].by || '') + 1) % BY.length];
       await save(); q('[data-by]').textContent = '🙋 ' + byLabel(ses.queue[i].by); q('[data-by]').classList.toggle('set', !!ses.queue[i].by); return;
+    }
+    if (q('[data-spin]') && ses.now) {
+      const card = q('[data-spin]').closest('.now-card'), on = !card.classList.contains('playing');
+      spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
     }
     if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
