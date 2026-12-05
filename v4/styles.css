@@ -859,12 +859,12 @@ body.wr-open { overflow: hidden; }
   font-size: .58rem; line-height: 1; padding: 2px 5px; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 
 /* sticky "add a song": stays under the top bar while the list scrolls, and lifts with a shadow */
-.add-song[data-sticky] { position: sticky; top: calc(var(--tbh, 60px) + 10px); z-index: 15; background: var(--card);
+.add-song[data-sticky] { position: sticky; top: calc(var(--tbh, 60px) + 14px); z-index: 15; padding: 14px; background: var(--card);
   transition: box-shadow .2s ease; }
 .add-song[data-sticky].stuck { box-shadow: 0 12px 24px -6px rgba(0,0,0,.6), 0 2px 0 rgba(0,0,0,.25); }
 /* while stuck, the gap above the card continues the top bar, so the list doesn't peek through it */
-.add-song[data-sticky]::before { content: ''; position: absolute; left: -17px; right: -17px; bottom: 100%; height: 11px; margin-bottom: 1px;
-  background: rgba(20, 12, 31, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.add-song[data-sticky]::before { content: ''; position: absolute; left: -17px; right: -17px; bottom: 100%; height: 15px; margin-bottom: 1px;
+  background: rgba(20, 12, 31, .97); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity: 0; transition: opacity .15s; pointer-events: none; }
 .add-song[data-sticky].stuck::before { opacity: 1; }
 
 /* tabs: the chosen tab is clearly lit (amber, like a spotlight); the others step back */
