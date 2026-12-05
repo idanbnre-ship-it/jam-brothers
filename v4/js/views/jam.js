@@ -89,7 +89,7 @@ export async function renderJam(el, _p, query) {
 
     ${now ? `<div class="card now-card">
       <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
-      <div class="row nowrap"><button type="button" class="now-art${now.bpm ? ' has-bpm' : ''}" data-tempo="${now.id}" style="--beat:${(60 / (now.bpm || 60)).toFixed(3)}s" aria-label="הקישו בקצב השיר כדי לקבוע את הפעימה">${songArt(now, 'lg')}<span class="now-bpm">${now.bpm ? now.bpm + ' BPM' : 'הקישו בקצב'}</span></button>
+      <div class="row nowrap">${songArt(now, 'lg')}
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
         <button class="fav ${now.favorite ? 'on' : ''}" data-fav="${now.id}" aria-label="מועדף" style="font-size:1.6rem">❤️</button>
@@ -157,7 +157,6 @@ export async function renderJam(el, _p, query) {
       <button class="btn primary big" data-finish>🏁 סגור ג׳אם</button>
       <p class="jam-close-note">💾 כל המידע של ה-JAM נשמר באופן אוטומטי ברקע.<br>(שמירה אחרונה: <b data-lastsave>${fmtSaved(d.savedAt)}</b>)</p>
     </div>`;
-    glowFromCover();
 
     if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
     else songSearch(el.querySelector('[data-search]'), async (song) => {
@@ -274,50 +273,6 @@ export async function renderJam(el, _p, query) {
     }
     await save(); toast('נוסף לתיעוד 📎'); draw();
   };
-  // tap tempo on the now-playing cover: 4+ taps set the song's BPM, and the glow pulses with it
-  let taps = [], tapSave = 0;
-  function tapTempo(btn) {
-    const t = performance.now();
-    if (taps.length && t - taps[taps.length - 1] > 2000) taps = [];
-    taps.push(t); taps = taps.slice(-8);
-    btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('tap');
-    const lab = btn.querySelector('.now-bpm');
-    if (taps.length < 4) { lab.textContent = `עוד ${4 - taps.length}…`; return; }
-    const gaps = taps.slice(1).map((x, i) => x - taps[i]).sort((a, b) => a - b);
-    const bpm = Math.round(60000 / gaps[Math.floor(gaps.length / 2)]);
-    if (bpm < 40 || bpm > 240) return;
-    btn.style.setProperty('--beat', (60 / bpm).toFixed(3) + 's');
-    btn.classList.add('has-bpm');
-    lab.textContent = bpm + ' BPM';
-    clearTimeout(tapSave);
-    tapSave = setTimeout(async () => {
-      const s = await db.get('songs', btn.dataset.tempo);
-      if (!s) return;
-      s.bpm = bpm; await db.put('songs', s);
-      toast(`הקצב נשמר: ${bpm} BPM`);
-      taps = [];
-    }, 1400);
-  }
-  /** the glow takes the cover's color (falls back to the amber spotlight) */
-  function glowFromCover() {
-    const b = el.querySelector('.now-art');
-    const img = b?.querySelector('img');
-    if (!img) return;
-    const im = new Image();
-    im.crossOrigin = 'anonymous';
-    im.onload = () => {
-      try {
-        const c = document.createElement('canvas'); c.width = c.height = 8;
-        const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8);
-        const d = x.getImageData(0, 0, 8, 8).data;
-        let r = 0, g = 0, bl = 0, n = 0;
-        for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); const w = 1 + (mx - mn) / 32; r += d[i] * w; g += d[i + 1] * w; bl += d[i + 2] * w; n += w; }
-        b.style.setProperty('--glow', `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(bl / n)})`);
-      } catch { /* cover without CORS: keep amber */ }
-    };
-    im.src = img.src;
-  }
-
   el.onclick = async (e) => {
     const t = e.target;
     const q = (sel) => t.closest(sel);
@@ -330,7 +285,6 @@ export async function renderJam(el, _p, query) {
       el.querySelectorAll(`[data-rate="${id}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
       return;
     }
-    if (q('[data-tempo]')) return tapTempo(q('[data-tempo]'));
     if (q('[data-start]')) { startJam(d); await save(); countdown(); await draw(); window.scrollTo(0, 0); return; }
     if (q('[data-geo]')) return addLocation(q('[data-geo]'));
     if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
