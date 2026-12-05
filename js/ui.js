@@ -102,7 +102,8 @@ export function attachVoice(input, holder) {
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
-  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div>${opts.multi ? '<button type="button" class="btn primary search-done" hidden></button>' : ''}</div>`;
+  container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done">סיום</button>' : ''}</div></div>`;
+  const root = container.querySelector('.search');
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   const doneBtn = container.querySelector('.search-done');
   const clearBtn = container.querySelector('.search-clear');
@@ -111,18 +112,47 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   // pointerdown + preventDefault keeps the keyboard open while clearing
   clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
   clearBtn.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); });
-  // multi mode: floating "הוסף X שירים" once something was added with ＋; tapping it closes the list
+  // multi mode: the bottom button reads "סיום" until something was added with ＋, then "הוסף N שירים"
   const syncDone = () => {
     if (!doneBtn) return;
     const n = added.size;
-    doneBtn.hidden = !n;
-    doneBtn.textContent = n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
+    doneBtn.textContent = !n ? 'סיום' : n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
   };
+  const hint = () => `<div class="search-hint">${opts.multi ? 'מקלידים שם שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם שיר או אמן'}</div>`;
+
+  // Searching takes the whole screen: the field sits at the top, results fill the middle,
+  // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
+  const vv = window.visualViewport;
+  const fit = () => {
+    root.style.setProperty('--vvh', `${vv ? vv.height : innerHeight}px`);
+    root.style.setProperty('--vvt', `${vv ? vv.offsetTop : 0}px`);
+    root.classList.toggle('kb', !!vv && vv.height < innerHeight - 120); // keyboard is up: no home-bar gap needed
+  };
+  const open = () => {
+    if (root.classList.contains('full')) return;
+    fit();
+    root.classList.add('full');
+    document.body.classList.add('search-open');
+    if (!box.innerHTML) box.innerHTML = hint();
+    vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
+    addEventListener('hashchange', () => { closeList(); close(); }, { once: true });
+  };
+  const close = () => {
+    if (!root.classList.contains('full')) return;
+    root.classList.remove('full');
+    document.body.classList.remove('search-open');
+    vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit);
+    input.blur();
+  };
+  input.addEventListener('focus', open);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeList(); close(); } });
+  container.querySelector('.search-back').addEventListener('click', () => { closeList(); close(); });
+
   const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); syncClear(); };
   doneBtn?.addEventListener('click', () => {
     const n = added.size;
-    closeList(); input.blur();
-    opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
+    closeList(); close();
+    if (n) opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
   attachVoice(input, container.querySelector('.search-row'));
   const render = (local, online, loading) => {
@@ -135,7 +165,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const q = input.value.trim();
-    if (!q) { box.innerHTML = ''; added.clear(); syncDone(); return; }
+    if (!q) { box.innerHTML = root.classList.contains('full') ? hint() : ''; return; }
     const my = ++seq;
     timer = setTimeout(async () => {
       const local = await searchLocal(q);
@@ -185,9 +215,12 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     const song = await ensureSong(s);
     input.value = '';
     box.innerHTML = '';
+    const n = added.size;
     added.clear();
     syncDone(); syncClear();
+    close();
     if (!already) onPick(song, { keep: false });
+    else if (n) toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
   return input;
 }
