@@ -25,8 +25,11 @@ export function setupScrollShade() {
 export function setupStickyBlocks() {
   const bar = document.querySelector('.topbar');
   const setH = () => document.documentElement.style.setProperty('--tbh', `${bar.offsetHeight}px`);
-  new ResizeObserver(setH).observe(bar);
-  setH();
+  // border-box: the safe-area padding (iPhone status bar) can arrive after start-up without changing the content box
+  new ResizeObserver(setH).observe(bar, { box: 'border-box' });
+  addEventListener('resize', setH); addEventListener('orientationchange', () => setTimeout(setH, 300));
+  document.addEventListener('visibilitychange', setH);
+  setH(); setTimeout(setH, 500); setTimeout(setH, 2000);
   let raf = 0;
   const update = () => {
     raf = 0;
