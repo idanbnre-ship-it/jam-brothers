@@ -1016,20 +1016,20 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 @media (prefers-reduced-motion: reduce) { .jam-start .btn.primary.jam-go { animation: none; } }
 
 /* ===== The "let's go" show after starting a jam ===== */
-.show { position: fixed; inset: 0; z-index: 90; pointer-events: auto; overflow: hidden; cursor: pointer; }
-.show.done { pointer-events: none; }
-.show.done .cd-skip { opacity: 0; transition: opacity .2s; }
-.show .cd-skip { opacity: 0; animation: fade .4s 1.6s both; }
+.jshow { position: fixed; inset: 0; z-index: 90; pointer-events: auto; overflow: hidden; cursor: pointer; }
+.jshow.done { pointer-events: none; }
+.jshow.done .cd-skip { opacity: 0; transition: opacity .2s; }
+.jshow .cd-skip { opacity: 0; animation: fade .4s 1.6s both; }
 /* three soft beams that start exactly where the background's stage lights rest (same corners, same angles) */
 .show-beam { position: absolute; top: -6%; width: 34vw; max-width: 170px; height: 125vh; margin-left: min(-17vw, -85px); transform-origin: 50% 0; filter: blur(10px); opacity: 0;
   transition: opacity 1.2s ease; pointer-events: none; }
 .show-beam.a { left: 12%; transform: rotate(-20deg); background: linear-gradient(rgba(245,158,11,.5), rgba(245,158,11,.07) 60%, transparent); }
 .show-beam.b { left: 84%; transform: rotate(-3deg); background: linear-gradient(rgba(255,122,102,.5), rgba(255,122,102,.07) 60%, transparent); }
 .show-beam.c { left: 84%; transform: rotate(26deg); background: linear-gradient(rgba(255,122,102,.38), rgba(167,139,250,.06) 60%, transparent); }
-.show.lit .show-beam { opacity: .75; }
-.show.lit .show-beam.a { animation: shA 7s ease-in-out infinite; }
-.show.lit .show-beam.b { animation: shB 6s ease-in-out infinite; }
-.show.lit .show-beam.c { animation: shC 8s ease-in-out infinite; }
+.jshow.lit .show-beam { opacity: .75; }
+.jshow.lit .show-beam.a { animation: shA 7s ease-in-out infinite; }
+.jshow.lit .show-beam.b { animation: shB 6s ease-in-out infinite; }
+.jshow.lit .show-beam.c { animation: shC 8s ease-in-out infinite; }
 @keyframes shA { 0%, 100% { transform: rotate(-20deg); } 35% { transform: rotate(-11deg); } 70% { transform: rotate(-28deg); } }
 @keyframes shB { 0%, 100% { transform: rotate(-3deg); } 35% { transform: rotate(-12deg); } 70% { transform: rotate(5deg); } }
 @keyframes shC { 0%, 100% { transform: rotate(26deg); } 35% { transform: rotate(18deg); } 70% { transform: rotate(33deg); } }

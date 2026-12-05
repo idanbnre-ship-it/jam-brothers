@@ -27,7 +27,7 @@ export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) 
   if (reduce()) return Promise.resolve();
   return new Promise((resolve) => {
     const o = document.createElement('div');
-    o.className = 'show';
+    o.className = 'jshow'; // not "show": #toast uses that class
     o.setAttribute('role', 'status');
     o.innerHTML = `<span class="show-beam a"></span><span class="show-beam b"></span><span class="show-beam c"></span>
       <canvas class="show-conf"></canvas><div class="show-cd"><b class="show-num" aria-live="assertive"></b><small class="show-sub"></small></div><div class="cd-skip">הקישו לדילוג</div>`;
