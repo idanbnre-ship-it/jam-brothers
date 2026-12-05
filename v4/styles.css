@@ -924,3 +924,5 @@ body.wr-open { overflow: hidden; }
 .stars button { min-width: 28px; padding: 10px 4px; }
 .song-row .stars button { padding: 10px 4px; }
 .stars[data-rating] button { min-width: 34px; }
+/* song list: smaller stars (tap area stays tall) */
+.song-row .stars button { font-size: 1.05rem; min-width: 24px; padding: 10px 3px; }
