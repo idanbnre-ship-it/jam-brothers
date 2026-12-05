@@ -34,7 +34,7 @@ export async function openSettings() {
       <button class="btn primary block" data-backupfull>💾 גיבוי מלא (כולל תמונות, וידאו והקלטות)</button>
       <div class="row" style="margin-top:8px">
         <button class="btn grow" data-backuplite>📤 גיבוי קטן לשליחה לאסף</button>
-        <label class="btn grow">⬆️ שחזור מגיבוי<input type="file" accept=".zip,.json,application/zip,application/json" data-import hidden></label>
+        <label class="btn grow">⬆️ שחזור מגיבוי<input type="file" data-import hidden></label>
       </div>
       <p class="muted small" style="margin-bottom:0">שחזור <b>מוסיף</b> את מה שבקובץ למה שכבר יש באפליקציה – לא מוחק כלום. הגיבוי הקטן כולל שירים, מפגשים ופלייליסטים בלי המדיה.</p>
     </div>
@@ -80,7 +80,7 @@ export async function openSettings() {
       toast('משחזר…');
       try {
         const r = await restoreBackup(f);
-        toast(`שוחזרו ${r.sessions} מפגשים${r.media ? ` ו-${r.media} קבצי מדיה` : ''} ✅`); close(); refresh();
+        toast(`שוחזרו ${r.songs} שירים, ${r.sessions} ג׳אמים ו-${r.playlists} פלייליסטים${r.media ? ` + ${r.media} קבצי מדיה` : ''} ✅`); close(); refresh();
       } catch (err) { toast('שגיאה: ' + err.message); }
     };
   });
