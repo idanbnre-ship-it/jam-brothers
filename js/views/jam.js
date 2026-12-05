@@ -96,11 +96,11 @@ export async function renderJam(el, _p, query) {
       <div class="jam-actions3">
         <button class="btn" data-lyrics="${now.id}">📜 מילים</button>
         <a class="btn" href="#/mashup?song=${now.id}">🎧 מאשאפ</a>
-        <button class="btn" data-open="${now.id}">ℹ️ פרטים</button>
+        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלט'}</button>
       </div>
       <div class="row nowrap" style="margin-top:10px">
-        <button class="btn big ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️'}</button>
-        <button class="btn primary big grow" data-next>✅ ${queue.length ? 'סיים ועבור לשיר הבא' : 'סיים את השיר'}</button>
+        <button class="btn big" data-open="${now.id}" aria-label="פרטי השיר" title="פרטי השיר">ℹ️</button>
+        <button class="btn primary big grow" data-next>✅ לשיר הבא</button>
       </div>
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>
