@@ -2,8 +2,9 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
-import { esc, songArt, fmtDate, toast } from '../ui.js';
-import { openSong, playMode } from './song.js';
+import { esc, songArt, fmtDate } from '../ui.js';
+import { openSong } from './song.js';
+import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
 
 export async function renderHome(el) {
@@ -18,8 +19,10 @@ export async function renderHome(el) {
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
   const recs = st.recordings.slice(0, 4);
   const row = (r, i) => `<div class="top-row" data-song="${r.song.id}"><span class="top-n">${i + 1}</span>${songArt(r.song, 'sm')}
-    <span class="grow top-t"><b>${esc(r.song.title)}</b><small>${r.plays}×${r.recs ? ' · 🎙️' : ''}</small></span>
-    <button class="top-play" data-play="${r.song.id}" aria-label="נגן">▶</button></div>`;
+    <span class="grow top-t"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist)}</small></span>
+    <span class="top-plays">${r.plays}×${r.recs ? ' 🎙️' : ''}</span></div>`;
+  let topOpen = true;
+  try { topOpen = localStorage.getItem(K('homeTopOpen')) !== '0'; } catch {}
 
   el.innerHTML = `
   ${live ? `<a class="card live-card" href="#/jam"><span class="live-dot"></span><span class="grow"><b>ג׳אם בעיצומו</b><span class="muted small"> · ${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</span></span><span class="btn small primary">חזרה לג׳אם ←</span></a>`
@@ -32,10 +35,10 @@ export async function renderHome(el) {
     <div class="tile"><b>${t.recordings}</b><span>ביצועים מוקלטים</span></div>
   </div>
 
-  <div class="card"><h2>🔥 10 הכי מנוגנים</h2>
-    ${top.length ? `<div class="top10"><div>${top.slice(0, 5).map(row).join('')}</div><div>${top.slice(5, 10).map((r, i) => row(r, i + 5)).join('')}</div></div>`
+  <details class="card top-card" data-topcard ${topOpen ? 'open' : ''}><summary><h2>🔥 10 הכי מנוגנים</h2><span class="chev" aria-hidden="true">▾</span></summary>
+    ${top.length ? `<div class="top-scroll">${top.map(row).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
-  </div>
+  </details>
 
   <div class="card"><h2>🎙️ הקלטות אחרונות</h2>
     ${recs.length ? `<div class="list">${recs.map((m) => {
@@ -47,13 +50,10 @@ export async function renderHome(el) {
   </div>`;
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
+  const sc = el.querySelector('.top-scroll');
+  if (sc) { const end = () => sc.classList.toggle('at-end', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2); sc.addEventListener('scroll', end, { passive: true }); end(); }
+  el.querySelector('[data-topcard]').addEventListener('toggle', (e) => { try { localStorage.setItem(K('homeTopOpen'), e.target.open ? '1' : '0'); } catch {} });
   el.onclick = async (e) => {
-    const p = e.target.closest('[data-play]');
-    if (p) {
-      const s = await db.get('songs', p.dataset.play);
-      if (s.sheet || s.sections?.length) playMode(s); else { toast('אין עדיין מילים לשיר – אפשר להוסיף בכרטיס השיר'); openSong(s.id); }
-      return;
-    }
     const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song);
   };
   return () => urls.forEach((u) => URL.revokeObjectURL(u));
