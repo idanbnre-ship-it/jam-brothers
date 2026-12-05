@@ -85,7 +85,7 @@ export async function renderSongs(el, _p, query) {
       const s = r.song;
       const isNew = fresh.includes(s.id);
       // each piece in its own <bdi>, so an English artist name can't drag the Hebrew/number parts out of order
-      const meta = [view.group ? '' : s.artist, r.plays ? (r.plays === 1 ? 'ניגון אחד' : `${r.plays} ניגונים`) : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : '']
+      const meta = [view.group ? '' : s.artist, r.plays ? (r.plays === 1 ? 'ניגון אחד' : `${r.plays} ניגונים`) : '', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : '']
         .filter(Boolean).map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ');
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-jam" data-assign="${s.id}">🎸<small>לג׳אם</small></button><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
