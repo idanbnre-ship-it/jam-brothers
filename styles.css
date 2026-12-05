@@ -721,3 +721,38 @@ body.search-open { overflow: hidden; }
 body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 @keyframes searchIn { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .search.full { animation: none; } }
+
+/* ---------- icons: Hugeicons everywhere (js/icons.js) ---------- */
+.hi, .hi-anim { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: none; }
+.hi-anim > svg { display: block; width: 100%; height: 100%; }
+.hi, .hi-anim > svg { stroke-width: 1.75; }
+.hi *, .hi-anim > svg * { stroke-width: inherit; }
+.hi.fill path, .hi.fill circle, .hi-anim.fill path { fill: currentColor; }
+.hi.red, .hi-anim.red { color: #f43f5e; }
+.hi.ok, .hi-anim.ok { color: var(--good, #34d399); }
+.hi.warn { color: #f59e0b; }
+.btn .hi, .btn .hi-anim, .chip .hi, .chip .hi-anim { margin-inline-end: .1em; }
+.icon-btn { display: inline-grid; place-items: center; }
+.icon-btn[hidden] { display: none; }
+.icon-btn .hi, .icon-btn .hi-anim { width: 22px; height: 22px; vertical-align: 0; }
+.art .hi, .art .hi-anim { width: 52%; height: 52%; vertical-align: 0; color: rgba(255,255,255,.85); }
+.live-dot.ok { background: var(--good, #34d399); animation: none; }
+/* favourite toggles: outline + muted when off, filled red when on */
+.fav .hi, .fav .hi-anim { width: 1.15em; height: 1.15em; }
+.fav:not(.on) .hi, .fav:not(.on) .hi-anim { color: var(--muted); }
+.fav:not(.on) .hi path, .fav:not(.on) .hi-anim path { fill: none; }
+.fav { filter: none; }
+.stars button .hi, .stars button .hi-anim { width: 1em; height: 1em; vertical-align: -0.12em; }
+.burst-heart .hi, .burst-heart .hi-anim { width: 1em; height: 1em; display: block; }
+
+/* tab bar icons */
+.tabbar a > span .hi, .tabbar a > span .hi-anim { width: 24px; height: 24px; display: block; }
+.tabbar a.active > span .hi, .tabbar a.active > span .hi-anim > svg { stroke-width: 2.1; }
+
+/* jam button: round disc that really presses: sinks, ripples from the finger, springs back */
+.tabbar a.tab-jam > span { transition: transform .42s cubic-bezier(.3,1.9,.5,1), box-shadow .42s ease; -webkit-tap-highlight-color: transparent; }
+.tabbar a.tab-jam .jam-ic { width: 30px; height: 30px; margin-inline-start: 2px; }
+.tabbar a.tab-jam.press > span { transform: translateY(3px) scale(.9); transition-duration: .09s, .09s;
+  box-shadow: inset 0 3px 6px rgba(120,60,0,.35), 0 2px 6px rgba(245,158,11,.3), 0 0 0 4px var(--bg); }
+.tabbar a.tab-jam .ripple { background: rgba(255,255,255,.42); }
+@media (prefers-reduced-motion: reduce) { .tabbar a.tab-jam > span { transition: none; } }

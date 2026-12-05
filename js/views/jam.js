@@ -161,7 +161,7 @@ export async function renderJam(el, _p, query) {
     else songSearch(el.querySelector('[data-search]'), async (song) => {
       if (!enqueue(d, song.id, 'me')) { toast(ses.now?.songId === song.id ? 'זה השיר שמנגנים עכשיו' : 'השיר כבר בתור'); return; }
       await save(); await draw();
-    }, '🔎 חפש שיר והוסף לתור…', {
+    }, 'חפשו שיר והוסיפו לתור…', {
       multi: true,
       onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
     });
