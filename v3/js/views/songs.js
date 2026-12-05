@@ -25,6 +25,8 @@ export async function renderSongs(el, _p, query) {
   }
   let view = { filter: 'all', sort: 'plays', q: '', open: false };
   try { view = { ...view, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}'), q: '' }; } catch { /* */ }
+  // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
+  if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
   let st = await computeStats();
   const fresh = []; // songs added during this visit – shown first
 
