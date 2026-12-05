@@ -121,10 +121,13 @@ export async function backupNow(full = true) {
 export async function restoreBackup(file) {
   let data, zip = null;
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
-  if (head[0] === 0x50 && head[1] === 0x4b) { // "PK" = zip
-    zip = await readZip(file);
-    data = JSON.parse(await zip.get('data.json').text());
-  } else data = JSON.parse(await file.text());
+  // any file can be picked (Google Drive on iPhone hides .zip files behind a type filter), so check the contents
+  try {
+    if (head[0] === 0x50 && head[1] === 0x4b) { // "PK" = zip
+      zip = await readZip(file);
+      data = JSON.parse(await zip.get('data.json').text());
+    } else data = JSON.parse(await file.text());
+  } catch { throw new Error('זה לא קובץ גיבוי של האפליקציה. בחרו את הקובץ jam-brothers-….zip'); }
   if (data?.app !== 'jam-brothers') throw new Error('זה לא קובץ גיבוי של האפליקציה');
 
   let n = 0;
@@ -151,5 +154,5 @@ export async function restoreBackup(file) {
     media++;
   }
   ls.set(BACKUP_KEY, Date.now()); // what we have now equals a backup
-  return { items: n, media, sessions: data.sessions?.length || 0 };
+  return { items: n, media, songs: data.songs?.length || 0, sessions: data.sessions?.length || 0, playlists: data.playlists?.length || 0 };
 }
