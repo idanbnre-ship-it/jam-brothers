@@ -756,7 +756,14 @@ svg.ptr-icon { vertical-align: -4px; color: var(--accent); }
 .search.full .search-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); font-size: 1.3rem; cursor: pointer; }
 .search.full.multi .search-back { display: none; }
 .search.full .search-results { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin: 10px -14px 0; padding: 0 14px 14px; -webkit-overflow-scrolling: touch; }
-.search.full .search-hint { display: block; color: var(--muted); text-align: center; padding: 28px 12px; }
+.search.full .search-hint { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); text-align: center; padding: 44px 16px 24px; }
+.search-hint .sh-ic { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; opacity: .9; }
+.search-hint .sh-ic svg, .search-hint .sh-ic .hi { width: 40px; height: 40px; color: var(--accent); }
+.search-hint b { font: 600 1.25rem 'Fredoka', 'Rubik', sans-serif; color: var(--text); }
+.search-hint small { font-size: .88rem; max-width: 280px; line-height: 1.45; }
+/* the sticky "add a song" card makes its own layer (z-index 15), which kept the full-screen search under the top bar */
+body.search-open .add-song[data-sticky], .add-song[data-sticky]:has(.search.full) { z-index: 60; }
+body.search-open .add-song[data-sticky]::before { display: none; }
 .search.full .search-foot { display: block; flex: none; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--bg); }
 .search.full .search-foot:empty { display: none; }
 .search.full.kb .search-foot { padding-bottom: 10px; }

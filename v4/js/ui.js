@@ -121,7 +121,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     const n = added.size;
     doneBtn.textContent = !n ? 'סיום' : n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
   };
-  const hint = () => `<div class="search-hint">${opts.multi ? 'מקלידים שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שיר או אמן'}</div>`;
+  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>השירים לא יחפשו את עצמם 😉</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
@@ -146,6 +146,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     if (!box.innerHTML) box.innerHTML = hint();
     vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
     addEventListener('hashchange', () => { closeList(); close(); }, { once: true });
+    if (document.activeElement !== input) input.focus({ preventScroll: true });
   };
   const close = () => {
     if (!root.classList.contains('full')) return;
