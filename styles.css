@@ -517,3 +517,4 @@ html, body { overscroll-behavior-y: contain; }
 .hero-compact b { display: block; font-size: 1.02rem; line-height: 1.25; }
 .hero-compact small { display: block; font-size: .8rem; opacity: .9; }
 .hero-compact .btn { flex: none; white-space: nowrap; padding: 8px 14px; }
+.top-all { flex: none; font-size: .85rem; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 2px; }

@@ -35,7 +35,7 @@ export async function renderHome(el) {
     <div class="tile"><b>${t.recordings}</b><span>ביצועים מוקלטים</span></div>
   </div>
 
-  <details class="card top-card" data-topcard ${topOpen ? 'open' : ''}><summary><h2>🔥 10 הכי מנוגנים</h2><span class="chev" aria-hidden="true">▾</span></summary>
+  <details class="card top-card" data-topcard ${topOpen ? 'open' : ''}><summary><h2>🔥 הכי מנוגנים${top.length ? ` (${top.length})` : ''}</h2><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a><span class="chev" aria-hidden="true">▾</span></summary>
     ${top.length ? `<div class="top-scroll">${top.map(row).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </details>
@@ -54,6 +54,8 @@ export async function renderHome(el) {
   if (sc) { const end = () => sc.classList.toggle('at-end', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2); sc.addEventListener('scroll', end, { passive: true }); end(); }
   el.querySelector('[data-topcard]').addEventListener('toggle', (e) => { try { localStorage.setItem(K('homeTopOpen'), e.target.open ? '1' : '0'); } catch {} });
   el.onclick = async (e) => {
+    const all = e.target.closest('.top-all');
+    if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
     const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song);
   };
   return () => urls.forEach((u) => URL.revokeObjectURL(u));
