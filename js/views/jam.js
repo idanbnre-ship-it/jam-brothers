@@ -133,7 +133,7 @@ export async function renderJam(el, _p, query) {
     ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
       <div class="list">${played.map((p) => `<div class="item">${songArt(p.s)}
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
-        <button class="x" data-rmp="${p.i}" aria-label="הסר">✕</button></div>`).join('')}</div></div>` : ''}
+        <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
     <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
       <div class="field-block"><div class="lbl">📍 איפה מנגנים?</div>
@@ -327,7 +327,7 @@ export async function renderJam(el, _p, query) {
       await save(); await draw(); toast(`"${t}" חזר לראש התור`); return;
     }
     if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
-    if (q('[data-rmp]')) { ses.entries.splice(+q('[data-rmp]').dataset.rmp, 1); await save(); return draw(); }
+    if (q('[data-pmore]')) { e.stopPropagation(); return playedMenu(q('[data-pmore]')); }
     if (q('[data-rmmedia]')) { const id = q('[data-rmmedia]').dataset.rmmedia; if (await confirmDialog('למחוק את הקובץ?')) { d.media = d.media.filter((m) => m.id !== id); await save(); draw(); } return; }
     if (q('[data-random]')) return randomPick();
     if (q('[data-frompl]')) return fromPlaylist();
@@ -359,6 +359,37 @@ export async function renderJam(el, _p, query) {
       return;
     }
   };
+
+  // "⋮" on a played song: back to the queue, or delete
+  let menu = null;
+  const closeMenu = () => { menu?.remove(); menu = null; document.removeEventListener('pointerdown', outside, true); };
+  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore]')) closeMenu(); };
+  function playedMenu(btn) {
+    const i = +btn.dataset.pmore;
+    const wasOpen = menu?.dataset.i === String(i);
+    closeMenu();
+    if (wasOpen) return;
+    menu = document.createElement('div');
+    menu.className = 'pop-menu'; menu.setAttribute('role', 'menu'); menu.dataset.i = i;
+    menu.innerHTML = `<button role="menuitem" data-pact="requeue">↩️ תחזיר לרשימת הבאים בתור</button><button role="menuitem" class="danger" data-pact="del">🗑️ למחוק</button>`;
+    document.body.appendChild(menu);
+    const r = btn.getBoundingClientRect(), mh = menu.offsetHeight;
+    const top = r.bottom + 6 + mh > window.innerHeight - 80 ? r.top - mh - 6 : r.bottom + 6;
+    menu.style.top = `${Math.max(8, top) + window.scrollY}px`; // absolute: scrolls along with the page
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8))}px`;
+    document.addEventListener('pointerdown', outside, true);
+    menu.onclick = async (ev) => {
+      const b = ev.target.closest('[data-pact]'); if (!b) return;
+      const entry = ses.entries[i]; closeMenu();
+      if (!entry) return;
+      ses.entries.splice(i, 1);
+      if (b.dataset.pact === 'requeue') {
+        if (!ses.queue.some((x) => x.songId === entry.songId) && ses.now?.songId !== entry.songId) ses.queue.unshift({ songId: entry.songId, by: entry.by || '' });
+        toast('חזר לראש התור ↩️');
+      } else toast('נמחק מהרשימה');
+      await save(); draw();
+    };
+  }
 
   async function randomPick() {
     const st = await computeStats();
@@ -432,7 +463,7 @@ export async function renderJam(el, _p, query) {
     const t = el.querySelector('[data-rectime]');
     if (t && rec.mr) { const s = Math.floor((Date.now() - rec.t0) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   }, 500);
-  return () => { alive = false; clearInterval(tick); if (rec.mr) stopRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
+  return () => { alive = false; closeMenu(); clearInterval(tick); if (rec.mr) stopRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
 }
 
 /** Read-only view of a shared queue link (#/shared?d=...). */
