@@ -1,0 +1,215 @@
+import { searchLocal, searchOnline, ensureSong, songKey } from './store.js';
+
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let refresher = () => {};
+export const setRefresher = (fn) => { refresher = fn; };
+export const refresh = () => refresher();
+
+export function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+export function modal(html, onMount, onClose) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `<div class="modal"><button class="modal-close" aria-label="סגור">✕</button>${html}</div>`;
+  $('#modal-root').appendChild(wrap);
+  const close = () => { if (!wrap.isConnected) return; wrap.remove(); onClose?.(); };
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.modal-close')) close(); });
+  onMount?.(wrap.querySelector('.modal'), close);
+  return close;
+}
+
+export function confirmDialog(msg, okText = 'כן, למחוק') {
+  return new Promise((resolve) => {
+    let ok = false;
+    modal(`<h2>רגע…</h2><p>${esc(msg)}</p><div class="row"><button class="btn danger" data-ok>${esc(okText)}</button><button class="btn" data-no>ביטול</button></div>`,
+      (m, close) => {
+        m.querySelector('[data-ok]').onclick = () => { ok = true; close(); };
+        m.querySelector('[data-no]').onclick = close;
+      },
+      () => resolve(ok));
+  });
+}
+
+export function stars(value, attr = '') {
+  return `<span class="stars" ${attr} title="כמה אני אוהב את השיר">${[1, 2, 3, 4, 5]
+    .map((n) => `<button type="button" data-star="${n}" class="${n <= value ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}</span>`;
+}
+
+const EMOJI = ['🎸', '🎤', '🎶', '🥁', '🎹', '🎻', '🎺', '🪕'];
+export function songArt(s, cls = '') {
+  if (s?.artwork) return `<img class="art ${cls}" src="${esc(s.artwork)}" alt="" loading="lazy">`;
+  const e = EMOJI[[...(s?.title || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % EMOJI.length];
+  return `<span class="art ${cls}">${e}</span>`;
+}
+
+export function fmtDate(iso, withYear = true) {
+  if (!iso) return '';
+  const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : ''));
+  return d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
+}
+
+export function daysAgo(iso) {
+  if (!iso) return null;
+  return Math.round((Date.now() - new Date(iso + 'T12:00:00').getTime()) / 86400000);
+}
+
+export function songRow(s, extra = '', meta = '') {
+  return `<div class="item" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist)}${meta ? ' · ' + meta : ''}</span></span>${extra}</div>`;
+}
+
+/** Autocomplete song picker. Local repertoire + seed library first, then Spotify (if connected) or iTunes. */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export const canDictate = !!SR;
+
+/** Voice dictation into an input (Hebrew / English toggle, remembered). */
+export function attachVoice(input, holder) {
+  if (!SR) return;
+  let lang = localStorage.getItem('jam.voiceLang') || 'he-IL';
+  holder.insertAdjacentHTML('beforeend', `<button type="button" class="btn voice-btn" data-voice aria-label="הקלטה קולית">🎤</button><button type="button" class="btn voice-lang" data-vlang>${lang === 'he-IL' ? 'עב' : 'EN'}</button>`);
+  const btn = holder.querySelector('[data-voice]'), lb = holder.querySelector('[data-vlang]');
+  let rec = null;
+  lb.onclick = () => { lang = lang === 'he-IL' ? 'en-US' : 'he-IL'; localStorage.setItem('jam.voiceLang', lang); lb.textContent = lang === 'he-IL' ? 'עב' : 'EN'; };
+  btn.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1;
+    btn.classList.add('rec'); btn.textContent = '⏺';
+    rec.onresult = (e) => {
+      input.value = [...e.results].map((r) => r[0].transcript).join(' ').trim();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    rec.onerror = (e) => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast('ההקלטה הקולית לא זמינה – אפשר להשתמש במיקרופון של המקלדת'); };
+    rec.onend = () => { rec = null; btn.classList.remove('rec'); btn.textContent = '🎤'; };
+    try { rec.start(); } catch { rec = null; btn.classList.remove('rec'); btn.textContent = '🎤'; }
+  };
+}
+
+/** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row).
+ *  Tapping the ✓ again calls opts.onRemove(song) and turns it back into ＋. */
+export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
+  let timer, seq = 0, items = [];
+  const added = new Map(); // songKey → song
+  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div>${opts.multi ? '<button type="button" class="btn primary search-done" hidden></button>' : ''}</div>`;
+  const input = container.querySelector('input'), box = container.querySelector('.search-results');
+  const doneBtn = container.querySelector('.search-done');
+  const clearBtn = container.querySelector('.search-clear');
+  const syncClear = () => { clearBtn.hidden = !input.value; };
+  input.addEventListener('input', syncClear);
+  // pointerdown + preventDefault keeps the keyboard open while clearing
+  clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+  clearBtn.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); });
+  // multi mode: floating "הוסף X שירים" once something was added with ＋; tapping it closes the list
+  const syncDone = () => {
+    if (!doneBtn) return;
+    const n = added.size;
+    doneBtn.hidden = !n;
+    doneBtn.textContent = n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
+  };
+  const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); syncClear(); };
+  doneBtn?.addEventListener('click', () => {
+    const n = added.size;
+    closeList(); input.blur();
+    opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
+  });
+  attachVoice(input, container.querySelector('.search-row'));
+  const render = (local, online, loading) => {
+    items = [...local, ...online];
+    const q = input.value.trim();
+    box.innerHTML = items.map((s, i) => `<div role="button" tabindex="0" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? `<button type="button" class="r-add ${added.has(songKey(s.title, s.artist)) ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${added.has(songKey(s.title, s.artist)) ? '✓' : '＋'}</button>` : ''}</div>`).join('')
+      + (loading ? '<div class="muted small pad">מחפש…</div>' : '')
+      + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q) { box.innerHTML = ''; added.clear(); syncDone(); return; }
+    const my = ++seq;
+    timer = setTimeout(async () => {
+      const local = await searchLocal(q);
+      if (my !== seq) return;
+      render(local, [], true);
+      const online = await searchOnline(q).catch(() => []);
+      if (my !== seq) return;
+      const seen = new Set(local.map((s) => songKey(s.title, s.artist)));
+      render(local, online.filter((s) => !seen.has(songKey(s.title, s.artist))), false);
+    }, 280);
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.result')) e.target.click(); });
+  box.addEventListener('click', async (e) => {
+    const plus = e.target.closest('[data-add]');
+    if (plus) {
+      e.stopPropagation();
+      const s = items[+plus.dataset.add];
+      const k = songKey(s.title, s.artist);
+      if (added.has(k)) {
+        const song = added.get(k);
+        added.delete(k);
+        plus.textContent = '＋'; plus.classList.remove('done');
+        navigator.vibrate?.(15);
+        syncDone();
+        await opts.onRemove?.(song);
+        input.focus({ preventScroll: true });
+        return;
+      }
+      plus.textContent = '✓'; plus.classList.add('done');
+      navigator.vibrate?.(20);
+      const song = await ensureSong(s);
+      added.set(k, song);
+      syncDone();
+      await onPick(song, { keep: true });
+      input.focus({ preventScroll: true });
+      return;
+    }
+    const b = e.target.closest('.result');
+    if (!b) return;
+    let s;
+    if (b.dataset.free) {
+      const [title, ...rest] = input.value.split(/\s+-\s+/);
+      s = { title: title.trim(), artist: rest.join(' - ').trim() };
+    } else s = items[+b.dataset.i];
+    seq++;
+    const already = !b.dataset.free && added.has(songKey(s.title, s.artist));
+    const song = await ensureSong(s);
+    input.value = '';
+    box.innerHTML = '';
+    added.clear();
+    syncDone(); syncClear();
+    if (!already) onPick(song, { keep: false });
+  });
+  return input;
+}
+
+export function download(filename, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Gentle confetti burst from an element (CSS only, cleans itself up; skipped with reduced motion). */
+export function confetti(fromEl, count = 42) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = fromEl?.getBoundingClientRect?.() || { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 };
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  const colors = ['#f59e0b', '#fbbf24', '#a78bfa', '#f472b6', '#34d399', '#60a5fa'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('i');
+    const x = r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.6;
+    const y = r.top + r.height / 2;
+    p.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};--dx:${(Math.random() - 0.5) * 320}px;--dy:${-(120 + Math.random() * 160)}px;--fall:${260 + Math.random() * 260}px;--rot:${(Math.random() - 0.5) * 900}deg;animation-delay:${Math.random() * 120}ms;width:${5 + Math.random() * 5}px;height:${8 + Math.random() * 6}px;border-radius:${Math.random() > 0.6 ? '50%' : '2px'}`;
+    layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2200);
+}
