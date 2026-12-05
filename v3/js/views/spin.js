@@ -36,16 +36,15 @@ export function spinPick(rows, opts = {}) {
     let pick = null, timer = 0;
     const slot = m.querySelector('[data-slot]'), after = m.querySelector('[data-after]');
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const card = (song) => `<div class="reel-art">${song.artwork ? `<img src="${esc(song.artwork)}" alt="">` : `<span>${songArt(song).replace(/^<span class="art ">|<\/span>$/g, '')}</span>`}</div><div class="t">${esc(song.title)}</div><div class="s">${esc(song.artist)}</div>`;
+    const card = (song) => `<div class="reel-art">${song.artwork ? `<img src="${esc(song.artwork)}" alt="">` : `<span>${songArt(song).replace(/^<span class="art ">|<\/span>$/g, '')}</span>`}</div><div class="reel-text"><div class="t">${esc(song.title)}</div><div class="s">${esc(song.artist)}</div></div>`;
     // reel: every frame the next song rolls in from below while the previous one rolls out the top
     const roll = (song, ms, final) => {
       const item = document.createElement('div');
       item.className = 'reel-item' + (final ? ' final' : '');
       item.innerHTML = card(song);
-      const blur = final ? 0 : Math.max(0, 6 - ms / 40);
-      item.style.setProperty('--d', `${Math.max(70, ms)}ms`); item.style.setProperty('--b', `${blur}px`);
+      item.style.setProperty('--d', `${Math.max(70, ms)}ms`);
       slot.querySelectorAll('.reel-item:not(.out)').forEach((old) => {
-        old.style.setProperty('--d', `${Math.max(70, ms)}ms`); old.style.setProperty('--b', `${blur}px`);
+        old.style.setProperty('--d', `${Math.max(70, ms)}ms`);
         old.classList.add('out'); setTimeout(() => old.remove(), Math.max(70, ms) + 40);
       });
       slot.appendChild(item);
@@ -74,7 +73,7 @@ export function spinPick(rows, opts = {}) {
         const item = roll(pick.song, 420, true);
         slot.classList.remove('spin'); slot.classList.add('done');
         const r = pick;
-        item.insertAdjacentHTML('beforeend', `<div class="s small">${[r.song.rating ? '★'.repeat(r.song.rating) : '', r.plays ? `ניגנו ${r.plays} פעמים` : '', r.song.favorite ? '❤️' : '', r.song.sheet ? '📜' : ''].filter(Boolean).join(' · ')}</div>`);
+        item.querySelector('.reel-text').insertAdjacentHTML('beforeend', `<div class="s small">${[r.song.rating ? '★'.repeat(r.song.rating) : '', r.plays ? `ניגנו ${r.plays} פעמים` : '', r.song.favorite ? '❤️' : '', r.song.sheet ? '📜' : ''].filter(Boolean).join(' · ')}</div>`);
         after.innerHTML = actions(r);
         after.hidden = false;
         navigator.vibrate?.(60);
