@@ -74,9 +74,17 @@ export function morphIntoModal(dst, panel) {
 /** in-page tabs (.seg): one highlight that slides to the chosen tab, like the bottom bar.
  *  Works across re-renders: the last chosen tab of each tab group is remembered. */
 function setupSegPills() {
-  const last = new Map();
+  // a tap on a tab remembers where the highlight was, so it can slide from there even when the
+  // screen redraws the whole tab group (route change); in-place groups slide from their own last spot
+  let pending = null;
   const items = (seg) => [...seg.children].filter((c) => c.matches('a, button'));
-  const keyOf = (seg) => seg.className.replace(/\bhas-pill\b/, '') + ':' + items(seg).map((c) => c.getAttribute('href') || c.dataset.g || c.textContent.trim()).join('|');
+  const keyOf = (seg) => seg.className.replace(/\bhas-pill\b/, '').trim() + ':' + items(seg).map((c) => c.getAttribute('href') || c.dataset.g || c.textContent.trim()).join('|');
+  const onIndex = (seg) => items(seg).findIndex((c) => c.classList.contains('on'));
+  document.addEventListener('pointerdown', (e) => {
+    const seg = e.target.closest('.seg');
+    if (seg) pending = { key: keyOf(seg), from: onIndex(seg), t: performance.now() };
+  }, { capture: true, passive: true });
+
   const sync = (seg, instant = false) => {
     const its = items(seg);
     if (its.length < 2) return;
@@ -87,23 +95,30 @@ function setupSegPills() {
       let first = true;
       new ResizeObserver(() => { if (first) { first = false; return; } sync(seg, true); }).observe(seg);
     }
-    const i = its.findIndex((c) => c.classList.contains('on'));
+    const i = onIndex(seg);
     if (i < 0) { pill.style.opacity = '0'; return; }
     pill.style.opacity = '';
-    const key = keyOf(seg);
-    const prev = last.get(key);
-    last.set(key, i);
-    const place = (el) => { pill.style.width = `${el.offsetWidth}px`; pill.style.height = `${el.offsetHeight}px`; pill.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`; };
-    requestAnimationFrame(() => {
-      if (!its[i].offsetWidth) return;
-      if (!instant && prev != null && prev !== i && its[prev] && pill.dataset.at !== String(i) && !reduce()) {
-        pill.classList.add('instant'); place(its[prev]); void pill.offsetWidth;
-        pill.classList.remove('instant'); place(its[i]);
-      } else { pill.classList.add('instant'); place(its[i]); void pill.offsetWidth; pill.classList.remove('instant'); }
-      pill.dataset.at = String(i);
-    });
+    const to = its[i];
+    if (!to.offsetWidth) return; // not laid out yet (hidden): the ResizeObserver places it later
+    let from = null;
+    if (!instant && !reduce()) {
+      if (pill.dataset.at != null && +pill.dataset.at !== i) from = +pill.dataset.at;
+      else if (pill.dataset.at == null && pending && pending.key === keyOf(seg) && pending.from !== i && pending.from >= 0 && performance.now() - pending.t < 2500) from = pending.from;
+    }
+    if (from != null) pending = null;
+    const place = (el) => { pill.style.width = `${el.offsetWidth}px`; pill.style.height = `${el.offsetHeight}px`; pill.style.transform = `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`; };
+    pill.classList.add('instant');
+    place(its[from] || to);
+    void pill.offsetWidth; // commit the start position before turning the transition on
+    pill.classList.remove('instant');
+    if (from != null) {
+      place(to);
+      // the new tab's text darkens as the light arrives, not before (dark text on the dark track is unreadable)
+      seg.classList.add('sliding'); clearTimeout(seg._sl); seg._sl = setTimeout(() => seg.classList.remove('sliding'), 200);
+    }
+    pill.dataset.at = String(i);
   };
-  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches('.seg')) sync(n); n.querySelectorAll?.('.seg').forEach(sync); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches('.seg')) sync(n); n.querySelectorAll?.('.seg').forEach((x) => sync(x)); };
   new MutationObserver((muts) => {
     const segs = new Set();
     for (const m of muts) {
