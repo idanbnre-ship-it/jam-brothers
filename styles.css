@@ -784,18 +784,6 @@ body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 .modal.morph { animation: fade .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .seg-pill { transition: none; } .tabbar a.tab-jam > span.catch, .jam-badge.pop { animation: none; } }
 
-/* now playing: the cover glows and pulses with the song's tempo (tap the cover in rhythm to set it) */
-.now-art { --glow: #f59e0b; position: relative; flex: none; padding: 0; border: 0; background: none; border-radius: 16px; cursor: pointer; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; }
-.now-art::before { content: ''; position: absolute; inset: -6px; border-radius: 20px; background: var(--glow); filter: blur(12px); opacity: .35; z-index: 0; animation: beat var(--beat, 1s) ease-out infinite; }
-.now-art:not(.has-bpm)::before { animation-duration: 2.4s; animation-name: breathe; }
-.now-art > .art { position: relative; z-index: 1; display: grid; }
-.now-art.tap > .art { animation: tapBeat .18s ease-out; }
-.now-bpm { position: absolute; z-index: 2; left: 50%; bottom: -9px; transform: translateX(-50%); white-space: nowrap; font-size: .66rem; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: rgba(20,12,31,.85); color: var(--muted); border: 1px solid var(--line); }
-.now-art.has-bpm .now-bpm { color: var(--accent); }
-@keyframes beat { 0% { transform: scale(1.06); opacity: .6; } 60%, 100% { transform: scale(.94); opacity: .22; } }
-@keyframes breathe { 50% { transform: scale(1.03); opacity: .45; } 0%, 100% { transform: scale(.96); opacity: .25; } }
-@keyframes tapBeat { 40% { transform: scale(.94); } }
-
 /* countdown when a jam starts */
 .cd { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 120%, #2a1650, #0b0614 70%); animation: fade .2s; cursor: pointer; }
 .cd.out { opacity: 0; transition: opacity .25s; }
@@ -828,7 +816,7 @@ body.wr-open { overflow: hidden; }
 .wr-star small { color: var(--accent); font-weight: 700; } .wr-star b { font-size: 1.4rem; } .wr-star span { color: var(--muted); }
 .wr-actions { display: grid; gap: 10px; margin-top: 18px; }
 @keyframes wrIn { from { opacity: 0; transform: translateY(24px) scale(.9); } }
-@media (prefers-reduced-motion: reduce) { .now-art::before, .wr-card, .wr-star, .wr-head h2, .cd-num.pop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .wr-card, .wr-star, .wr-head h2, .cd-num.pop { animation: none !important; } }
 .tabbar a.tab-jam > span { margin-bottom: 7px; }
 
 /* top bar: a screen's tabs can take the title's place; the version tag tucks under the gear */
