@@ -80,6 +80,7 @@ export async function renderPlaylist(el, id) {
     if (!pl) { el.innerHTML = '<div class="card">לא נמצא</div>'; return; }
     document.getElementById('page-title').textContent = pl.name;
     const list = pl.songIds.map((sid) => songs.get(sid)).filter(Boolean);
+    const prevSearch = el.querySelector('[data-search]');
     el.innerHTML = `
       <div class="row" style="margin-bottom:12px">
         <a class="btn primary" href="#/random?from=${id}">🎲 הגרל מכאן</a>
@@ -90,11 +91,12 @@ export async function renderPlaylist(el, id) {
       <div class="list">${list.map((s, i) => `<div class="item">${songArt(s)}<span class="grow" data-open="${s.id}"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist)}${s.rating ? ` · <span style="color:var(--accent)">${'★'.repeat(s.rating)}</span>` : ''}${s.sheet ? ' · 📜' : ''}</span></span>
         ${!isFav ? `<button class="x" data-up="${i}" aria-label="למעלה">▲</button>` : ''}<button class="x" data-rm="${s.id}" aria-label="הסר">✕</button></div>`).join('') || '<p class="muted small">חפשו שירים כדי להוסיף.</p>'}</div></div>`;
 
-    songSearch(el.querySelector('[data-search]'), async (song) => {
+    if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
+    else songSearch(el.querySelector('[data-search]'), async (song) => {
       if (isFav) { song.favorite = true; await db.put('songs', song); }
-      else if (!pl.songIds.includes(song.id)) { pl.songIds.push(song.id); await db.put('playlists', pl); }
-      toast('נוסף 🎶'); draw();
-    });
+      else { const cur = await db.get('playlists', id); if (!cur.songIds.includes(song.id)) { cur.songIds.push(song.id); await db.put('playlists', cur); } }
+      toast(`"${song.title}" נוסף 🎶`); await draw();
+    }, undefined, { multi: true });
 
     el.onclick = async (e) => {
       const t = e.target;

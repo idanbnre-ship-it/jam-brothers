@@ -57,6 +57,7 @@ export async function renderJam(el, _p, query) {
     const recorded = new Set(d.media.filter((m) => m.songId).map((m) => m.songId));
     const queue = ses.queue.map((q, i) => ({ ...q, i, s: songs.get(q.songId) })).filter((x) => x.s);
     const played = ses.entries.map((e, i) => ({ ...e, i, s: songs.get(e.songId) })).filter((x) => x.s).reverse();
+    const prevSearch = el.querySelector('[data-search]');
 
     el.innerHTML = tabs(false) + `
     <div class="jam-head">
@@ -119,12 +120,13 @@ export async function renderJam(el, _p, query) {
 
     <div class="save-bar"><button class="btn primary big grow" data-finish>🏁 סיום ושמירת הג׳אם</button><button class="btn big" data-discard>ביטול</button></div>`;
 
-    songSearch(el.querySelector('[data-search]'), async (song) => {
+    if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
+    else songSearch(el.querySelector('[data-search]'), async (song) => {
       if (!ses.now && !ses.queue.length) playNow(d, song.id, 'me');
       else if (!enqueue(d, song.id, 'me')) { toast('השיר כבר בתור'); return; }
       else toast(`"${song.title}" נוסף לתור`);
-      await save(); draw();
-    }, '🔎 חיפוש שיר ← לתור');
+      await save(); await draw();
+    }, '🔎 חיפוש שיר ← לתור', { multi: true });
     setupDrag(el.querySelector('[data-queue]'));
   }
 

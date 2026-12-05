@@ -93,22 +93,24 @@ export function attachVoice(input, holder) {
   };
 }
 
-export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…') {
+/** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row). */
+export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div></div>`;
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   attachVoice(input, container.querySelector('.search-row'));
   let timer, seq = 0, items = [];
+  const added = new Set();
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
-    box.innerHTML = items.map((s, i) => `<button type="button" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? '<span class="badge">🎸 אקורדים</span>' : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}</button>`).join('')
+    box.innerHTML = items.map((s, i) => `<div role="button" tabindex="0" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? `<button type="button" class="r-add ${added.has(songKey(s.title, s.artist)) ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${added.has(songKey(s.title, s.artist)) ? '✓' : '＋'}</button>` : ''}</div>`).join('')
       + (loading ? '<div class="muted small pad">מחפש…</div>' : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art">➕</span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
   };
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const q = input.value.trim();
-    if (!q) { box.innerHTML = ''; return; }
+    if (!q) { box.innerHTML = ''; added.clear(); return; }
     const my = ++seq;
     timer = setTimeout(async () => {
       const local = await searchLocal(q);
@@ -120,8 +122,23 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
       render(local, online.filter((s) => !seen.has(songKey(s.title, s.artist))), false);
     }, 280);
   });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.result')) e.target.click(); });
   box.addEventListener('click', async (e) => {
-    const b = e.target.closest('button');
+    const plus = e.target.closest('[data-add]');
+    if (plus) {
+      e.stopPropagation();
+      const s = items[+plus.dataset.add];
+      const k = songKey(s.title, s.artist);
+      if (added.has(k)) return;
+      added.add(k);
+      plus.textContent = '✓'; plus.classList.add('done');
+      navigator.vibrate?.(20);
+      const song = await ensureSong(s);
+      await onPick(song, { keep: true });
+      input.focus({ preventScroll: true });
+      return;
+    }
+    const b = e.target.closest('.result');
     if (!b) return;
     let s;
     if (b.dataset.free) {
@@ -132,7 +149,8 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     const song = await ensureSong(s);
     input.value = '';
     box.innerHTML = '';
-    onPick(song);
+    added.clear();
+    onPick(song, { keep: false });
   });
   return input;
 }
