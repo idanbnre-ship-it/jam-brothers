@@ -31,7 +31,7 @@ export function setupStickyBlocks() {
   const update = () => {
     raf = 0;
     const top = bar.offsetHeight;
-    document.querySelectorAll('[data-sticky]').forEach((el) => el.classList.toggle('stuck', el.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0));
+    document.querySelectorAll('[data-sticky]').forEach((el) => el.classList.toggle('stuck', el.getBoundingClientRect().top <= (parseFloat(getComputedStyle(el).top) || top) + 0.5 && window.scrollY > 0));
     // a screen's tabs move up into the top bar (in place of the title) once its own tabs scroll under it
     const anchor = document.querySelector('#view [data-top-anchor]');
     bar.classList.toggle('slot-on', bar.classList.contains('has-slot') && (!anchor || anchor.getBoundingClientRect().bottom <= top + 2));
