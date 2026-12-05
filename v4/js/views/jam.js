@@ -5,7 +5,9 @@ import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { countdown, wrapped } from '../celebrate.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
-import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal } from '../ui.js';
+import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
+import { streakWeeks } from '../celebrate.js';
+import { pickNextSet } from './playlists.js';
 import { spinPick } from './spin.js';
 
 // "מי הציע" (אני / אסף / אורח) – hidden for now; comes back in stage 2 when the jam is shared live.
@@ -14,6 +16,15 @@ import { openSong, playMode } from './song.js';
 import { renderPastJams } from './sessions.js';
 
 const BY = ['', 'me', 'partner', 'guest'];
+
+/** The two hands meet over the logo, then we go on. Skipped with reduced motion. */
+function highFive(el) {
+  const w = el.querySelector('.jam-start');
+  if (!w || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  navigator.vibrate?.([0, 420, 40]);
+  w.classList.add('hf');
+  return new Promise((r) => setTimeout(r, 950));
+}
 
 /** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
 function spin(card, on) {
@@ -70,11 +81,20 @@ export async function renderJam(el, _p, query) {
     // ---------- not started yet
     if (!hasContent(d)) {
       const planned = await listPlanned();
+      const st0 = await computeStats();
+      const last = st0.sessions[0];
+      const dates = st0.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
+      const streak = Math.max(streakWeeks(dates, new Date().toISOString().slice(0, 10)), streakWeeks(dates, wk.toISOString().slice(0, 10)));
+      const sub = last ? `ג׳אם אחרון ${agoText(daysAgo(last.date))}${streak > 1 ? ` · <b>🔥 ${streak} שבועות ברצף</b>` : ` · ${(last.entries || []).length} שירים`}` : 'הג׳אם הראשון שלכם';
       el.innerHTML = tabs(false) + `
         <div class="jam-start">
-          <div class="jam-start-logo-wrap"><img class="jam-start-logo" src="icons/icon-512.png" alt="Jam Brothers"></div>
+          <div class="jam-start-logo-wrap"><img class="jam-start-logo" src="icons/icon-512.png" alt="Jam Brothers">
+            <span class="hf-hand l" aria-hidden="true">✋</span><span class="hf-hand r" aria-hidden="true">✋</span><span class="hf-boom" aria-hidden="true">💥</span><span class="hf-kif" aria-hidden="true">כיף!</span></div>
           <h2 class="jam-start-title">יאללה מתחילים?</h2>
-          <button class="btn primary big jam-start-btn" data-start>🎉 התחל JAM</button>
+          <p class="jam-start-sub">${sub}</p>
+          <button class="btn primary jam-go" data-start>🎸 התחל ג׳אם</button>
+          ${st0.rows.length ? `<div class="jam-quick-t">או להתחיל עם תור מוכן:</div>
+          <div class="jam-quick"><button class="jq" data-quick="fav">❤️ מהמועדפים</button><button class="jq" data-quick="set">✨ סט מוכן</button><button class="jq" data-quick="rnd">🎲 אקראי</button></div>` : ''}
         </div>
         ${planned.length ? `<div class="card"><h2>📅 ג׳אמים מתוכננים</h2><div class="list">${planned.map((p) => `<div class="item"><span class="art">📅</span>
           <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span>
@@ -297,7 +317,16 @@ export async function renderJam(el, _p, query) {
       el.querySelectorAll(`[data-rate="${id}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
       return;
     }
-    if (q('[data-start]')) { startJam(d); await save(); countdown(); await draw(); window.scrollTo(0, 0); return; }
+    if (q('[data-start]')) { await highFive(el); startJam(d); await save(); countdown(); await draw(); window.scrollTo(0, 0); return; }
+    if (q('[data-quick]')) {
+      const kind = q('[data-quick]').dataset.quick, st = await computeStats();
+      const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+      const ids = kind === 'set' ? pickNextSet(st, 8)
+        : shuffle(st.rows.filter((r) => kind === 'rnd' || r.song.favorite)).slice(0, 8).map((r) => r.song.id);
+      if (!ids.length) { toast(kind === 'fav' ? 'עוד אין מועדפים. סמנו ❤️ על שירים שאתם אוהבים' : 'הוסיפו קודם כמה שירים'); return; }
+      await highFive(el); startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save(); countdown();
+      toast(`${ids.length} שירים מחכים בתור 🎶`); await draw(); window.scrollTo(0, 0); return;
+    }
     if (q('[data-geo]')) return addLocation(q('[data-geo]'));
     if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
     if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);

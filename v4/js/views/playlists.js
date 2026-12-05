@@ -12,15 +12,21 @@ async function createPlaylist(name, songIds = []) {
 }
 
 /** Smart playlist for the next session: top-rated + forgotten favourites + a couple of fresh ones. */
-async function buildNextSession() {
-  const st = await computeStats();
+/** A set for the next jam: loved songs, favorites not played lately, a couple of new ones. */
+export function pickNextSet(st, size = 10) {
   const pick = new Set();
   const add = (rows, n) => { for (const r of rows) { if (n <= 0) break; if (!pick.has(r.song.id)) { pick.add(r.song.id); n--; } } };
   const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
-  add(shuffle(st.rows.filter((r) => (r.song.rating || 0) >= 4)), 4);
+  add(shuffle(st.rows.filter((r) => (r.song.rating || 0) >= 4)), Math.round(size * .4));
   add(shuffle(st.rows.filter((r) => r.song.favorite && (!r.last || daysAgo(r.last) > 21))), 3);
   add(shuffle(st.rows.filter((r) => !r.plays)), 2);
-  add(shuffle(st.rows), 10 - pick.size);
+  add(shuffle(st.rows), size - pick.size);
+  return [...pick];
+}
+
+async function buildNextSession() {
+  const st = await computeStats();
+  const pick = new Set(pickNextSet(st));
   if (!pick.size) { toast('הוסיפו קודם שירים לרפרטואר (במפגש או במועדפים)'); return null; }
   for (const p of st.playlists) if (p.forNext) { p.forNext = false; await db.put('playlists', p); }
   const pl = await createPlaylist(`למפגש הבא · ${new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}`, [...pick]);

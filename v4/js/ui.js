@@ -268,3 +268,6 @@ export function setTopSlot(html) {
   slot.innerHTML = html;
   slot.closest('.topbar').classList.toggle('has-slot', !!html);
 }
+
+/** 0 → היום, 1 → אתמול, then days / weeks / months. */
+export const agoText = (n) => (n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n < 14 ? `לפני ${n} ימים` : n < 60 ? `לפני ${Math.round(n / 7)} שבועות` : `לפני ${Math.round(n / 30)} חודשים`);
