@@ -402,3 +402,16 @@ html, body { overscroll-behavior-y: contain; }
   35% { opacity: 1; transform: translate(calc(var(--dx) * .7), var(--dy)) rotate(calc(var(--rot) * .4)); }
   100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + var(--fall))) rotate(var(--rot)); }
 }
+/* start screen: app icon + entrance animation */
+.jam-start-logo-wrap { width: min(62vw, 250px); aspect-ratio: 1; margin: 10px auto 14px; position: relative; animation: jsFloat 4s ease-in-out 1.1s infinite; }
+.jam-start-logo-wrap::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(circle, rgba(245,158,11,.35), rgba(167,139,250,.18) 45%, transparent 70%); animation: jsGlow 3s ease-in-out infinite; }
+.jam-start .jam-start-logo { position: relative; width: 100%; height: 100%; margin: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 14px 40px rgba(0,0,0,.5); animation: jsPop .9s cubic-bezier(.34,1.56,.64,1) both; }
+.jam-start-title { animation: jsUp .6s ease-out .55s both; }
+.jam-start-btn { animation: jsBtn .7s cubic-bezier(.34,1.56,.64,1) .95s both, jsPulse 2.4s ease-in-out 1.8s infinite; }
+@keyframes jsPop { 0% { opacity: 0; transform: scale(.3) rotate(-25deg); } 70% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes jsFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes jsGlow { 0%, 100% { opacity: .65; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes jsUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes jsBtn { 0% { opacity: 0; transform: translateY(30px) scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes jsPulse { 0%, 100% { box-shadow: 0 8px 24px rgba(245,158,11,.35); } 50% { box-shadow: 0 8px 34px rgba(245,158,11,.75), 0 0 0 6px rgba(245,158,11,.12); } }
+@media (prefers-reduced-motion: reduce) { .jam-start-logo-wrap, .jam-start-logo-wrap::before, .jam-start .jam-start-logo, .jam-start-title, .jam-start-btn { animation: none !important; } }

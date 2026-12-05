@@ -43,7 +43,7 @@ export async function renderJam(el, _p, query) {
       const planned = await listPlanned();
       el.innerHTML = tabs(false) + `
         <div class="jam-start">
-          <img class="jam-start-logo" src="assets/splash-logo.jpg" alt="Jam Brothers">
+          <div class="jam-start-logo-wrap"><img class="jam-start-logo" src="icons/icon-512.png" alt="Jam Brothers"></div>
           <h2 class="jam-start-title">יאללה מתחילים?</h2>
           <button class="btn primary big jam-start-btn" data-start>🎉 התחל JAM</button>
         </div>
