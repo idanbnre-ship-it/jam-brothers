@@ -61,13 +61,17 @@ export async function addToCurrentJam(songId) {
   return ok;
 }
 
-/** Writes the draft as a real session (+ its media). Returns the session id. */
+/** Writes the draft as a real session (+ its media), verifies it, and only then drops the draft.
+ *  Doesn't mutate the draft, so a failed attempt can simply be retried. Returns the session id. */
 export async function commitDraft(d) {
   const s = d.ses;
-  if (s.now) s.entries.push({ songId: s.now.songId, by: s.now.by || '', at: s.now.at });
-  const { queue, now, ...ses } = s;
+  const entries = [...s.entries, ...(s.now ? [{ songId: s.now.songId, by: s.now.by || '', at: s.now.at }] : [])];
+  const { queue, now, ...rest } = s;
+  const ses = { ...rest, entries, ...(queue?.length ? { queueLeft: queue.map((x) => x.songId) } : {}) };
   await db.put('sessions', ses);
   for (const m of d.media) await db.put('media', { ...m, sessionId: s.id });
+  const back = await db.get('sessions', s.id);
+  if (!back || (back.entries || []).length !== entries.length) throw new Error('session not saved');
   await db.del('kv', DRAFT_KEY);
   return s.id;
 }

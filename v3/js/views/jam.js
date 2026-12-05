@@ -31,7 +31,19 @@ export async function renderJam(el, _p, query) {
     const m = Math.floor((Date.now() - new Date(ses.startedAt)) / 60000);
     return m < 60 ? `${m} דק׳` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} שע׳`;
   };
-  const save = () => (closed ? Promise.resolve() : saveDraft(d));
+  const fmtSaved = (iso) => {
+    const t = iso ? new Date(iso) : null;
+    if (!t || isNaN(t)) return 'עוד לא';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}, ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`;
+  };
+  const save = async () => {
+    if (closed) return;
+    d.savedAt = new Date().toISOString();
+    await saveDraft(d);
+    const ls = el.querySelector('[data-lastsave]');
+    if (ls) ls.textContent = fmtSaved(d.savedAt);
+  };
 
   async function draw() {
     if (!alive) return;
@@ -71,7 +83,7 @@ export async function renderJam(el, _p, query) {
     </div>
 
     ${now ? `<div class="card now-card">
-      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow">🎶 מנגנים עכשיו${ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}</div>
+      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow">🎶 מנגנים עכשיו${ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap">${songArt(now, 'lg')}
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
@@ -104,7 +116,7 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
           <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
           <button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button></span>
-        <button class="x" data-playq="${q.i}" aria-label="נגן עכשיו">▶</button>
+        <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
         : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
@@ -131,7 +143,10 @@ export async function renderJam(el, _p, query) {
         <textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></div>
     </details>
 
-    <div class="save-bar"><button class="btn primary big grow" data-finish>🏁 סיום ושמירת הג׳אם</button><button class="btn big" data-discard>ביטול</button></div>`;
+    <div class="jam-close">
+      <button class="btn primary big" data-finish>🏁 סגור ג׳אם</button>
+      <p class="jam-close-note">💾 כל המידע של ה-JAM נשמר באופן אוטומטי ברקע.<br>(שמירה אחרונה: <b data-lastsave>${fmtSaved(d.savedAt)}</b>)</p>
+    </div>`;
 
     if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
     else songSearch(el.querySelector('[data-search]'), async (song) => {
@@ -145,26 +160,65 @@ export async function renderJam(el, _p, query) {
     setupDrag(el.querySelector('[data-queue]'));
   }
 
+  // Drag to reorder: the row lifts and follows the finger, the others glide aside to open a gap,
+  // and on release the row settles into its new slot.
   function setupDrag(list) {
     if (!list) return;
     list.addEventListener('pointerdown', (e) => {
       const h = e.target.closest('[data-drag]'); if (!h) return;
       e.preventDefault();
       const item = h.closest('[data-qi]');
+      const rows = [...list.querySelectorAll('[data-qi]')];
+      const from = rows.indexOf(item);
+      const rects = rows.map((r) => r.getBoundingClientRect());
+      const step = rows.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+      const centers = rects.map((r) => r.top + r.height / 2);
+      const startY = e.clientY, startScroll = window.scrollY;
+      let y = e.clientY, target = from, raf = 0, done = false;
+      list.classList.add('is-dragging');
       item.classList.add('dragging');
-      const move = (ev) => {
-        ev.preventDefault();
-        const others = [...list.querySelectorAll('[data-qi]')].filter((x) => x !== item);
-        const after = others.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-        list.insertBefore(item, after || null);
+      navigator.vibrate?.(12);
+      const layout = () => {
+        const dy = y - startY + (window.scrollY - startScroll);
+        const minDy = rects[0].top - rects[from].top, maxDy = rects[rows.length - 1].top - rects[from].top;
+        const cdy = Math.max(minDy - 12, Math.min(maxDy + 12, dy));
+        item.style.transform = `translateY(${cdy}px) scale(1.04) rotate(-.6deg)`;
+        const c = centers[from] + cdy;
+        let t = 0;
+        rows.forEach((r, j) => { if (j !== from && centers[j] < c) t++; });
+        if (t !== target) { target = t; navigator.vibrate?.(8); }
+        rows.forEach((r, j) => {
+          if (j === from) return;
+          const shift = from < target && j > from && j <= target ? -step : target < from && j >= target && j < from ? step : 0;
+          r.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
       };
-      const up = async () => {
+      const autoScroll = () => {
+        if (done) return;
+        const bottomEdge = window.innerHeight - 150, v = y < 90 ? -(90 - y) / 6 : y > bottomEdge ? (y - bottomEdge) / 6 : 0;
+        if (v) { window.scrollBy(0, v); layout(); }
+        raf = requestAnimationFrame(autoScroll);
+      };
+      raf = requestAnimationFrame(autoScroll);
+      const move = (ev) => { ev.preventDefault(); y = ev.clientY; layout(); };
+      const up = () => {
+        done = true; cancelAnimationFrame(raf);
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        item.classList.remove('dragging');
-        const old = ses.queue.slice();
-        ses.queue = [...list.querySelectorAll('[data-qi]')].map((x) => old[+x.dataset.qi]);
-        navigator.vibrate?.(20);
-        await save(); draw();
+        // settle into the slot
+        item.classList.remove('dragging'); item.classList.add('settling');
+        item.style.transform = `translateY(${(target - from) * step}px)`;
+        setTimeout(async () => {
+          list.classList.remove('is-dragging');
+          if (target !== from) {
+            const order = rows.filter((r) => r !== item); order.splice(target, 0, item);
+            const old = ses.queue.slice(), shown = new Set(rows.map((r) => +r.dataset.qi));
+            ses.queue = [...order.map((r) => old[+r.dataset.qi]), ...old.filter((x, i) => !shown.has(i))];
+            navigator.vibrate?.(20);
+            await save();
+          }
+          await draw();
+          if (target !== from) el.querySelector(`[data-queue] [data-qi="${target}"]`)?.classList.add('dropped');
+        }, 220);
       };
       window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
@@ -240,6 +294,14 @@ export async function renderJam(el, _p, query) {
     if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
     if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (q('[data-unplay]')) {
+      if (!ses.now) return;
+      if (rec.mr) stopRec();
+      const t = (await db.get('songs', ses.now.songId))?.title || 'השיר';
+      ses.queue.unshift({ songId: ses.now.songId, by: ses.now.by || '' });
+      ses.now = null;
+      await save(); await draw(); toast(`"${t}" חזר לראש התור`); return;
+    }
     if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
     if (q('[data-rmp]')) { ses.entries.splice(+q('[data-rmp]').dataset.rmp, 1); await save(); return draw(); }
     if (q('[data-rmmedia]')) { const id = q('[data-rmmedia]').dataset.rmmedia; if (await confirmDialog('למחוק את הקובץ?')) { d.media = d.media.filter((m) => m.id !== id); await save(); draw(); } return; }
@@ -249,16 +311,28 @@ export async function renderJam(el, _p, query) {
     if (q('[data-rec]')) return rec.mr ? stopRec() : startRec();
     if (q('[data-finish]')) {
       if (rec.mr) { toast('עצרו קודם את ההקלטה 🎙️'); return; }
-      if (!ses.now && !ses.entries.length && !d.media.length) { toast('עוד לא ניגנתם אף שיר 🙂'); return; }
-      clearTimeout(el._t);
+      const nothing = !ses.now && !ses.entries.length && !d.media.length;
+      const n = ses.entries.length + (ses.now ? 1 : 0);
+      if (nothing) {
+        if (!(await confirmDialog('עוד לא ניגנתם אף שיר, אז אין מה לשמור. לסגור את הג׳אם?', 'כן, לסגור'))) return;
+        clearTimeout(el._t); closed = true; await discardDraft(); toast('הג׳אם נסגר'); refresh();
+        return;
+      }
+      if (!(await confirmDialog(`לסגור את הג׳אם? ${n === 1 ? 'השיר שניגנתם יישמר' : `כל ${n} השירים שניגנתם יישמרו`} ב"ג׳אמים קודמים".`, '🏁 כן, לסגור'))) return;
+      clearTimeout(el._t); el._t = null;
+      const expected = n;
       closed = true;
-      const id = await commitDraft(d);
-      toast('הג׳אם נשמר ✅'); location.hash = '#/jam?tab=past&saved=' + id;
+      let id;
+      try {
+        id = await commitDraft(d);
+      } catch (err) {
+        // something went wrong: keep the draft so nothing is lost
+        closed = false; await saveDraft(d);
+        toast('⚠️ השמירה לא הושלמה. הג׳אם עדיין פתוח, נסו שוב');
+        draw(); return;
+      }
+      toast(`הג׳אם נשמר ✅ (${expected} שירים)`); location.hash = '#/jam?tab=past&saved=' + id;
       return;
-    }
-    if (q('[data-discard]')) {
-      if (!(await confirmDialog('לבטל את הג׳אם? מה שהוספתם לא יישמר.', 'כן, לבטל'))) return;
-      closed = true; await discardDraft(); toast('הג׳אם בוטל'); refresh();
     }
   };
 
