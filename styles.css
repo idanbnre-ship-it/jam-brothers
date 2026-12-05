@@ -560,3 +560,7 @@ html, body { overscroll-behavior-y: contain; }
   background: rgba(255,255,255,.14); color: var(--text); font-size: .85rem; cursor: pointer; }
 .search-clear[hidden] { display: none; }
 .search-clear:active { background: rgba(255,255,255,.25); }
+.artist-av { flex: none; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: hsl(var(--h, 260) 45% 38%); }
+.artist-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.artist-av b { font-size: .9rem; color: #fff; }
+.group-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }

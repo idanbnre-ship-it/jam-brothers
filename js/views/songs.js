@@ -7,6 +7,7 @@ import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode, deleteSong } from './song.js';
 import { setupSwipe, collapseRow } from '../swipe.js';
+import { artistPic } from '../artists.js';
 import { spinPick } from './spin.js';
 
 const FILTERS = [
@@ -26,6 +27,7 @@ export async function renderSongs(el, _p, query) {
   }
   let view = { filter: 'all', sort: 'plays', q: '', open: false, group: false };
   const closedArtists = new Set(); // collapsed artist groups (this visit only)
+  let allArtists = [];
   try { view = { ...view, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}'), q: '' }; } catch { /* */ }
   // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
   if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
@@ -62,6 +64,16 @@ export async function renderSongs(el, _p, query) {
     return [...f, ...rows.filter((r) => !fresh.includes(r.song.id))];
   };
 
+  async function loadArtistPics() {
+    for (const av of el.querySelectorAll('[data-av]')) {
+      const name = av.dataset.av; if (name === 'בלי אמן') continue;
+      artistPic(name).then((url) => {
+        if (!url || !av.isConnected) return;
+        const img = new Image(); img.alt = ''; img.onload = () => { if (av.isConnected) av.replaceChildren(img); }; img.src = url;
+      });
+    }
+  }
+
   function drawList() {
     const rows = visible();
     const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
@@ -80,16 +92,27 @@ export async function renderSongs(el, _p, query) {
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
     };
     const NO_ARTIST = 'בלי אמן';
+    // small round photo: Wikipedia (loaded after render) → else one of the artist's album covers → else the initial
+    const avatar = (a, list) => {
+      const cover = list.find((r) => r.song.artwork)?.song.artwork;
+      const initial = esc([...a][0] || '?');
+      const hue = [...a].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+      return `<span class="artist-av" data-av="${esc(a)}" style="--h:${hue}">${cover ? `<img src="${esc(cover)}" alt="" loading="lazy">` : `<b>${initial}</b>`}</span>`;
+    };
     const grouped = () => {
       const g = new Map();
       for (const r of rows) { const a = (r.song.artist || '').trim() || NO_ARTIST; if (!g.has(a)) g.set(a, []); g.get(a).push(r); }
-      return [...g.entries()].sort(([a], [b]) => (a === NO_ARTIST) - (b === NO_ARTIST) || a.localeCompare(b, 'he'))
+      const groups = [...g.entries()].sort(([a], [b]) => (a === NO_ARTIST) - (b === NO_ARTIST) || a.localeCompare(b, 'he'));
+      allArtists = groups.map(([a]) => a);
+      const allClosed = allArtists.every((a) => closedArtists.has(a));
+      return `<div class="group-bar"><span class="muted small">${groups.length} אמנים</span><button class="btn small" data-allgroups="${allClosed ? 'open' : 'close'}">${allClosed ? '⊞ פתח הכל' : '⊟ סגור הכל'}</button></div>` + groups
         .map(([a, list]) => { const closed = closedArtists.has(a); return `<div class="artist-group ${closed ? 'closed' : ''}">
-          <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}"><span class="grow">🎤 ${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
+          <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}">${avatar(a, list)}<span class="grow">${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
           ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
     };
     el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
+    if (view.group) loadArtistPics();
   }
 
   el.innerHTML = TABS(false) + `
@@ -155,6 +178,8 @@ export async function renderSongs(el, _p, query) {
   };
   const swipe = setupSwipe(el.querySelector('[data-list]'), { onFullLeft: (id, wrap) => removeSong(id, wrap) });
   el.querySelector('[data-list]').onclick = async (e) => {
+    const ag = e.target.closest('[data-allgroups]');
+    if (ag) { if (ag.dataset.allgroups === 'close') allArtists.forEach((a) => closedArtists.add(a)); else closedArtists.clear(); drawList(); return; }
     const ah = e.target.closest('[data-artist]');
     if (ah) { const a = ah.dataset.artist; closedArtists.has(a) ? closedArtists.delete(a) : closedArtists.add(a); drawList(); return; }
     const del = e.target.closest('[data-swdel]');
