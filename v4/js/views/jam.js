@@ -3,7 +3,7 @@
 // who suggested, share link), already played, and documentation. One button at the end saves everything.
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
-import { countdown, wrapped } from '../celebrate.js';
+import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
 import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
@@ -17,14 +17,6 @@ import { renderPastJams } from './sessions.js';
 
 const BY = ['', 'me', 'partner', 'guest'];
 
-/** The two hands meet over the logo, then we go on. Skipped with reduced motion. */
-function highFive(el) {
-  const w = el.querySelector('.jam-start');
-  if (!w || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
-  navigator.vibrate?.([0, 420, 40]);
-  w.classList.add('hf');
-  return new Promise((r) => setTimeout(r, 950));
-}
 
 /** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
 function spin(card, on) {
@@ -50,7 +42,7 @@ export async function renderJam(el, _p, query) {
   const ses = d.ses;
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
-  let alive = true, tick = null, closed = false, moreOpen = false, swapping = false;
+  let alive = true, tick = null, closed = false, moreOpen = false, swapping = false, busy = false;
   const rec = { mr: null, stream: null, t0: 0 };
   const urls = [];
 
@@ -317,20 +309,36 @@ export async function renderJam(el, _p, query) {
       el.querySelectorAll(`[data-rate="${id}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
       return;
     }
-    if (q('[data-start]')) { await highFive(el); startJam(d); await save(); countdown(); await draw(); window.scrollTo(0, 0); return; }
+    if (q('[data-start]')) {
+      if (busy) return; busy = true;
+      startJam(d); await save();
+      await jamShow({ view: el });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false;
+      if (!ses.queue.length && !ses.now) el.querySelector('[data-search]')?.classList.add('glow3');
+      return;
+    }
     if (q('[data-quick]')) {
       const kind = q('[data-quick]').dataset.quick, st = await computeStats();
       const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
       const ids = kind === 'set' ? pickNextSet(st, 8)
         : shuffle(st.rows.filter((r) => kind === 'rnd' || r.song.favorite)).slice(0, 8).map((r) => r.song.id);
       if (!ids.length) { toast(kind === 'fav' ? 'עוד אין מועדפים. סמנו ❤️ על שירים שאתם אוהבים' : 'הוסיפו קודם כמה שירים'); return; }
-      await highFive(el); startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save(); countdown();
-      toast(`${ids.length} שירים מחכים בתור 🎶`); await draw(); window.scrollTo(0, 0); return;
+      if (busy) return; busy = true;
+      startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
+      const label = { fav: 'מהמועדפים', set: 'מהסט המוכן', rnd: 'אקראיים' }[kind];
+      await jamShow({ view: el, from: q('[data-quick]'), count: ids.length, sub: `${ids.length} שירים ${label} בתור` });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
     }
     if (q('[data-geo]')) return addLocation(q('[data-geo]'));
     if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
     if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);
-    if (q('[data-fromplan]')) { await startFromPlanned(q('[data-fromplan]').dataset.fromplan); countdown(); toast('הג׳אם התחיל מהתוכנית 📅'); return refresh(); }
+    if (q('[data-fromplan]')) {
+      if (busy) return; busy = true;
+      const b = q('[data-fromplan]'), plan = (await listPlanned()).find((x) => x.id === b.dataset.fromplan);
+      await startFromPlanned(b.dataset.fromplan);
+      await jamShow({ view: el, from: b, count: plan?.songIds.length || 1, sub: plan ? `${plan.name} · ${plan.songIds.length} שירים` : '' });
+      busy = false; await refresh(); showIn(el); return;
+    }
     if (q('[data-next]')) {
       if (swapping) return;
       swapping = true;
