@@ -11,6 +11,7 @@ import { renderMore, renderPlanned } from './views/more.js';
 import { IS_PREVIEW, ENV } from './config.js';
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
+import { setupScrollShade } from './scrollshade.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
@@ -88,4 +89,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   navigator.storage?.persist?.();
   setupUpdates();
   setupPullToRefresh();
+  setupScrollShade();
 })();
