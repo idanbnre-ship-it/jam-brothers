@@ -109,8 +109,8 @@ export async function renderJam(el, _p, query) {
       <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
     </div>` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
       ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
-          <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted">${esc(queue[0].s.artist)}</div></div></div>
-        <button class="btn primary big" data-next>▶ מתחילים: ${esc(queue[0].s.title)}</button>
+          <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
+          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button></div>
         <div class="or-sep"><span>או</span></div>`
         : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מפלייליסט או חפשו שיר למטה ⬇️</div>'}
       <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>

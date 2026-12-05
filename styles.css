@@ -447,3 +447,15 @@ html, body { overscroll-behavior-y: contain; }
 .np-title { font-size: 1.2rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .or-sep { display: flex; align-items: center; gap: 10px; width: 100%; margin: 14px 0 12px; color: var(--muted); font-size: .9rem; }
 .or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.12); }
+.np-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-play { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--bg); cursor: pointer;
+  box-shadow: 0 6px 18px rgba(245,158,11,.45); animation: npPulse 2.4s ease-in-out infinite; }
+.np-play svg { margin-left: 4px; }
+.np-play:active { transform: scale(.92); }
+@keyframes npPulse { 0%, 100% { box-shadow: 0 6px 18px rgba(245,158,11,.45), 0 0 0 0 rgba(245,158,11,.4); } 50% { box-shadow: 0 6px 18px rgba(245,158,11,.45), 0 0 0 9px rgba(245,158,11,0); } }
+@media (prefers-reduced-motion: reduce) { .np-play { animation: none; } }
+.np-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; unicode-bidi: plaintext; text-align: start; }
+.np-artist { unicode-bidi: plaintext; text-align: start; }
+.next-preview .art.lg { width: 72px; height: 72px; border-radius: 14px; font-size: 1.9rem; flex: none; }
+.next-preview { gap: 10px; }
+.next-preview .np-title { font-size: 1.1rem; }
