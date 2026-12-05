@@ -62,7 +62,8 @@ export async function deleteSong(song) {
   return true;
 }
 
-export async function openSong(id) {
+/** opts.focus === 'lyrics': open straight at the lyrics & chords card (e.g. tapping מילים when there are none yet) */
+export async function openSong(id, opts = {}) {
   const song = await db.get('songs', id);
   if (!song) return;
   const st = await computeStats();
@@ -93,7 +94,7 @@ export async function openSong(id) {
     <button class="btn block" data-assign style="margin-bottom:12px">🎸 שיוך לג׳אם (עכשיו או עתידי)</button>
     ${recs.length ? `<div class="card"><h2>🎙️ הקלטות של השיר (${recs.length})</h2><div class="list">${recs.map((m) => `<div class="rec-card"><span class="grow"><small class="muted">${fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false)}</small><audio src="${URL.createObjectURL(m.blob)}" controls preload="none"></audio></span></div>`).join('')}</div></div>` : ''}
 
-    <div class="card"><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
+    <div class="card" data-lyricscard><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
       <div data-sheetview>${song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : `<p class="muted small" style="margin-top:0">עוד אין מילים לשיר הזה. פתחו את האתר, העתיקו את המילים עם האקורדים והדביקו כאן.</p>`}</div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div class="row" style="margin-top:8px">
@@ -125,6 +126,10 @@ export async function openSong(id) {
     </div>`, (m, close) => {
     morphIntoModal(m.querySelector('.art.lg'), m);
     const $ = (s) => m.querySelector(s);
+    if (opts.focus === 'lyrics') {
+      const card = m.querySelector('[data-lyricscard]');
+      setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
+    }
 
     // ❤️ favourites
     $('[data-fav]').onclick = async (e) => {
