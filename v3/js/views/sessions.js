@@ -1,0 +1,212 @@
+import * as db from '../db.js';
+import { computeStats, todayISO, toggleFavorite } from '../store.js';
+import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog } from '../ui.js';
+import { openSong } from './song.js';
+import { mountBackupBanner } from './backup-banner.js';
+
+import { listPlanned } from '../jamdraft.js';
+
+// "תיעוד ג׳אם שעבר" is a draft (its own kv key, separate from the live jam) until "💾 שמירת המפגש".
+const DRAFT_KEY = 'pastDraft';
+const hasContent = (d) => d && (d.ses.entries.length || d.media.length || d.ses.location.trim() || d.ses.notes.trim());
+
+export async function renderSessions(_el, _p, query) {
+  const saved = query.get('saved');
+  location.replace('#/jam?tab=past' + (saved ? '&saved=' + saved : ''));
+}
+
+/** The archive ("ג׳אמים קודמים" tab on the jam page). */
+export async function renderPastJams(el, savedId) {
+  const st = await computeStats();
+  const media = await db.getAll('media');
+  const mediaCount = {}, recCount = {};
+  for (const m of media) { mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1; if (m.type === 'audio') recCount[m.sessionId] = (recCount[m.sessionId] || 0) + 1; }
+  const planned = await listPlanned();
+
+  el.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn big grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a><a class="btn big" href="#/planned">📅 מתוכננים${planned.length ? ` (${planned.length})` : ''}</a></div>
+    <div data-backup-banner></div>
+    ${planned.length ? `<h2 class="section-title">📅 ג׳אמים מתוכננים</h2><div class="list" style="margin-bottom:16px">${planned.map((p) => `<a class="item planned" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span></a>`).join('')}</div>` : ''}
+    <h2 class="section-title">📚 ג׳אמים קודמים</h2>
+    ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
+      <span class="art">🎸</span>
+      <span class="grow"><span class="t">${fmtDate(s.date)}</span>
+      <span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).map(esc).join(' · ') || 'אין שירים'}</span></span>
+      ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${recCount[s.id] ? `<span class="badge gold">${recCount[s.id]} 🎙️</span>` : ''}${mediaCount[s.id] - (recCount[s.id] || 0) > 0 ? `<span class="badge">${mediaCount[s.id] - (recCount[s.id] || 0)} 📷</span>` : ''}
+    </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
+
+  mountBackupBanner(el.querySelector('[data-backup-banner]'));
+  if (savedId) {
+    el.querySelector(`[data-sid="${savedId}"]`)?.scrollIntoView({ block: 'center' });
+    history.replaceState(null, '', '#/jam?tab=past');
+  }
+}
+
+export async function renderSession(el, id) {
+  const isNew = id === 'new';
+  let draft = null, ses;
+  if (isNew) {
+    draft = await db.kvGet(DRAFT_KEY, null);
+    if (hasContent(draft)) toast('ממשיכים מהמפגש שהתחלת 📝');
+    else draft = { ses: { id: db.uid(), date: todayISO(), location: '', notes: '', entries: [], createdAt: new Date().toISOString() }, media: [] };
+    ses = draft.ses;
+    document.getElementById('page-title').textContent = 'מפגש חדש';
+  } else {
+    ses = await db.get('sessions', id);
+    if (!ses) { el.innerHTML = '<div class="card">המפגש לא נמצא</div>'; return; }
+  }
+  const urls = [];
+  const rec = { mr: null, stream: null, timer: null };
+  let alive = true, saved = false;
+
+  // --- storage helpers: drafts keep everything in memory (+ kv), saved sessions write straight to the DB
+  const listMedia = async () => (isNew ? draft.media : await db.byIndex('media', 'sessionId', ses.id)).slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const putMedia = async (m) => { if (isNew) { draft.media.push(m); await persistDraft(); } else await db.put('media', m); };
+  const delMedia = async (mid) => { if (isNew) { draft.media = draft.media.filter((m) => m.id !== mid); await persistDraft(); } else await db.del('media', mid); };
+  async function persistDraft() { if (isNew && !saved) await (hasContent(draft) ? db.kvSet(DRAFT_KEY, draft) : db.del('kv', DRAFT_KEY)); }
+  async function save() { if (isNew) await persistDraft(); else await db.put('sessions', ses); }
+
+  async function draw() {
+    if (!alive) return;
+    const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
+    const media = await listMedia();
+    urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+    const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
+
+    el.innerHTML = `
+    <div class="card">
+      <div class="row nowrap"><label class="field grow"><span>תאריך</span><input class="input" type="date" data-f="date" value="${esc(ses.date)}"></label>
+      <label class="field grow"><span>איפה?</span><input class="input" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"></label></div>
+      <label class="field" style="margin:0"><span>הערות</span><textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></label>
+    </div>
+
+    <div class="card"><h2>🎵 מה ניגנו (${ses.entries.length})</h2>
+      <div data-search style="margin-bottom:10px"></div>
+      <div class="list">${ses.entries.map((e, i) => {
+        const s = songs.get(e.songId);
+        if (!s) return '';
+        return `<div class="item" data-i="${i}">${songArt(s)}
+          <span class="grow"><span class="t" data-open="${s.id}">${esc(s.title)}</span><span class="s">${esc(s.artist)}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+          <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
+          <button class="x" data-rm="${i}" aria-label="הסר">✕</button></div>`;
+      }).reverse().join('') || '<p class="muted small">חפשו שיר למעלה כדי להוסיף.</p>'}</div>
+    </div>
+
+    <div class="card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>
+      <div class="media-actions">
+        <label class="btn">📷 תמונה<input type="file" accept="image/*" multiple data-file></label>
+        <label class="btn">🎥 וידאו<input type="file" accept="video/*" multiple data-file></label>
+        <label class="btn">🎵 קובץ אודיו<input type="file" accept="audio/*" multiple data-file></label>
+        <button class="btn" data-rec>${rec.mr ? '<span class="rec-dot"></span> עצור <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
+      </div>
+      <div class="media-grid">${media.map((m) => `<div class="media ${m.type}">
+        ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : m.type === 'audio' ? `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>` : `<div class="cap pad">📄 ${esc(m.name)}</div>`}
+        <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>
+      ${media.length ? '' : '<p class="muted small" style="margin:0">הכל נשמר על הטלפון שלכם.</p>'}
+    </div>
+    ${isNew
+      ? `<div class="save-bar"><button class="btn primary big grow" data-savenew>💾 שמירת המפגש</button><button class="btn big" data-cancel>ביטול</button></div>`
+      : `<div class="save-bar"><button class="btn primary big grow" data-done>✓ שמירה וחזרה למפגשים</button></div>
+         <button class="btn danger block" data-delses style="margin-top:10px">🗑️ מחיקת המפגש</button>`}`;
+
+    songSearch(el.querySelector('[data-search]'), async (song) => {
+      ses.entries.push({ songId: song.id, at: new Date().toISOString() });
+      await save();
+      toast(`"${song.title}" נוסף 🎶`);
+      draw();
+    });
+  }
+
+  el.oninput = (e) => { const f = e.target.dataset.f; if (f) { ses[f] = e.target.value; clearTimeout(el._t); el._t = setTimeout(save, 400); } };
+  el.onchange = async (e) => {
+    if (!e.target.matches('[data-file]')) return;
+    for (const f of e.target.files) {
+      const type = f.type.split('/')[0];
+      await putMedia({ id: db.uid(), sessionId: ses.id, type: ['image', 'video', 'audio'].includes(type) ? type : 'file', name: f.name, mime: f.type, size: f.size, blob: f, createdAt: new Date().toISOString() });
+    }
+    toast('הקובץ נוסף 📎');
+    draw();
+  };
+  el.onclick = async (e) => {
+    const t = e.target;
+    const star = t.closest('[data-star]');
+    if (star) {
+      const sid = star.closest('[data-rate]').dataset.rate, v = +star.dataset.star;
+      const sg = await db.get('songs', sid);
+      sg.rating = sg.rating === v ? 0 : v;
+      await db.put('songs', sg);
+      el.querySelectorAll(`[data-rate="${sid}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= sg.rating));
+      return;
+    }
+    if (t.closest('[data-open]')) return openSong(t.closest('[data-open]').dataset.open);
+    if (t.closest('[data-fav]')) { const b = t.closest('[data-fav]'); b.classList.toggle('on', await toggleFavorite(b.dataset.fav)); return; }
+    if (t.closest('[data-rm]')) { ses.entries.splice(+t.closest('[data-rm]').dataset.rm, 1); await save(); return draw(); }
+    if (t.closest('[data-rmmedia]')) {
+      if (await confirmDialog('למחוק את הקובץ?')) { await delMedia(t.closest('[data-rmmedia]').dataset.rmmedia); draw(); }
+      return;
+    }
+    if (t.closest('[data-rec]')) return rec.mr ? stopRec() : startRec();
+    if (t.closest('[data-savenew]')) return saveNew();
+    if (t.closest('[data-cancel]')) {
+      if (hasContent(draft) && !(await confirmDialog('לבטל את המפגש? מה שהוספתם לא יישמר.', 'כן, לבטל'))) return;
+      saved = true; await db.del('kv', DRAFT_KEY);
+      location.hash = '#/jam?tab=past';
+      return;
+    }
+    if (t.closest('[data-done]')) { clearTimeout(el._t); await save(); toast('המפגש נשמר ✅'); location.hash = '#/jam?tab=past&saved=' + ses.id; return; }
+    if (t.closest('[data-delses]')) {
+      if (!(await confirmDialog('למחוק את המפגש וכל הקבצים שלו?'))) return;
+      for (const m of await db.byIndex('media', 'sessionId', ses.id)) await db.del('media', m.id);
+      await db.del('sessions', ses.id);
+      location.hash = '#/jam?tab=past';
+    }
+  };
+
+  async function saveNew() {
+    if (rec.mr) { toast('עצרו קודם את ההקלטה 🎙️'); return; }
+    clearTimeout(el._t);
+    if (!ses.entries.length && !draft.media.length && !(await confirmDialog('עוד לא הוספתם שירים למפגש. לשמור בכל זאת?', 'כן, לשמור'))) return;
+    saved = true;
+    ses.createdAt = ses.createdAt || new Date().toISOString();
+    await db.put('sessions', ses);
+    for (const m of draft.media) await db.put('media', { ...m, sessionId: ses.id });
+    await db.del('kv', DRAFT_KEY);
+    toast('המפגש נשמר ✅');
+    location.hash = '#/jam?tab=past&saved=' + ses.id;
+  }
+
+  async function startRec() {
+    try {
+      rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch { toast('אין גישה למיקרופון'); return; }
+    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+    const chunks = [];
+    rec.mr = new MediaRecorder(rec.stream, mime ? { mimeType: mime } : undefined);
+    rec.mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+    rec.mr.onstop = async () => {
+      const type = rec.mr.mimeType || 'audio/webm';
+      const blob = new Blob(chunks, { type });
+      const ext = type.includes('mp4') ? 'm4a' : 'webm';
+      const name = `הקלטה ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${ext}`;
+      rec.mr = null;
+      await putMedia({ id: db.uid(), sessionId: ses.id, type: 'audio', name, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() });
+      toast('ההקלטה נוספה 🎙️');
+      draw();
+    };
+    rec.mr.start(1000);
+    const t0 = Date.now();
+    await draw();
+    rec.timer = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      const elT = el.querySelector('[data-rectime]');
+      if (elT) elT.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }, 500);
+  }
+  function stopRec() {
+    clearInterval(rec.timer);
+    rec.mr?.stop();
+    rec.stream?.getTracks().forEach((t) => t.stop());
+  }
+
+  await draw();
+  return () => { alive = false; if (rec.mr) stopRec(); clearTimeout(el._t); save(); urls.forEach((u) => URL.revokeObjectURL(u)); };
+}
