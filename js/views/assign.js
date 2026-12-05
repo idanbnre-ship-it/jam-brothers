@@ -12,7 +12,7 @@ export async function assignToJam(song) {
     <h3 class="section-title" style="margin:16px 0 8px">📅 לג׳אם עתידי</h3>
     <div class="list">${planned.map((p) => `<button class="item" data-plan="${p.id}" style="width:100%;text-align:start">
       <span class="art">📅</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים${p.songIds.includes(song.id) ? ' · ✓ כבר שם' : ''}</span></span></button>`).join('')}</div>
-    <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newname placeholder="ג׳אם חדש, למשל: אצל אסף בשישי"><button class="btn" data-new>➕ צור והוסף</button></div>`,
+    <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newname placeholder="ג׳אם חדש, למשל: אצל אסף בשישי"><button class="btn" data-new><span class="plus">+</span> צור והוסף</button></div>`,
   (m, close) => {
     m.onclick = async (e) => {
       if (e.target.closest('[data-now]')) {

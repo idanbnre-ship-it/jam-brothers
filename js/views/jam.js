@@ -143,7 +143,7 @@ export async function renderJam(el, _p, query) {
           <input class="input pinput" data-person placeholder="שם ואז Enter" enterkeyhint="done"></div>
         ${knownPeople.length ? `<div class="psugg">${knownPeople.map((n) => `<button class="fchip" data-sugg="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}</div>
       <div class="field-block"><div class="lbl">📎 תמונות, סרטונים והקלטות</div>
-        <label class="btn">➕ הוספת קובץ<input type="file" accept="image/*,video/*,audio/*" multiple data-file hidden></label>
+        <label class="btn"><span class="plus">+</span> הוספת קובץ<input type="file" accept="image/*,video/*,audio/*" multiple data-file hidden></label>
         ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
           ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
           <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}</div>
@@ -398,7 +398,7 @@ export async function renderJam(el, _p, query) {
     spinPick(pool, {
       empty: 'אין עוד שירים להגריל – הוסיפו שירים לרפרטואר',
       note: 'שירים עם יותר כוכבים מקבלים עדיפות, וגם מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם. מה שכבר ניגנתם הערב או שנמצא בתור לא יוגרל.',
-      actions: () => '<button class="btn primary grow" data-go="now">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue">➕ לתור</button><button class="btn" data-go="again">🎲 שוב</button>',
+      actions: () => '<button class="btn primary big" data-go="now" style="flex-basis:100%">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue"><span class="plus">+</span> לראש התור</button><button class="btn grow" data-go="again">🎲 הגרל שוב</button>',
       onAction: async (go, r, close) => {
         if (go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
         else if (!ses.queue.some((x) => x.songId === r.song.id)) ses.queue.unshift({ songId: r.song.id, by: '' }); // a drawn song goes to the top of the queue

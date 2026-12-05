@@ -58,9 +58,9 @@ export async function openSong(id) {
       </div>
     </div>
 
-    <div class="card"><h2>➕ הוספה לפלייליסט</h2>
+    <div class="card"><h2><span class="plus">+</span> הוספה לפלייליסט</h2>
       <div class="row" data-pls>${st.playlists.map((pl) => `<button class="btn ${pl.songIds.includes(id) ? 'in' : ''}" data-pl="${pl.id}">${pl.songIds.includes(id) ? '✓ ' : ''}${esc(pl.name)}</button>`).join('')}</div>
-      <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newpl placeholder="פלייליסט חדש…"><button class="btn" data-addpl>➕ צור והוסף</button></div>
+      <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newpl placeholder="פלייליסט חדש…"><button class="btn" data-addpl><span class="plus">+</span> צור והוסף</button></div>
     </div>
 
     <details class="card"><summary>🎸 לופ אקורדים למאשאפ ${song.sections?.length ? `<span class="chords-ltr small">· ${esc(song.sections[0].chords)}</span>` : ''}</summary>

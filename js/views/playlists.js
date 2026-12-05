@@ -33,7 +33,7 @@ export async function renderPlaylists(el) {
   const st = await computeStats();
   const favCount = st.songs.filter((s) => s.favorite).length;
   el.innerHTML = `
-    <div class="row" style="margin-bottom:14px"><button class="btn primary grow" data-new>➕ פלייליסט חדש</button><button class="btn grow" data-smart>✨ בנה למפגש הבא</button></div>
+    <div class="row" style="margin-bottom:14px"><button class="btn primary grow" data-new><span class="plus">+</span> פלייליסט חדש</button><button class="btn grow" data-smart>✨ בנה למפגש הבא</button></div>
     <div class="list">
       <a class="item" href="#/playlist/${FAV}"><span class="art">❤️</span><span class="grow"><span class="t">המועדפים שלנו</span><span class="s">${favCount} שירים</span></span></a>
       ${st.playlists.sort((a, b) => (b.forNext - a.forNext) || b.createdAt.localeCompare(a.createdAt)).map((p) => `<a class="item" href="#/playlist/${p.id}"><span class="art">${p.forNext ? '📌' : '📜'}</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.songIds.length} שירים${p.spotifyId ? ' · מסונכרן לספוטיפיי' : ''}</span></span>${p.forNext ? '<span class="badge gold">למפגש הבא</span>' : ''}</a>`).join('')}
