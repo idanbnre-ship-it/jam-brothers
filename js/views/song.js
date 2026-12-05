@@ -3,7 +3,8 @@ import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars } from '../ui.js';
 import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
-import { renderSheet, sheetChords, guessLoop } from '../sheet.js';
+import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
+import { K } from '../config.js';
 import { assignToJam } from './assign.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
@@ -58,8 +59,9 @@ export async function openSong(id) {
 
     <div class="card"><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
       <div data-sheetview>${song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : `<p class="muted small" style="margin-top:0">עוד אין מילים לשיר הזה. פתחו את האתר, העתיקו את המילים עם האקורדים והדביקו כאן.</p>`}</div>
+      <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div class="row" style="margin-top:8px">
-        <a class="btn" target="_blank" rel="noopener" href="${chordSite}">🔎 ${he ? 'חפש בטאב4יו' : 'חפש ב-Ultimate Guitar'}</a>
+        <a class="btn" target="_blank" rel="noopener" href="${chordSite}" data-chordsite>🔎 ${he ? 'חפש בטאב4יו' : 'חפש ב-Ultimate Guitar'}</a>
         <button class="btn" data-paste>📋 הדבק</button>
         <button class="btn ghost" data-editsheet>✏️ ${song.sheet ? 'עריכה' : 'כתיבה ידנית'}</button>
       </div>
@@ -120,6 +122,7 @@ export async function openSong(id) {
         if (loop) { song.sections = [{ name: 'מהשיר', chords: loop }]; $('[data-chords]').value = sectionsToText(song.sections); msg += ' · הלופ נוסף למאשאפ'; }
       }
       await db.put('songs', song);
+      try { sessionStorage.removeItem(K('pendingSheet')); } catch { /* */ }
       $('[data-sheetview]').innerHTML = song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : '<p class="muted small">אין מילים.</p>';
       $('[data-sheet]').value = song.sheet;
       showEdit(false);
@@ -128,15 +131,40 @@ export async function openSong(id) {
     $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
-    $('[data-paste]').onclick = async () => {
+    const PENDING = K('pendingSheet');
+    const pending = () => { try { return sessionStorage.getItem(PENDING) === id; } catch { return false; } };
+    const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, id) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
+    const big = $('.paste-big');
+    const showBig = () => { if (pending() && !song.sheet && big) { big.hidden = false; big.classList.add('pop'); } };
+    $('[data-chordsite]').addEventListener('click', () => setPending(true));
+    // back from the chords site → offer the paste right away (iPhone needs a tap to read the clipboard)
+    const onVis = () => { if (document.visibilityState === 'visible' && big?.isConnected) showBig(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', onVis);
+    new MutationObserver((_, obs) => { if (!big?.isConnected) { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); obs.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+    showBig();
+    const doPaste = async () => {
       try {
         const t = await navigator.clipboard.readText();
         if (!t.trim()) throw new Error('empty');
-        $('[data-sheet]').value = t;
+        const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
+        $('[data-sheet]').value = text;
         showEdit(true);
-        toast('הודבק – בדקו ולחצו שמירה');
+        if (big) big.hidden = true;
+        toast(removed ? `הודבק · נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו) – בדקו ולחצו שמירה` : 'הודבק – בדקו ולחצו שמירה');
       } catch { showEdit(true); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
     };
+    m.querySelectorAll('[data-paste]').forEach((b) => { b.onclick = doPaste; });
+    // a manual long-press paste into the box gets the same cleaning
+    $('[data-sheet]').addEventListener('paste', (e) => {
+      const t = e.clipboardData?.getData('text'); if (!t) return;
+      const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
+      if (!removed) return;
+      e.preventDefault();
+      const ta = e.target, a = ta.selectionStart, b = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+      toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
+    });
 
     // ▶️ play mode
     $('[data-play]').onclick = () => {
