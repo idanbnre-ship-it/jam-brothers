@@ -437,3 +437,6 @@ html, body { overscroll-behavior-y: contain; }
 .q-play { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--bg, #140c1f); box-shadow: 0 3px 10px rgba(245,158,11,.35); cursor: pointer; }
 .q-play svg { margin-left: 3px; }
 .q-play:active { transform: scale(.92); }
+.now-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.now-empty-title { font-size: 1.15rem; font-weight: 800; }
+.now-empty [data-next] { display: flex; justify-content: center; margin: 10px auto 0; }
