@@ -40,7 +40,7 @@ export function confirmDialog(msg, okText = 'כן, למחוק') {
 }
 
 export function stars(value, attr = '') {
-  return `<span class="stars" ${attr} title="כמה הקולות שלנו השתלבו">${[1, 2, 3, 4, 5]
+  return `<span class="stars" ${attr} title="כמה אני אוהב את השיר">${[1, 2, 3, 4, 5]
     .map((n) => `<button type="button" data-star="${n}" class="${n <= value ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}</span>`;
 }
 

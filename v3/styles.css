@@ -129,7 +129,7 @@ label.field > span { display: block; font-size: .85rem; color: var(--muted); mar
 .badge.gold { background: rgba(245,158,11,.2); color: #fde68a; }
 .x { background: none; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 6px; }
 
-.stars { display: inline-flex; direction: ltr; }
+.stars { display: inline-flex; direction: rtl; } /* RTL app: star 1 on the right, filling right → left */
 .stars button { background: none; border: none; padding: 2px; font-size: 1.15rem; cursor: pointer; color: #5b4a86; line-height: 1; }
 .stars button.on { color: var(--accent); }
 .fav { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 4px; filter: grayscale(1) opacity(.5); }
