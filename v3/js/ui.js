@@ -98,9 +98,15 @@ export function attachVoice(input, holder) {
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
-  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div>${opts.multi ? '<button type="button" class="btn primary search-done" hidden></button>' : ''}</div>`;
+  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div>${opts.multi ? '<button type="button" class="btn primary search-done" hidden></button>' : ''}</div>`;
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   const doneBtn = container.querySelector('.search-done');
+  const clearBtn = container.querySelector('.search-clear');
+  const syncClear = () => { clearBtn.hidden = !input.value; };
+  input.addEventListener('input', syncClear);
+  // pointerdown + preventDefault keeps the keyboard open while clearing
+  clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+  clearBtn.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); });
   // multi mode: floating "הוסף X שירים" once something was added with ＋; tapping it closes the list
   const syncDone = () => {
     if (!doneBtn) return;
@@ -108,7 +114,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     doneBtn.hidden = !n;
     doneBtn.textContent = n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
   };
-  const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); };
+  const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); syncClear(); };
   doneBtn?.addEventListener('click', () => {
     const n = added.size;
     closeList(); input.blur();
@@ -176,7 +182,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     input.value = '';
     box.innerHTML = '';
     added.clear();
-    syncDone();
+    syncDone(); syncClear();
     if (!already) onPick(song, { keep: false });
   });
   return input;
