@@ -1,5 +1,5 @@
 // Network-first for the app files (so updates show up right away), cache fallback for offline.
-const CACHE = 'jam-v15';
+const CACHE = 'jam-v16';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js',
