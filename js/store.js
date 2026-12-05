@@ -8,15 +8,17 @@ const norm = (s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').tri
 export const songKey = (t, a) => norm(t) + '|' + norm(a);
 export const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 
-export const allSongs = () => db.getAll('songs');
+/** songs in the repertoire (a deleted song is only marked `removed`, so past jams still show it) */
+export const allSongs = async () => (await db.getAll('songs')).filter((s) => !s.removed);
 
 export async function ensureSong(s) {
-  const songs = await allSongs();
+  const songs = await db.getAll('songs');
   const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist));
   if (ex) {
     let changed = false;
     for (const k of ['spotifyId', 'spotifyUri', 'artwork']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
     if (!ex.sections?.length && s.sections?.length) { ex.sections = s.sections; changed = true; }
+    if (ex.removed) { delete ex.removed; delete ex.removedAt; changed = true; }
     if (changed) await db.put('songs', ex);
     return ex;
   }
@@ -70,9 +72,10 @@ export async function mashupPool() {
 }
 
 export async function computeStats() {
-  const [sessions, songs, playlists, media] = await Promise.all([db.getAll('sessions'), allSongs(), db.getAll('playlists'), db.getAll('media')]);
+  const [sessions, everySong, playlists, media] = await Promise.all([db.getAll('sessions'), db.getAll('songs'), db.getAll('playlists'), db.getAll('media')]);
+  const songs = everySong.filter((s) => !s.removed);
   sessions.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const per = new Map(songs.map((s) => [s.id, { song: s, plays: 0, last: null, recs: 0 }]));
+  const per = new Map(everySong.map((s) => [s.id, { song: s, plays: 0, last: null, recs: 0 }]));
   for (const ses of sessions) {
     for (const e of ses.entries || []) {
       const p = per.get(e.songId);
@@ -83,8 +86,8 @@ export async function computeStats() {
   }
   const recordings = media.filter((m) => m.type === 'audio').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   for (const m of recordings) { const p = per.get(m.songId); if (p) p.recs++; }
-  const rows = [...per.values()];
-  const played = rows.filter((r) => r.plays);
+  const played = [...per.values()].filter((r) => r.plays);
+  const rows = [...per.values()].filter((r) => !r.song.removed);
   return {
     sessions, songs, playlists, per, rows, recordings,
     totals: {

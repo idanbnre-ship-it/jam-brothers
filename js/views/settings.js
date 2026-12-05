@@ -1,5 +1,5 @@
 import * as db from '../db.js';
-import { SEED_FROM, ENV } from '../config.js';
+import { SEED_FROM, ENV, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import * as spotify from '../spotify.js';
 import { backupNow, restoreBackup, lastBackupAt, needsBackup } from '../backup.js';
 import { modal, esc, toast, refresh } from '../ui.js';
@@ -14,6 +14,10 @@ export async function openSettings() {
       <div class="row nowrap"><label class="field grow"><span>אני</span><input class="input" data-me value="${esc(names.me)}"></label>
       <label class="field grow"><span>החבר</span><input class="input" data-partner value="${esc(names.partner)}"></label></div>
       <button class="btn" data-savenames>שמירה</button>
+    </div>
+    <div class="card"><h2>כללי</h2>
+      <label class="check-row"><input type="checkbox" data-askdel ${skipDeleteConfirm() ? '' : 'checked'}> <span>לשאול לפני הסרת שיר</span></label>
+      <p class="muted small" style="margin-bottom:0">אם סימנתם "אל תציג לי שוב", השאלה תחזור אחרי העדכון הבא של האפליקציה.</p>
     </div>
     <div class="card"><h2>🟢 ספוטיפיי ${connected ? '<span class="badge">מחובר ✓</span>' : ''}</h2>
       ${connected ? '<button class="btn danger" data-disconnect>ניתוק</button>' : `
@@ -48,6 +52,7 @@ export async function openSettings() {
       await db.kvSet('names', { me: m.querySelector('[data-me]').value.trim() || 'אני', partner: m.querySelector('[data-partner]').value.trim() || 'אסף' });
       toast('נשמר'); refresh();
     };
+    m.querySelector('[data-askdel]').onchange = (e) => { setSkipDeleteConfirm(!e.currentTarget.checked); toast(e.currentTarget.checked ? 'אשאל לפני הסרה' : 'לא אשאל עד העדכון הבא'); };
     m.querySelector('[data-connect]')?.addEventListener('click', async () => {
       const cid = m.querySelector('[data-cid]').value.trim();
       if (!cid) { toast('הדביקו Client ID'); return; }

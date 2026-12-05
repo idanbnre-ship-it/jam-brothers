@@ -157,7 +157,7 @@ export async function renderSongs(el, _p, query) {
   };
   // Quick add: pick a song → it goes straight into the list (edit it later by tapping it).
   const addInput = songSearch(el.querySelector('[data-addsong]'), async (song) => {
-    const existed = st.per.has(song.id);
+    const existed = !!st.per.get(song.id) && !st.per.get(song.id).song.removed;
     if (fresh.includes(song.id)) fresh.splice(fresh.indexOf(song.id), 1);
     fresh.push(song.id);
     if (view.filter !== 'all' || view.q) {

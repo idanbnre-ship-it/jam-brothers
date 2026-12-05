@@ -529,20 +529,28 @@ html, body { overscroll-behavior-y: contain; }
 .top-all { flex: none; font-size: .85rem; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 2px; }
 
 /* v3 – iPhone-style swipe on song rows */
-.swipe { position: relative; overflow: hidden; border-radius: 14px; touch-action: pan-y; flex: none; }
+.swipe { position: relative; overflow: hidden; touch-action: pan-y; flex: none; }
 .swipe .sw-row { position: relative; z-index: 1; margin: 0 !important; background: var(--bg2); will-change: transform; }
-.sw-act { position: absolute; top: 0; bottom: 0; display: flex; z-index: 0; }
-.sw-start { left: 0; }
-.sw-end { right: 0; }
+/* actions are separate rounded tiles, the same radius as the card, with a gap from it */
+.sw-act { position: absolute; top: 0; bottom: 0; display: flex; gap: 6px; z-index: 0; }
+.sw-start { left: 0; padding-right: 8px; }
+.sw-end { right: 0; padding-left: 8px; }
 .swipe:not(.sw-open-start):not(.sw-dragging) .sw-start, .swipe:not(.sw-open-end):not(.sw-dragging) .sw-end { visibility: hidden; }
-.sw-btn { width: 76px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 1.35rem; color: #fff; cursor: pointer; }
-.sw-btn small { font-size: .8rem; font-weight: 700; }
-.sw-jam { background: #7c3aed; }
-.sw-fav { background: #db2777; }
-.sw-del { background: #dc2626; width: max(76px, var(--pull, 0px)); }
-.swipe:not(.sw-dragging) .sw-del { transition: width .22s cubic-bezier(.2,.8,.2,1); }
+.sw-btn { width: 72px; border: 1px solid transparent; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 1.3rem; cursor: pointer; transition: background .15s, color .15s, transform .1s; }
+.sw-btn small { font-size: .78rem; font-weight: 700; }
+.sw-btn .hi { width: 22px; height: 22px; }
+.sw-btn:active { transform: scale(.95); }
+.sw-jam { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.32); color: #fcd38a; }
+.sw-fav { background: rgba(236,72,153,.13); border-color: rgba(236,72,153,.3); color: #f9a8d4; }
+.sw-del { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.34); color: #fca5a5; width: max(72px, calc(var(--pull, 0px) - 8px)); }
+.swipe:not(.sw-dragging) .sw-del { transition: width .22s cubic-bezier(.2,.8,.2,1), background .15s, color .15s; }
 .swipe.sw-full .sw-end { left: 0; }
-.swipe.sw-full .sw-del { width: 100%; }
+.swipe.sw-full .sw-del { width: 100%; background: #dc2626; border-color: #dc2626; color: #fff; }
+.check-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+.check-row input { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; margin: 0; border-radius: 7px; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.04); display: grid; place-items: center; transition: background .15s, border-color .15s; cursor: pointer; }
+.check-row input::after { content: ''; width: 6px; height: 11px; border: solid #1a1206; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg) scale(0); transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
+.check-row input:checked { background: var(--accent); border-color: var(--accent); }
+.check-row input:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
 .swipe.sw-gone { transition: height .25s ease, margin .25s ease, opacity .25s ease; opacity: 0; margin-bottom: 0; }
 .paste-big { margin-top: 10px; font-size: 1.02rem; padding: 14px; }
 .paste-big.pop { animation: pastePop .45s cubic-bezier(.34,1.56,.64,1), pastePulse 2s ease-in-out .5s 3; }
@@ -723,7 +731,7 @@ body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .search.full { animation: none; } }
 
 /* ---------- icons: Hugeicons everywhere (js/icons.js) ---------- */
-.hi, .hi-anim { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: none; }
+.hi, .hi-anim { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; flex: none; pointer-events: none; }
 .hi-anim > svg { display: block; width: 100%; height: 100%; }
 .hi, .hi-anim > svg { stroke-width: 1.75; }
 .hi *, .hi-anim > svg * { stroke-width: inherit; }

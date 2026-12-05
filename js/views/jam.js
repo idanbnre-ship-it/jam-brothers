@@ -71,7 +71,7 @@ export async function renderJam(el, _p, query) {
     }
 
     const st = await computeStats();
-    const songs = new Map(st.songs.map((s) => [s.id, s]));
+    const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
     const now = ses.now && songs.get(ses.now.songId);
     const recorded = new Set(d.media.filter((m) => m.songId).map((m) => m.songId));
     const queue = ses.queue.map((q, i) => ({ ...q, i, s: songs.get(q.songId) })).filter((x) => x.s);
