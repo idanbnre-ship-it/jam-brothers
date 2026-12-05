@@ -540,3 +540,14 @@ html, body { overscroll-behavior-y: contain; }
 @keyframes pastePop { from { opacity: 0; transform: scale(.9); } }
 @keyframes pastePulse { 50% { box-shadow: 0 0 0 6px rgba(245,158,11,.25); } }
 .paste-big[hidden] { display: none; }
+
+/* v3 – songs grouped by artist */
+.group-seg { margin-bottom: 0; }
+.seg button { border: 0; background: none; font: inherit; text-align: center; padding: 9px 6px; border-radius: 10px; color: var(--muted); font-weight: 600; font-size: .95rem; cursor: pointer; }
+.seg button.on { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px rgba(245,158,11,.5); }
+.artist-group { display: flex; flex-direction: column; gap: 8px; }
+.artist-head { position: sticky; top: calc(env(safe-area-inset-top) + 61px); z-index: 3; display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(32, 22, 50, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text); font: inherit; font-weight: 800; text-align: start; cursor: pointer; }
+.artist-head .caret { color: var(--muted); transition: transform .2s ease; }
+.artist-group.closed .artist-head .caret { transform: rotate(90deg); }
+.artist-songs { padding-inline-start: 6px; }
