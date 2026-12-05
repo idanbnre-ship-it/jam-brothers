@@ -83,7 +83,7 @@ export async function renderJam(el, _p, query) {
     el.innerHTML = tabs(false) + `
     <div class="jam-head">
       <div><span class="live-dot"></span><b>ג׳אם בעיצומו</b>
-        <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}${ses.location ? ' · 📍 ' + esc(ses.location) : ''}</span></div>
+        <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
     </div>
 
     ${now ? `<div class="card now-card">
