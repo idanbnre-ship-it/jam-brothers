@@ -2,10 +2,13 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
-import { esc, songArt, fmtDate } from '../ui.js';
+import { esc, songArt, fmtDate, daysAgo } from '../ui.js';
+import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
+
+const agoText = (n) => (n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n < 14 ? `לפני ${n} ימים` : n < 60 ? `לפני ${Math.round(n / 7)} שבועות` : `לפני ${Math.round(n / 30)} חודשים`);
 
 export async function renderHome(el) {
   const st = await computeStats();
@@ -15,6 +18,11 @@ export async function renderHome(el) {
   const live = hasContent(draft);
   const urls = [];
   const sesDate = new Map(st.sessions.map((s) => [s.id, s.date]));
+  const last = st.sessions[0];
+  const nowSong = live && draft.ses.now ? st.per.get(draft.ses.now.songId)?.song : null;
+  // a streak is still alive if this week has no jam yet but last week did
+  const dates = st.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
+  const streak = Math.max(streakWeeks(dates, new Date().toISOString().slice(0, 10)), streakWeeks(dates, wk.toISOString().slice(0, 10)));
 
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
   const recs = st.recordings.slice(0, 4);
@@ -25,15 +33,15 @@ export async function renderHome(el) {
   try { topOpen = localStorage.getItem(K('homeTopOpen')) !== '0'; } catch {}
 
   el.innerHTML = `
-  ${live ? `<a class="card live-card" href="#/jam"><span class="live-dot"></span><span class="grow"><b>ג׳אם בעיצומו</b><span class="muted small"> · ${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</span></span><span class="btn small primary">חזרה לג׳אם ←</span></a>`
-    : `<div class="card hero hero-compact"><div class="grow"><b>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</b><small>${t.sessions ? 'ממשיכים לנגן?' : 'מוכנים לג׳אם הראשון?'}</small></div><a class="btn primary small" href="#/jam">🎉 התחל ג׳אם</a></div>`}
+  ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
+    <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
+    <span class="btn primary hb-go">🎸 חזרה לג׳אם</span></a>`
+    : `<div class="card hero hero-big"><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
+    <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
+    ${last ? `<small>ג׳אם אחרון ${agoText(daysAgo(last.date))} · ${(last.entries || []).length} שירים</small>` : '<small>מוסיפים כמה שירים ומתחילים</small>'}
+    ${t.sessions ? `<div class="hb-stats"><span><b>${t.sessions}</b>ג׳אמים</span><span><b>${t.plays}</b>שירים שניגנו</span><span><b>${t.recordings}</b>הקלטות</span></div>` : ''}
+    <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
-
-  <div class="tiles tiles3">
-    <div class="tile"><b>${t.sessions}</b><span>מפגשים</span></div>
-    <div class="tile"><b>${t.plays}</b><span>שירים שניגנו</span></div>
-    <div class="tile"><b>${t.recordings}</b><span>ביצועים מוקלטים</span></div>
-  </div>
 
   <details class="card top-card" data-topcard ${topOpen ? 'open' : ''}><summary><h2>🔥 הכי מנוגנים${top.length ? ` (${top.length})` : ''}</h2><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a><span class="chev" aria-hidden="true">▾</span></summary>
     ${top.length ? `<div class="top-scroll">${top.map(row).join('')}</div>`

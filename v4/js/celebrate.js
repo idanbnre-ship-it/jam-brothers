@@ -42,7 +42,7 @@ export function countdown() {
 const weekKey = (iso) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 
 /** consecutive weeks (Sun–Sat) with at least one jam, ending at the given date's week */
-function streakWeeks(dates, upTo) {
+export function streakWeeks(dates, upTo) {
   const weeks = new Set(dates.filter(Boolean).map(weekKey));
   let n = 0;
   const d = new Date(weekKey(upTo) + 'T12:00:00');

@@ -7,6 +7,7 @@
   --text: #f6f1ff;
   --muted: #b3a6d1;
   --accent: #f59e0b;
+  --coral: #ff7a66;
   --accent2: #a78bfa;
   --good: #34d399;
   --bad: #f87171;
@@ -18,8 +19,7 @@
 html, body { margin: 0; }
 body {
   font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  background: radial-gradient(1200px 600px at 100% -10%, #3b1d6e 0%, transparent 60%), var(--bg);
-  background-attachment: fixed;
+  background: transparent;
   color: var(--text);
   min-height: 100dvh;
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
@@ -66,7 +66,7 @@ a { color: var(--accent2); }
 .card h2 { margin: 0 0 10px; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
 .card h2 .spacer { flex: 1; }
 .hero {
-  background: linear-gradient(135deg, #6d28d9 0%, #9333ea 45%, #f59e0b 130%);
+  background: linear-gradient(120deg, #7c3aed, #c2417a 60%, var(--coral));
   border: none;
 }
 .hero h2 { font-size: 1.4rem; }
@@ -128,7 +128,7 @@ label.field > span { display: block; font-size: .85rem; color: var(--muted); mar
 .art { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--card2); display: grid; place-items: center; font-size: 1.2rem; }
 .art.lg { width: 96px; height: 96px; border-radius: 16px; font-size: 2.4rem; }
 .badge { font-size: .72rem; background: rgba(167,139,250,.18); color: #e9ddff; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
-.badge.gold { background: rgba(245,158,11,.2); color: #fde68a; }
+.badge.gold { background: rgba(255,122,102,.18); color: #ffc4b8; }
 .x { background: none; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; padding: 6px; }
 
 .stars { display: inline-flex; direction: rtl; } /* RTL app: star 1 on the right, filling right → left */
@@ -365,7 +365,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .art.sm { width: 32px; height: 32px; border-radius: 8px; font-size: .95rem; }
 .top10 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
 .top-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); cursor: pointer; min-width: 0; }
-.top-n { width: 16px; flex: none; font-weight: 800; color: var(--accent); text-align: center; font-size: .9rem; }
+.top-n { width: 16px; flex: none; font-weight: 800; color: var(--coral); text-align: center; font-size: .9rem; }
 .top-t { min-width: 0; line-height: 1.2; }
 .top-t b { display: block; font-size: .86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-t small { color: var(--muted); font-size: .72rem; }
@@ -775,7 +775,7 @@ body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 .hi, .hi-anim > svg { stroke-width: 1.75; }
 .hi *, .hi-anim > svg * { stroke-width: inherit; }
 .hi.fill path, .hi.fill circle, .hi-anim.fill path { fill: currentColor; }
-.hi.red, .hi-anim.red { color: #f43f5e; }
+.hi.red, .hi-anim.red { color: var(--coral); }
 .hi.ok, .hi-anim.ok { color: var(--good, #34d399); }
 /* on an amber button a green check clashes: it takes the button's dark text colour */
 .btn.primary .hi.ok, .btn.primary .hi-anim.ok { color: currentColor; stroke-width: 2; }
@@ -926,3 +926,38 @@ body.wr-open { overflow: hidden; }
 .stars[data-rating] button { min-width: 34px; }
 /* song list: smaller stars (tap area stays tall) */
 .song-row .stars button { font-size: 1.05rem; min-width: 24px; padding: 10px 3px; }
+
+/* ===== Stage 2: Fredoka headings, coral + stage lights, home hero ===== */
+html { background: var(--bg); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 55%, rgba(0,0,0,.35)); mask: linear-gradient(#000 0 55%, rgba(0,0,0,.35));
+  background:
+    conic-gradient(from 168deg at 84% -6%, transparent 0deg, rgba(255,122,102,.22) 9deg, transparent 20deg, transparent 32deg, rgba(255,122,102,.15) 38deg, transparent 47deg),
+    conic-gradient(from 150deg at 12% -6%, transparent 0deg, rgba(245,158,11,.18) 10deg, transparent 22deg),
+    radial-gradient(70% 38% at 88% -4%, rgba(255,122,102,.32), transparent 70%),
+    radial-gradient(60% 34% at 8% -6%, rgba(245,158,11,.22), transparent 70%),
+    radial-gradient(90% 60% at 50% 110%, rgba(124,58,237,.25), transparent 70%),
+    var(--bg); }
+#page-title, h1, h2, .hb-title, .hb-stats b, .tile b, .now-title, .top-n, .now-empty-title, .wr h2, .cd-n, .top-t b, .song-row .t, .seg > * {
+  font-family: 'Fredoka', 'Rubik', system-ui, sans-serif; font-weight: 600; letter-spacing: .01em; }
+#page-title { font-size: 1.45rem; }
+.card h2 .hi:first-child { color: var(--coral); }
+
+.hero.hero-big { position: relative; overflow: hidden; display: block; padding: 18px 18px 16px; border: 0; color: #fff; text-decoration: none;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255,122,102,.55), transparent 55%), linear-gradient(150deg, #6d28d9, #3b1a73 70%);
+  box-shadow: 0 18px 40px -16px rgba(124,58,237,.7); }
+.hero-big::after { content: ''; position: absolute; width: 180px; height: 180px; left: -50px; bottom: -80px; border-radius: 50%; pointer-events: none;
+  background: repeating-radial-gradient(circle, transparent 0 3px, rgba(0,0,0,.18) 3px 4px), radial-gradient(circle, #1a1030 0 70%, transparent 71%); opacity: .55; }
+.hb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .82rem; }
+.hb-kicker { opacity: .88; font-weight: 600; letter-spacing: .02em; }
+.hb-streak { background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+.hb-title { display: block; font-size: 1.9rem; line-height: 1.15; margin-top: 10px; overflow-wrap: anywhere; }
+.hero-big small { position: relative; z-index: 1; display: block; opacity: .88; margin-top: 4px; font-size: .92rem; }
+.hb-stats { position: relative; z-index: 1; display: flex; gap: 18px; margin-top: 14px; }
+.hb-stats span { display: flex; flex-direction: column; font-size: .78rem; opacity: .9; }
+.hb-stats b { font-size: 1.35rem; line-height: 1.1; }
+.hero.hero-big .btn.primary.hb-go { position: relative; z-index: 1; display: flex; width: 100%; box-sizing: border-box; margin-top: 16px; justify-content: center;
+  font-size: 1.1rem; padding: 14px; background: var(--accent); color: #1b1200; border: 0; box-shadow: 0 4px 0 #b45309; border-radius: 16px; }
+.hero.hero-big .btn.primary.hb-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #b45309; }
+.hb-live .hb-kicker { display: inline-flex; align-items: center; opacity: 1; }
+.hb-live .hb-title { font-size: 1.6rem; }
