@@ -496,3 +496,18 @@ html, body { overscroll-behavior-y: contain; }
 .plus { display: inline-block; color: #fff; font-weight: 800; font-size: 1.25em; line-height: 1; vertical-align: -0.05em; }
 .btn.primary .plus { color: inherit; }
 .result .art .plus, .art .plus { font-size: 1.6rem; }
+
+/* v3 – home: collapsible top-10, one per row, 5 visible + inner scroll */
+.top-card > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.top-card > summary::-webkit-details-marker { display: none; }
+.top-card > summary h2 { margin: 0; flex: 1; }
+.top-card .chev { color: var(--muted); font-size: 1.1rem; transition: transform .2s ease; }
+.top-card:not([open]) .chev { transform: rotate(90deg); }
+.top-card[open] > summary { margin-bottom: 10px; }
+.top-scroll { --row: 56px; max-height: calc(var(--row) * 5); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
+.top-scroll .top-row { height: var(--row); box-sizing: border-box; padding: 0; gap: 10px; }
+.top-scroll .top-row:last-child { border-bottom: 0; }
+.top-scroll .top-t b { font-size: .95rem; }
+.top-plays { flex: none; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.top-scroll.at-end { mask-image: none; -webkit-mask-image: none; }

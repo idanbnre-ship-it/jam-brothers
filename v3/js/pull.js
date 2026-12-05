@@ -10,7 +10,7 @@ export function setupPullToRefresh() {
   document.body.appendChild(ind);
   let startY = 0, pull = 0, active = false;
 
-  const blocked = (t) => document.querySelector('.play-mode') || document.querySelector('#modal-root > *') || t.closest('[data-drag], input, textarea, select, .chip-scroll, audio, video');
+  const blocked = (t) => document.querySelector('.play-mode') || document.querySelector('#modal-root > *') || t.closest('[data-drag], input, textarea, select, .chip-scroll, audio, video') || t.closest('.top-scroll')?.scrollTop > 0;
   const set = (y) => {
     pull = y;
     const p = Math.min(y / THRESHOLD, 1);
