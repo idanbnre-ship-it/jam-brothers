@@ -395,3 +395,10 @@ html, body { overscroll-behavior-y: contain; }
 .psugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .center { text-align: center; }
 .now-empty [data-next] { font-size: 1.05rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 1000; overflow: hidden; }
+.confetti i { position: absolute; display: block; opacity: 0; animation: confetti 1.8s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  35% { opacity: 1; transform: translate(calc(var(--dx) * .7), var(--dy)) rotate(calc(var(--rot) * .4)); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + var(--fall))) rotate(var(--rot)); }
+}

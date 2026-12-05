@@ -172,3 +172,21 @@ export function download(filename, blob) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+/** Gentle confetti burst from an element (CSS only, cleans itself up; skipped with reduced motion). */
+export function confetti(fromEl, count = 42) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = fromEl?.getBoundingClientRect?.() || { left: innerWidth / 2, top: innerHeight / 3, width: 0, height: 0 };
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  const colors = ['#f59e0b', '#fbbf24', '#a78bfa', '#f472b6', '#34d399', '#60a5fa'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('i');
+    const x = r.left + r.width / 2 + (Math.random() - 0.5) * r.width * 0.6;
+    const y = r.top + r.height / 2;
+    p.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};--dx:${(Math.random() - 0.5) * 320}px;--dy:${-(120 + Math.random() * 160)}px;--fall:${260 + Math.random() * 260}px;--rot:${(Math.random() - 0.5) * 900}deg;animation-delay:${Math.random() * 120}ms;width:${5 + Math.random() * 5}px;height:${8 + Math.random() * 6}px;border-radius:${Math.random() > 0.6 ? '50%' : '2px'}`;
+    layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2200);
+}
