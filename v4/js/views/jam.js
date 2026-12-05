@@ -105,10 +105,10 @@ export async function renderJam(el, _p, query) {
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>
 
-    <div class="card"><h2>🎶 מה מנגנים?</h2>
+    ${queue.length ? '' : `<div class="card"><h2>🎶 מה מנגנים אחר כך?</h2>
       <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
       <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
-    </div>` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
+    </div>`}` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
       ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
           <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
           <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button></div>
@@ -119,6 +119,7 @@ export async function renderJam(el, _p, query) {
 
     <div class="card"><h2>⏭️ הבאים בתור (${queue.length})<span class="spacer"></span>${queue.length ? '<button class="btn small" data-share>🔗 שיתוף</button>' : ''}</h2>
       <div data-search style="margin-bottom:10px"></div>
+      ${now && queue.length ? '<div class="queue-tools"><button class="btn small" data-random>🎲 הגרל לתור</button><button class="btn small" data-frompl>📜 מפלייליסט</button></div>' : ''}
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>

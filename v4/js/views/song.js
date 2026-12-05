@@ -1,7 +1,7 @@
 // Song screen (modal): favourite + rating, playlists, chords, lyrics sheet and full-screen "play now" mode.
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
-import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars } from '../ui.js';
+import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo } from '../ui.js';
 import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
 import { K } from '../config.js';
@@ -16,6 +16,18 @@ function textToSections(txt) {
 }
 
 /** Delete a song from the repertoire (asks first). Also removes it from past jams and playlists. Returns true if deleted. */
+// short, never wraps: היום / אתמול / לפני 3 ימים / לפני 2 שב׳ / 5.12
+function lastPlayed(iso) {
+  const d = daysAgo(iso);
+  if (d === null) return '–';
+  if (d <= 0) return 'היום';
+  if (d === 1) return 'אתמול';
+  if (d < 7) return `לפני ${d} ימים`;
+  if (d < 35) return `לפני ${Math.round(d / 7)} שב׳`;
+  const t = new Date(iso + 'T12:00:00');
+  return `${t.getDate()}.${t.getMonth() + 1}${t.getFullYear() !== new Date().getFullYear() ? '.' + String(t.getFullYear()).slice(2) : ''}`;
+}
+
 export async function deleteSong(song) {
   if (!(await confirmDialog(`למחוק את "${song.title}" מהרפרטואר? הוא יוסר גם מהמפגשים והפלייליסטים.`))) return false;
   const st = await computeStats();
@@ -51,8 +63,8 @@ export async function openSong(id) {
     </div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
       <div class="tile"><b>${p?.plays || 0}</b><span>פעמים ניגנו</span></div>
-      <div class="tile"><b>${recs.length}</b><span>הקלטות</span></div>
-      <div class="tile"><b style="font-size:1rem">${p?.last ? fmtDate(p.last, false) : '–'}</b><span>פעם אחרונה</span></div>
+      <div class="tile">${recs.length ? `<b>${recs.length}</b><span>${recs.length === 1 ? 'הקלטה' : 'הקלטות'}</span>` : '<b class="dim">–</b><span>אין הקלטות</span>'}</div>
+      <div class="tile"><b class="when">${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div>
     </div>
     <button class="btn block" data-assign style="margin-bottom:12px">🎸 שיוך לג׳אם (עכשיו או עתידי)</button>
     ${recs.length ? `<div class="card"><h2>🎙️ הקלטות של השיר (${recs.length})</h2><div class="list">${recs.map((m) => `<div class="rec-card"><span class="grow"><small class="muted">${fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false)}</small><audio src="${URL.createObjectURL(m.blob)}" controls preload="none"></audio></span></div>`).join('')}</div></div>` : ''}
