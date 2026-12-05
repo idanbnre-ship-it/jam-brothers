@@ -483,3 +483,11 @@ html, body { overscroll-behavior-y: contain; }
 @keyframes nowIn { from { opacity: 0; transform: translateY(8px); } }
 .now-card.eq-hold .eq i { animation-play-state: paused; }
 .jam-actions3 .btn { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding-inline: 8px; }
+
+/* v3 – "⋮" more-actions menu */
+.more-btn { font-size: 1.35rem; font-weight: 800; line-height: 1; }
+.pop-menu { position: absolute; z-index: 60; min-width: 220px; padding: 6px; border-radius: 14px; background: #2a1d40; border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0,0,0,.55); animation: popIn .14s ease-out; transform-origin: top left; }
+.pop-menu button { display: block; width: 100%; text-align: start; padding: 11px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.pop-menu button:hover, .pop-menu button:active { background: rgba(255,255,255,.07); }
+.pop-menu button.danger { color: #f87171; }
+@keyframes popIn { from { opacity: 0; transform: scale(.94); } }
