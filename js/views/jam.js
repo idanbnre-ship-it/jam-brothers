@@ -361,7 +361,7 @@ export async function renderJam(el, _p, query) {
       swapping = false;
       window.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
-    if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else { toast('אין עדיין מילים לשיר – הוסיפו בכרטיס השיר'); openSong(s.id); } return; }
+    if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else openSong(s.id, { focus: 'lyrics' }); return; }
     if (q('[data-by]')) {
       const i = +q('[data-by]').dataset.by;
       ses.queue[i].by = BY[(BY.indexOf(ses.queue[i].by || '') + 1) % BY.length];
