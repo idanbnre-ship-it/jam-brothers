@@ -751,10 +751,13 @@ body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 
 /* jam button: round disc that really presses: sinks, ripples from the finger, springs back */
 .tabbar a.tab-jam > span { transition: transform .42s cubic-bezier(.3,1.9,.5,1), box-shadow .42s ease; -webkit-tap-highlight-color: transparent; }
-.tabbar a.tab-jam .jam-ic { width: 30px; height: 30px; margin-inline-start: 2px; }
-.tabbar a.tab-jam.press > span { transform: translateY(3px) scale(.9); transition-duration: .09s, .09s;
-  box-shadow: inset 0 3px 6px rgba(120,60,0,.35), 0 2px 6px rgba(245,158,11,.3), 0 0 0 4px var(--bg); }
-.tabbar a.tab-jam .ripple { background: rgba(255,255,255,.42); }
+/* "a button that really presses": a solid amber ledge under the disc; pressing pushes it down onto the ledge */
+.tabbar a.tab-jam > span { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 5px 0 #b45309, 0 0 0 4px var(--bg), 0 5px 0 4px var(--bg), 0 12px 20px rgba(245,158,11,.35);
+  transition: transform .12s ease-out, box-shadow .2s ease; }
+.tabbar a.tab-jam .jam-ic { width: 30px; height: 30px; }
+.tabbar a.tab-jam.press > span { transform: translateY(4px) scale(.97); transition-duration: .06s, .06s;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 1px 0 #b45309, 0 0 0 4px var(--bg), 0 1px 0 4px var(--bg), 0 4px 8px rgba(245,158,11,.25); }
+.tabbar a.tab-jam .ripple { background: rgba(255,255,255,.55); }
 @media (prefers-reduced-motion: reduce) { .tabbar a.tab-jam > span { transition: none; } }
 
 /* in-page tabs: the highlight slides between tabs */
@@ -826,3 +829,4 @@ body.wr-open { overflow: hidden; }
 .wr-actions { display: grid; gap: 10px; margin-top: 18px; }
 @keyframes wrIn { from { opacity: 0; transform: translateY(24px) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .now-art::before, .wr-card, .wr-star, .wr-head h2, .cd-num.pop { animation: none !important; } }
+.tabbar a.tab-jam > span { margin-bottom: 7px; }
