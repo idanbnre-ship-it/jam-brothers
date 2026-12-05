@@ -766,9 +766,9 @@ body.search-open .add-song[data-sticky], .add-song[data-sticky]:has(.search.full
 body.search-open .add-song[data-sticky]::before { display: none; }
 .search.full .search-foot { display: block; flex: none; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--bg); }
 .search.full .search-foot:empty { display: none; }
-.search.full.kb .search-foot { padding-bottom: 10px; }
+html.kb-open .search.full .search-foot { padding-bottom: 10px; }
 /* iPhone: leave room for the floating prev/next/done bar that sits on top of the page, above the keyboard */
-.search.full.kb.ios .search-foot { padding-bottom: 64px; }
+html.kb-open .search.full.ios .search-foot { padding-bottom: 64px; }
 .search-field .input { color-scheme: dark; }
 .search-done { width: 100%; }
 body.search-open { overflow: hidden; }
@@ -1059,3 +1059,6 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 /* a fresh, empty jam: the search field glows a few times to show where to start */
 [data-search].glow3 .input { animation: searchGlow 1.6s ease-in-out .5s 3; }
 @keyframes searchGlow { 50% { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,158,11,.25); } }
+/* bottom sheets with text fields: while the keyboard is up, fit them to the part of the screen it leaves visible */
+html.kb-open .modal-backdrop { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100dvh); }
+html.kb-open .modal { max-height: calc(var(--vvh, 100dvh) - 12px); padding-bottom: 16px; }
