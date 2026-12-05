@@ -20,3 +20,19 @@ export function setupScrollShade() {
   new ResizeObserver(schedule).observe(document.body);
   schedule();
 }
+
+/** sticky blocks ([data-sticky]) sit right under the top bar; while stuck they get a shadow, like a layer above the list */
+export function setupStickyBlocks() {
+  const bar = document.querySelector('.topbar');
+  const setH = () => document.documentElement.style.setProperty('--tbh', `${bar.offsetHeight}px`);
+  new ResizeObserver(setH).observe(bar);
+  setH();
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const top = bar.offsetHeight;
+    document.querySelectorAll('[data-sticky]').forEach((el) => el.classList.toggle('stuck', el.getBoundingClientRect().top <= top + 0.5 && window.scrollY > 0));
+  };
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(update, 60));
+}

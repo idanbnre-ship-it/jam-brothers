@@ -830,3 +830,18 @@ body.wr-open { overflow: hidden; }
 @keyframes wrIn { from { opacity: 0; transform: translateY(24px) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .now-art::before, .wr-card, .wr-star, .wr-head h2, .cd-num.pop { animation: none !important; } }
 .tabbar a.tab-jam > span { margin-bottom: 7px; }
+
+/* top bar: a screen's tabs can take the title's place; the version tag tucks under the gear */
+#top-slot { display: none; flex: 1; min-width: 0; }
+.topbar.has-slot #top-slot { display: block; }
+.topbar.has-slot h1 { display: none; }
+#top-slot .seg { margin: 0; padding: 3px; border-radius: 13px; }
+#top-slot .seg a { padding: 8px 4px; font-size: .9rem; white-space: nowrap; }
+.tb-end { position: relative; flex: none; display: grid; justify-items: center; }
+.tb-end .preview-badge { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: .58rem; line-height: 1; padding: 2px 5px; box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+
+/* sticky "add a song": stays under the top bar while the list scrolls, and lifts with a shadow */
+.add-song[data-sticky] { position: sticky; top: var(--tbh, 60px); z-index: 15; background: var(--card);
+  transition: box-shadow .2s ease, border-radius .2s ease; }
+.add-song[data-sticky].stuck { box-shadow: 0 12px 24px -6px rgba(0,0,0,.6), 0 2px 0 rgba(0,0,0,.25); border-top-left-radius: 0; border-top-right-radius: 0; }

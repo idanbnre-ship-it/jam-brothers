@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { assignToJam } from './assign.js';
-import { esc, songArt, songSearch, toast, stars } from '../ui.js';
+import { esc, songArt, songSearch, toast, stars, setTopSlot } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode, deleteSong } from './song.js';
@@ -22,7 +22,7 @@ const TABS = (pl) => `<div class="seg"><a href="#/songs" class="${pl ? '' : 'on'
 
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
-    el.innerHTML = TABS(true) + '<div data-pl></div>';
+    setTopSlot(TABS(true)); el.innerHTML = '<div data-pl></div>';
     await renderPlaylists(el.querySelector('[data-pl]'));
     return;
   }
@@ -118,8 +118,9 @@ export async function renderSongs(el, _p, query) {
     if (view.group) loadArtistPics();
   }
 
-  el.innerHTML = TABS(false) + `
-    <div class="card add-song"><h2><span class="plus">+</span> הוספת שיר</h2><div data-addsong></div></div>
+  setTopSlot(TABS(false));
+  el.innerHTML = `
+    <div class="card add-song" data-sticky><h2><span class="plus">+</span> הוספת שיר</h2><div data-addsong></div></div>
     <div class="row nowrap list-tools">
       <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
       <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
