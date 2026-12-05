@@ -372,3 +372,12 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .song-row .stars button { font-size: 1.25rem; padding: 2px 3px; }
 .song-row .fav { font-size: 1.35rem; padding: 6px; }
 .song-row .x { padding: 6px 4px; }
+.ptr { position: fixed; top: calc(env(safe-area-inset-top) + 0px); left: 50%; z-index: 60; transform: translate(-50%, -60px); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px; background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: .85rem; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.ptr.back { transition: transform .25s ease, opacity .25s ease; }
+.ptr-icon { display: inline-block; font-size: 1.05rem; transition: transform .1s; }
+.ptr.ready { border-color: var(--accent); }
+.ptr.ready .ptr-icon { color: var(--accent); }
+.ptr.loading .ptr-icon { animation: ptrspin .8s linear infinite; }
+@keyframes ptrspin { to { transform: rotate(360deg); } }
+html, body { overscroll-behavior-y: contain; }
