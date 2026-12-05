@@ -333,7 +333,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .jam-start { padding: 26px 18px; }
 .jam-start .big { font-size: 3rem; }
 .now-empty { padding: 18px; }
-.now-empty .big { font-size: 2.2rem; display: block; }
+.now-empty span.big { font-size: 2.2rem; display: block; }
 .queue .item { touch-action: pan-y; }
 .drag { cursor: grab; touch-action: none; font-size: 1.3rem; color: var(--muted); padding: 6px 2px; user-select: none; -webkit-user-select: none; }
 .queue .item { position: relative; }
@@ -440,3 +440,10 @@ html, body { overscroll-behavior-y: contain; }
 .now-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .now-empty-title { font-size: 1.15rem; font-weight: 800; }
 .now-empty [data-next] { display: flex; justify-content: center; margin: 10px auto 0; }
+.now-empty .row { width: 100%; }
+.next-preview { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 10px; border-radius: 16px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.35); text-align: start; cursor: pointer; }
+.next-preview .np-text { min-width: 0; flex: 1; }
+.np-label { font-size: .75rem; color: var(--accent); font-weight: 700; }
+.np-title { font-size: 1.2rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.or-sep { display: flex; align-items: center; gap: 10px; width: 100%; margin: 14px 0 12px; color: var(--muted); font-size: .9rem; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.12); }

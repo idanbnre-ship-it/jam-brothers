@@ -102,15 +102,19 @@ export async function renderJam(el, _p, query) {
         <button class="btn primary big grow" data-next>✅ ${queue.length ? 'סיים ועבור לשיר הבא' : 'סיים את השיר'}</button>
       </div>
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
-    </div>` : `<div class="card center now-empty">
-      ${queue.length ? `<div class="now-empty-title">🎶 מה מנגנים?</div><button class="btn primary big" data-next>▶ מתחילים: ${esc(queue[0].s.title)}</button>`
-        : '<span class="big">🎶</span><b>עוד לא בחרתם שיר</b><div class="muted small">הגרילו, בחרו מפלייליסט או חפשו שיר לתור</div>'}
-    </div>`}
+    </div>
 
     <div class="card"><h2>🎶 מה מנגנים?</h2>
       <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
       <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
-    </div>
+    </div>` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
+      ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
+          <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted">${esc(queue[0].s.artist)}</div></div></div>
+        <button class="btn primary big" data-next>▶ מתחילים: ${esc(queue[0].s.title)}</button>
+        <div class="or-sep"><span>או</span></div>`
+        : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מפלייליסט או חפשו שיר למטה ⬇️</div>'}
+      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+    </div>`}
 
     <div class="card"><h2>⏭️ הבאים בתור (${queue.length})<span class="spacer"></span>${queue.length ? '<button class="btn small" data-share>🔗 שיתוף</button>' : ''}</h2>
       <div data-search style="margin-bottom:10px"></div>
