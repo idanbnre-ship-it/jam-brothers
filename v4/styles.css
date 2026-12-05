@@ -752,6 +752,8 @@ body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 .hi.fill path, .hi.fill circle, .hi-anim.fill path { fill: currentColor; }
 .hi.red, .hi-anim.red { color: #f43f5e; }
 .hi.ok, .hi-anim.ok { color: var(--good, #34d399); }
+/* on an amber button a green check clashes: it takes the button's dark text colour */
+.btn.primary .hi.ok, .btn.primary .hi-anim.ok { color: currentColor; stroke-width: 2; }
 .hi.warn { color: #f59e0b; }
 .btn .hi, .btn .hi-anim, .chip .hi, .chip .hi-anim { margin-inline-end: .1em; }
 .icon-btn { display: inline-grid; place-items: center; }
