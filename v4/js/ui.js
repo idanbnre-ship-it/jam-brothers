@@ -10,7 +10,11 @@ export const refresh = () => refresher();
 
 export function toast(msg) {
   const t = $('#toast');
-  t.textContent = msg;
+  // success messages (ending with ✅) get a green check that draws itself instead of the emoji
+  const ok = /✅\s*$/.test(msg);
+  t.classList.toggle('ok', ok);
+  t.innerHTML = (ok ? '<svg class="tick" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.2 3.2L18 9.8"/></svg>' : '') + `<span>${esc(ok ? msg.replace(/\s*✅\s*$/, '') : msg)}</span>`;
+  t.classList.remove('show'); void t.offsetWidth;
   t.classList.add('show');
   clearTimeout(t._h);
   t._h = setTimeout(() => t.classList.remove('show'), 2400);
@@ -125,7 +129,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     items = [...local, ...online];
     const q = input.value.trim();
     box.innerHTML = items.map((s, i) => `<div role="button" tabindex="0" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? `<button type="button" class="r-add ${added.has(songKey(s.title, s.artist)) ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${added.has(songKey(s.title, s.artist)) ? '✓' : '＋'}</button>` : ''}</div>`).join('')
-      + (loading ? '<div class="muted small pad">מחפש…</div>' : '')
+      + (loading ? `<div class="sk-rows" aria-label="מחפש…">${'<div class="sk-row"><i class="sk-art"></i><span><i></i><i></i></span></div>'.repeat(local.length ? 1 : 3)}</div>` : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
   };
   input.addEventListener('input', () => {

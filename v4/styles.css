@@ -623,3 +623,66 @@ html, body { overscroll-behavior-y: contain; }
 .song-row > button { grid-row: 1 / span 2; min-width: 36px; }
 /* an English title in a Hebrew list: lay it out left-to-right so it's cut at its end ("Bohemian Rhaps…"), still aligned right */
 .item .t { unicode-bidi: plaintext; text-align: right; }
+
+/* ===== v4 – micro-interactions (stage 1). Only transform/opacity animate; all off with "reduce motion". ===== */
+/* pressed: buttons sink a little */
+.btn, .x, .fav, .q-play, .np-play, .chip, .stars button, .tabbar a { transition: transform .12s ease-out, background-color .2s, box-shadow .2s; }
+.btn:active:not(:disabled), .np-play:active, .q-play:active { transform: scale(.96); }
+.x:active, .fav:active { transform: scale(.88); }
+.btn.primary, .np-play, .q-play { position: relative; overflow: hidden; }
+.ripple { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255,255,255,.5); pointer-events: none;
+  animation: ripple .55s ease-out forwards; }
+@keyframes ripple { to { transform: scale(var(--s, 12)); opacity: 0; } }
+
+/* tab bar: one highlight that slides; the new icon hops */
+.tabbar.has-pill a.active { background: none; }
+.tab-pill { position: absolute; top: 0; left: 0; border-radius: 12px; background: rgba(167,139,250,.16); pointer-events: none;
+  transition: transform .38s cubic-bezier(.34,1.35,.64,1), width .38s, opacity .2s; z-index: 0; }
+.tab-pill.instant { transition: opacity .2s; }
+.tab-pill.off { opacity: 0; }
+.tabbar a { position: relative; z-index: 1; }
+.tabbar a span.hop { animation: hop .45s cubic-bezier(.34,1.8,.64,1); }
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.15); } }
+
+/* new favorite: heart pops + sparks */
+.burst { position: fixed; width: 0; height: 0; z-index: 70; pointer-events: none; }
+.burst-heart { position: absolute; left: 0; top: 0; font-size: 34px; line-height: 1; transform: translate(-50%, -50%); animation: burstHeart .6s cubic-bezier(.34,1.6,.64,1) forwards; }
+@keyframes burstHeart { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 1; } 55% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0; } }
+.burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; animation: spark .6s ease-out forwards; }
+@keyframes spark { from { transform: rotate(var(--a)) translateY(-6px) scale(1); } to { transform: rotate(var(--a)) translateY(-48px) scale(0); } }
+
+/* rating: lit stars pop one after another */
+.stars button.lit { animation: starPop .42s cubic-bezier(.34,1.8,.64,1) both; animation-delay: calc(var(--i) * 55ms); }
+@keyframes starPop { 0% { transform: scale(.5); } 55% { transform: scale(1.35); text-shadow: 0 0 12px rgba(245,158,11,.8); } 100% { transform: scale(1); } }
+
+/* toasts spring up; success ones draw a green check */
+#toast { display: flex; align-items: center; gap: 8px; justify-content: center; transition: opacity .2s, transform .45s cubic-bezier(.34,1.56,.64,1); }
+#toast .tick { width: 22px; height: 22px; flex: none; }
+#toast .tick circle { fill: none; stroke: #059669; stroke-width: 2.6; stroke-dasharray: 70; stroke-dashoffset: 70; }
+#toast .tick path { fill: none; stroke: #059669; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
+#toast.show .tick circle { animation: draw .35s ease-out .1s forwards; }
+#toast.show .tick path { animation: draw .25s ease-out .4s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* songs list: a one-time nudge that shows the row can be swiped */
+.sw-row.hint { animation: swHint 1.3s cubic-bezier(.3,.7,.3,1); }
+@keyframes swHint { 0%, 100% { transform: none; } 30%, 55% { transform: translateX(70px); } }
+
+/* pull to refresh: a guitar pick that turns as you pull, then spins */
+svg.ptr-icon { vertical-align: -4px; color: var(--accent); }
+
+/* search: shimmering placeholder rows instead of "מחפש…" */
+.sk-rows { display: grid; gap: 8px; padding: 6px 4px; }
+.sk-row { display: flex; align-items: center; gap: 10px; }
+.sk-row span { flex: 1; display: grid; gap: 6px; }
+.sk-row i { display: block; height: 11px; border-radius: 6px; width: 70%; }
+.sk-row span i + i { width: 42%; height: 9px; }
+.sk-row .sk-art { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.sk-row i { background: linear-gradient(90deg, #2a1d40 25%, #3d2b5e 50%, #2a1d40 75%); background-size: 300% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple, .burst, .tabbar a span.hop, .stars button.lit, .sw-row.hint, .sk-row i, #toast .tick circle, #toast .tick path { animation: none !important; }
+  #toast .tick circle, #toast .tick path { stroke-dashoffset: 0; }
+  .tab-pill, #toast { transition: opacity .2s; }
+}
