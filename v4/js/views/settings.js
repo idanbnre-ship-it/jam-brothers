@@ -1,4 +1,5 @@
 import * as db from '../db.js';
+import { SEED_FROM, ENV } from '../config.js';
 import * as spotify from '../spotify.js';
 import { backupNow, restoreBackup, lastBackupAt, needsBackup } from '../backup.js';
 import { modal, esc, toast, refresh } from '../ui.js';
@@ -37,6 +38,11 @@ export async function openSettings() {
       </div>
       <p class="muted small" style="margin-bottom:0">שחזור <b>מוסיף</b> את מה שבקובץ למה שכבר יש באפליקציה – לא מוחק כלום. הגיבוי הקטן כולל שירים, מפגשים ופלייליסטים בלי המדיה.</p>
     </div>
+    ${SEED_FROM ? `<div class="card"><h2>📥 הנתונים מגרסה ${SEED_FROM.db.slice(-1)}</h2>
+      <p class="small" style="margin-top:0">בפתיחה הראשונה גרסה ${ENV.slice(1)} מעתיקה אליה את השירים, הג׳אמים והפלייליסטים מגרסה ${SEED_FROM.db.slice(-1)}. אם משהו חסר, הכפתור מוסיף רק את מה שחסר ולא דורס שינויים שעשיתם כאן.</p>
+      <button class="btn block" data-fromprev>📥 ייבא מגרסה ${SEED_FROM.db.slice(-1)}</button>
+      <p class="muted small" style="margin-bottom:0">לא נמצא כלום? באייפון, אפליקציה במסך הבית ו-Safari שומרים נתונים בנפרד. אז פתחו את גרסה ${SEED_FROM.db.slice(-1)} איפה שעבדתם עליה, עשו שם "גיבוי מלא", וכאן לחצו "שחזור מגיבוי".</p>
+    </div>` : ''}
     <p class="muted small center">ג׳אם אחים · גרסה ${APP_VERSION}</p>`, (m, close) => {
     m.querySelector('[data-savenames]').onclick = async () => {
       await db.kvSet('names', { me: m.querySelector('[data-me]').value.trim() || 'אני', partner: m.querySelector('[data-partner]').value.trim() || 'אסף' });
@@ -58,6 +64,16 @@ export async function openSettings() {
     };
     m.querySelector('[data-backupfull]').onclick = (e) => run(e.currentTarget, true);
     m.querySelector('[data-backuplite]').onclick = (e) => run(e.currentTarget, false);
+    m.querySelector('[data-fromprev]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        const r = await db.importFromPrevious();
+        if (!r) toast(`לא נמצאו כאן נתונים מגרסה ${SEED_FROM.db.slice(-1)}. אפשר להעביר דרך גיבוי ושחזור`);
+        else { const n = (r.songs || 0) + (r.sessions || 0) + (r.playlists || 0); const c = (k, one, many) => (r[k] === 1 ? one : `${r[k]} ${many}`);
+          toast(n ? `נוספו ${[r.songs && c('songs', 'שיר אחד', 'שירים'), r.sessions && c('sessions', 'ג׳אם אחד', 'ג׳אמים'), r.playlists && c('playlists', 'פלייליסט אחד', 'פלייליסטים')].filter(Boolean).join(', ')} ✅` : 'הכל כבר כאן ✅'); if (n) { close(); refresh(); } }
+      } catch (err) { toast('שגיאה: ' + err.message); }
+      b.disabled = false;
+    });
     m.querySelector('[data-import]').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f) return;

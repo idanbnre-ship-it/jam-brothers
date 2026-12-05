@@ -26,9 +26,10 @@ function open() {
 
 // A brand-new test version starts with a copy of the previous version's data, once.
 // The source database is opened read-only and never created: if it doesn't exist, nothing happens.
-async function seed(target) {
+// keepExisting: used by the manual "import" button later on: only adds what's missing, never overwrites v4 edits.
+async function seed(target, keepExisting = false) {
   const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
-  if (!names.includes(SEED_FROM.db)) return;
+  if (!names.includes(SEED_FROM.db)) return null;
   const src = await new Promise((res, rej) => {
     const o = indexedDB.open(SEED_FROM.db);
     o.onupgradeneeded = () => o.transaction.abort(); // would create it: don't
@@ -43,19 +44,32 @@ async function seed(target) {
       for (const n of stores) t.objectStore(n).getAll().onsuccess = (e) => { data[n] = e.target.result; };
       t.oncomplete = res; t.onerror = () => rej(t.error);
     });
+    const added = {};
     await new Promise((res, rej) => {
       const t = target.transaction(stores, 'readwrite');
-      for (const n of stores) for (const row of data[n]) t.objectStore(n).put(row);
+      for (const n of stores) {
+        added[n] = 0;
+        const os = t.objectStore(n);
+        for (const row of data[n]) {
+          if (!keepExisting) { os.put(row); added[n]++; continue; }
+          os.getKey(n === 'kv' ? row.key : row.id).onsuccess = (e) => { if (e.target.result === undefined) { os.put(row); added[n]++; } };
+        }
+      }
       t.oncomplete = res; t.onerror = () => rej(t.error);
     });
+    var result = added;
   } finally { src.close(); }
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(SEED_FROM.keys)) { localStorage.setItem(K(k.slice(SEED_FROM.keys.length)), localStorage.getItem(k)); }
+      if (k?.startsWith(SEED_FROM.keys)) { const nk = K(k.slice(SEED_FROM.keys.length)); if (!keepExisting || localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k)); }
     }
   } catch { /* storage blocked */ }
+  return result;
 }
+
+/** Manual "bring my data from the previous version": adds what's missing. null = no previous data on this device/app. */
+export async function importFromPrevious() { return SEED_FROM ? seed(await open(), true) : null; }
 
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function store(name, mode = 'readonly') { return (await open()).transaction(name, mode).objectStore(name); }
