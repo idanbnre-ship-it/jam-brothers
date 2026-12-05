@@ -482,3 +482,4 @@ html, body { overscroll-behavior-y: contain; }
 .now-card.swap-in > :not(:first-child) { animation: nowIn .35s ease-out both; }
 @keyframes nowIn { from { opacity: 0; transform: translateY(8px); } }
 .now-card.eq-hold .eq i { animation-play-state: paused; }
+.jam-actions3 .btn { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding-inline: 8px; }
