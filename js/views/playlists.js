@@ -3,6 +3,7 @@ import * as spotify from '../spotify.js';
 import { computeStats, ensureSong } from '../store.js';
 import { esc, songArt, songSearch, toast, confirmDialog, modal, daysAgo } from '../ui.js';
 import { openSong } from './song.js';
+import { spinPick } from './spin.js';
 
 const FAV = 'favorites';
 
@@ -83,7 +84,7 @@ export async function renderPlaylist(el, id) {
     const prevSearch = el.querySelector('[data-search]');
     el.innerHTML = `
       <div class="row" style="margin-bottom:12px">
-        <a class="btn primary" href="#/random?from=${id}">🎲 הגרל מכאן</a>
+        <button class="btn primary" data-spinpl>🎲 הגרל מכאן</button>
         ${spotify.isConnected() ? '<button class="btn" data-export>⬆️ שמור בספוטיפיי</button>' : ''}
         ${!isFav ? `<button class="btn" data-next>${pl.forNext ? '📌 מסומן למפגש הבא' : '📌 סמן למפגש הבא'}</button><button class="btn" data-rename>✏️</button><button class="btn danger" data-del>🗑️</button>` : ''}
       </div>
@@ -100,6 +101,10 @@ export async function renderPlaylist(el, id) {
 
     el.onclick = async (e) => {
       const t = e.target;
+      if (t.closest('[data-spinpl]')) {
+        const st = await computeStats();
+        return spinPick(list.map((s) => st.per.get(s.id)).filter(Boolean), { empty: 'אין שירים בפלייליסט הזה', note: `מגריל מתוך ${list.length} השירים של "${pl.name}", עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.` });
+      }
       if (t.closest('[data-open]')) return openSong(t.closest('[data-open]').dataset.open);
       if (t.closest('[data-rm]')) {
         const sid = t.closest('[data-rm]').dataset.rm;
