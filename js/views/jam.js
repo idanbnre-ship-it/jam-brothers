@@ -401,8 +401,8 @@ export async function renderJam(el, _p, query) {
       actions: () => '<button class="btn primary grow" data-go="now">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue">➕ לתור</button><button class="btn" data-go="again">🎲 שוב</button>',
       onAction: async (go, r, close) => {
         if (go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
-        else enqueue(d, r.song.id, '');
-        await save(); close(); toast(go === 'now' ? 'מנגנים! 🎶' : 'נוסף לתור'); draw();
+        else if (!ses.queue.some((x) => x.songId === r.song.id)) ses.queue.unshift({ songId: r.song.id, by: '' }); // a drawn song goes to the top of the queue
+        await save(); close(); toast(go === 'now' ? 'מנגנים! 🎶' : 'נוסף לראש התור ⬆️'); draw();
         if (go === 'now') window.scrollTo({ top: 0, behavior: 'smooth' });
       },
     });
