@@ -103,7 +103,7 @@ export async function renderJam(el, _p, query) {
       </div>
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>` : `<div class="card center now-empty">
-      ${queue.length ? `<div class="muted small">התור מוכן</div><button class="btn primary big" data-next style="margin-top:8px">▶ מתחילים: ${esc(queue[0].s.title)}</button>`
+      ${queue.length ? `<div class="now-empty-title">🎶 מה מנגנים?</div><button class="btn primary big" data-next>▶ מתחילים: ${esc(queue[0].s.title)}</button>`
         : '<span class="big">🎶</span><b>עוד לא בחרתם שיר</b><div class="muted small">הגרילו, בחרו מפלייליסט או חפשו שיר לתור</div>'}
     </div>`}
 
