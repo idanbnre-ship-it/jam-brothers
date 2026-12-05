@@ -22,7 +22,7 @@ export async function renderJam(el, _p, query) {
   const ses = d.ses;
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
-  let alive = true, tick = null, closed = false;
+  let alive = true, tick = null, closed = false, moreOpen = false;
   const rec = { mr: null, stream: null, t0: 0 };
   const urls = [];
 
@@ -42,9 +42,11 @@ export async function renderJam(el, _p, query) {
     if (!hasContent(d)) {
       const planned = await listPlanned();
       el.innerHTML = tabs(false) + `
-        <div class="card center jam-start"><div class="big">🎸🎤</div><h2 style="justify-content:center">מוכנים לג׳אם?</h2>
-          <p class="muted">פותחים ג׳אם, מוסיפים שירים לתור, ובסוף הערב שומרים הכל בלחיצה אחת.</p>
-          <button class="btn primary big" data-start style="min-width:220px">▶️ התחל ג׳אם</button></div>
+        <div class="jam-start">
+          <img class="jam-start-logo" src="assets/splash-logo.jpg" alt="Jam Brothers">
+          <h2 class="jam-start-title">יאללה מתחילים?</h2>
+          <button class="btn primary big jam-start-btn" data-start>🎉 התחל JAM</button>
+        </div>
         ${planned.length ? `<div class="card"><h2>📅 ג׳אמים מתוכננים</h2><div class="list">${planned.map((p) => `<div class="item"><span class="art">📅</span>
           <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span>
           <button class="btn small primary" data-fromplan="${p.id}">▶ התחל מזה</button></div>`).join('')}</div></div>` : ''}`;
@@ -58,12 +60,14 @@ export async function renderJam(el, _p, query) {
     const queue = ses.queue.map((q, i) => ({ ...q, i, s: songs.get(q.songId) })).filter((x) => x.s);
     const played = ses.entries.map((e, i) => ({ ...e, i, s: songs.get(e.songId) })).filter((x) => x.s).reverse();
     const prevSearch = el.querySelector('[data-search]');
+    const people = ses.people || [];
+    const knownPeople = [...new Set([names.partner, ...st.sessions.flatMap((x) => x.people || [])].filter(Boolean))].filter((n) => !people.includes(n)).slice(0, 8);
+    const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', d.media.length ? `📎 ${d.media.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
 
     el.innerHTML = tabs(false) + `
     <div class="jam-head">
       <div><span class="live-dot"></span><b>ג׳אם בעיצומו</b>
-        <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
-      <input class="input jam-loc" data-f="location" value="${esc(ses.location)}" placeholder="📍 איפה מנגנים?">
+        <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}${ses.location ? ' · 📍 ' + esc(ses.location) : ''}</span></div>
     </div>
 
     ${now ? `<div class="card now-card">
@@ -85,15 +89,16 @@ export async function renderJam(el, _p, query) {
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>` : `<div class="card center now-empty">
       ${queue.length ? `<div class="muted small">התור מוכן</div><button class="btn primary big" data-next style="margin-top:8px">▶ מתחילים: ${esc(queue[0].s.title)}</button>`
-        : '<span class="big">🎶</span><b>מה מנגנים?</b><div class="muted small">הגרילו או חפשו שיר כאן למטה</div>'}
+        : '<span class="big">🎶</span><b>עוד לא בחרתם שיר</b><div class="muted small">הגרילו, בחרו מפלייליסט או חפשו שיר לתור</div>'}
     </div>`}
 
-    <div class="card"><h2>➕ מה לנגן?</h2>
-      <div class="row" style="margin-bottom:10px"><button class="btn big grow" data-random>🎲 תגריל לי שיר</button><button class="btn big" data-frompl>📜 מפלייליסט</button></div>
-      <div data-search></div>
+    <div class="card"><h2>🎶 מה מנגנים?</h2>
+      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+      <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
     </div>
 
     <div class="card"><h2>⏭️ הבאים בתור (${queue.length})<span class="spacer"></span>${queue.length ? '<button class="btn small" data-share>🔗 שיתוף</button>' : ''}</h2>
+      <div data-search style="margin-bottom:10px"></div>
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
@@ -102,7 +107,7 @@ export async function renderJam(el, _p, query) {
         <button class="x" data-playq="${q.i}" aria-label="נגן עכשיו">▶</button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
-        : '<p class="muted small" style="margin:0">התור ריק. שירים שתחפשו או תגרילו ייכנסו לכאן.</p>'}
+        : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
     </div>
 
     ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
@@ -110,23 +115,33 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
         <button class="x" data-rmp="${p.i}" aria-label="הסר">✕</button></div>`).join('')}</div></div>` : ''}
 
-    <div class="card"><h2>📎 תיעוד</h2>
-      <div class="row" style="margin-bottom:8px"><label class="btn">📷 תמונה / וידאו<input type="file" accept="image/*,video/*" multiple data-file hidden></label></div>
-      ${d.media.length ? `<div class="media-grid">${d.media.map((m) => `<div class="media ${m.type}">
-        ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
-        <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}
-      <textarea class="input" rows="2" data-f="notes" style="margin-top:8px" placeholder="📝 הערות: מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea>
-    </div>
+    <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
+      <div class="field-block"><div class="lbl">📍 איפה מנגנים?</div>
+        <div class="row nowrap"><input class="input grow" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"><button class="btn" data-geo>📍 מיקום נוכחי</button></div></div>
+      <div class="field-block"><div class="lbl">👥 מי הגיע?</div>
+        <div class="people">${(ses.people || []).map((n, i) => `<span class="pchip">${esc(n)}<button data-rmperson="${i}" aria-label="הסר">✕</button></span>`).join('')}
+          <input class="input pinput" data-person placeholder="שם ואז Enter" enterkeyhint="done"></div>
+        ${knownPeople.length ? `<div class="psugg">${knownPeople.map((n) => `<button class="fchip" data-sugg="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}</div>
+      <div class="field-block"><div class="lbl">📎 תמונות, סרטונים והקלטות</div>
+        <label class="btn">➕ הוספת קובץ<input type="file" accept="image/*,video/*,audio/*" multiple data-file hidden></label>
+        ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
+          ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
+          <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}</div>
+      <div class="field-block"><div class="lbl">📝 הערות</div>
+        <textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></div>
+    </details>
 
     <div class="save-bar"><button class="btn primary big grow" data-finish>🏁 סיום ושמירת הג׳אם</button><button class="btn big" data-discard>ביטול</button></div>`;
 
     if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
     else songSearch(el.querySelector('[data-search]'), async (song) => {
-      if (!ses.now && !ses.queue.length) playNow(d, song.id, 'me');
-      else if (!enqueue(d, song.id, 'me')) { toast('השיר כבר בתור'); return; }
-      else toast(`"${song.title}" נוסף לתור`);
+      if (!enqueue(d, song.id, 'me')) { toast(ses.now?.songId === song.id ? 'זה השיר שמנגנים עכשיו' : 'השיר כבר בתור'); return; }
       await save(); await draw();
-    }, '🔎 חיפוש שיר ← לתור', { multi: true });
+    }, '🔎 חפש שיר והוסף לתור…', {
+      multi: true,
+      onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
+    });
+    el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
     setupDrag(el.querySelector('[data-queue]'));
   }
 
@@ -155,6 +170,36 @@ export async function renderJam(el, _p, query) {
     });
   }
 
+  async function addPerson(name) {
+    name = (name || '').trim().replace(/,$/, '').trim();
+    if (!name) return;
+    ses.people = ses.people || [];
+    if (!ses.people.includes(name)) ses.people.push(name);
+    await save(); await draw();
+    el.querySelector('[data-person]')?.focus({ preventScroll: true });
+  }
+  async function addLocation(btn) {
+    if (!navigator.geolocation) { toast('אין גישה למיקום במכשיר הזה'); return; }
+    btn.disabled = true; btn.textContent = '⏳ מאתר…';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      ses.geo = { lat, lon };
+      let place = '';
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=he&lat=${lat}&lon=${lon}`);
+        const j = await r.json();
+        const a = j.address || {};
+        place = [a.road || a.neighbourhood || a.suburb, a.city || a.town || a.village].filter(Boolean).join(', ') || j.name || '';
+      } catch { /* offline – keep coordinates */ }
+      ses.location = place || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+      await save(); toast('📍 המיקום נוסף'); draw();
+    }, () => { btn.disabled = false; btn.textContent = '📍 מיקום נוכחי'; toast('לא הצלחנו לאתר מיקום – אפשר לכתוב ידנית'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  }
+
+  el.onkeydown = (e) => {
+    if (e.target.matches('[data-person]') && (e.key === 'Enter' || e.key === ',')) { e.preventDefault(); addPerson(e.target.value); }
+  };
+  el.onfocusout = (e) => { if (e.target.matches?.('[data-person]') && e.target.value.trim()) addPerson(e.target.value); };
   el.oninput = (e) => { const f = e.target.dataset.f; if (f) { ses[f] = e.target.value; clearTimeout(el._t); el._t = setTimeout(() => { el._t = null; save(); }, 400); } };
   el.onchange = async (e) => {
     if (!e.target.matches('[data-file]')) return;
@@ -176,7 +221,10 @@ export async function renderJam(el, _p, query) {
       el.querySelectorAll(`[data-rate="${id}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
       return;
     }
-    if (q('[data-start]')) { startJam(d); await save(); navigator.vibrate?.(40); return draw(); }
+    if (q('[data-start]')) { startJam(d); await save(); navigator.vibrate?.(40); await draw(); window.scrollTo(0, 0); return; }
+    if (q('[data-geo]')) return addLocation(q('[data-geo]'));
+    if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
+    if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);
     if (q('[data-fromplan]')) { await startFromPlanned(q('[data-fromplan]').dataset.fromplan); toast('הג׳אם התחיל מהתוכנית 📅'); return refresh(); }
     if (q('[data-next]')) {
       if (rec.mr) stopRec();

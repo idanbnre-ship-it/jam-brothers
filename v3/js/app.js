@@ -42,7 +42,7 @@ async function route(keepModal = false) {
     $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
     const view = $('#view');
     view.innerHTML = '';
-    view.onclick = view.oninput = view.onchange = null;
+    view.onclick = view.oninput = view.onchange = view.onkeydown = view.onfocusout = null;
     window.scrollTo(0, 0);
     try { cleanup = (await fn(view, m[1], query)) || null; }
     catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
