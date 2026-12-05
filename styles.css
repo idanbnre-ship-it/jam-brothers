@@ -565,24 +565,27 @@ html, body { overscroll-behavior-y: contain; }
 .artist-av b { font-size: .9rem; color: #fff; }
 .group-bar { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
 
-/* v3 – draw reel: covers roll through like a slot machine, then the pick lands with a bounce + glow */
-.slot.reel { position: relative; height: 230px; display: block; padding: 0; isolation: isolate;
+/* v3 – draw reel: songs (cover beside the name) roll through like a slot machine, then the pick lands with a bounce + glow.
+   Only transform/opacity are animated (GPU-friendly) so it stays smooth on phones. */
+.slot.reel { position: relative; height: 150px; display: block; padding: 0; isolation: isolate;
   background: linear-gradient(90deg, #2e1065, #5b21b6 25%, #7c3aed 50%, #5b21b6 75%, #2e1065) 0 0 / 200% 100% repeat-x;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); }
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); }
 .slot.reel.spin { animation: reelBg 1.2s linear infinite; }
-.slot.reel.done { -webkit-mask-image: none; mask-image: none; background: radial-gradient(circle at 50% 35%, #f59e0b, #b45309 55%, #7c2d12); animation: pop .45s ease-out; }
+.slot.reel.done { -webkit-mask-image: none; mask-image: none; background: radial-gradient(circle at 75% 50%, #f59e0b, #b45309 60%, #7c2d12); animation: pop .45s ease-out; }
 @keyframes reelBg { to { background-position: 200% 0; } }
-.reel-item { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px 14px;
-  animation: reelIn var(--d, 120ms) linear both; filter: blur(var(--b, 0)); }
+.reel-item { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; padding: 0 18px; text-align: start;
+  will-change: transform, opacity; animation: reelIn var(--d, 120ms) linear both; }
 .reel-item.out { animation: reelOut var(--d, 120ms) linear both; }
-.reel-item.final { animation: reelLand .5s cubic-bezier(.34,1.56,.64,1) both; filter: none; }
-@keyframes reelIn { from { transform: translateY(70%); opacity: .3; } }
-@keyframes reelOut { to { transform: translateY(-70%); opacity: 0; } }
-@keyframes reelLand { from { transform: translateY(45%) scale(.9); opacity: .4; } }
-.reel-art { width: 92px; height: 92px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 2.6rem; margin-bottom: 8px; flex: none; }
+.reel-item.final { animation: reelLand .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes reelIn { from { transform: translate3d(0, 100%, 0); opacity: .2; } }
+@keyframes reelOut { to { transform: translate3d(0, -100%, 0); opacity: 0; } }
+@keyframes reelLand { from { transform: translate3d(0, 55%, 0) scale(.96); opacity: .3; } }
+.reel-art { width: 76px; height: 76px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 2.2rem; flex: none; }
 .reel-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.reel-item .t { font-size: 1.3rem; font-weight: 800; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reel-item .s { color: #ede9fe; margin-top: 2px; font-size: .9rem; }
-.reel-item.final .reel-art { width: 104px; height: 104px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 26px 6px rgba(255,214,102,.75); animation: artGlow 1.6s ease-in-out .5s 2; }
-@keyframes artGlow { 50% { box-shadow: 0 0 0 3px #fff, 0 0 38px 12px rgba(255,214,102,.95); } }
+.reel-text { min-width: 0; flex: 1; }
+.reel-item .t { font-size: 1.25rem; font-weight: 800; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; unicode-bidi: plaintext; text-align: right; }
+.reel-item .s { color: #ede9fe; margin-top: 3px; font-size: .9rem; unicode-bidi: plaintext; text-align: right; }
+.reel-item .s.small { font-size: .8rem; opacity: .95; }
+.reel-item.final .reel-art { width: 84px; height: 84px; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 22px 5px rgba(255,214,102,.75); animation: artGlow 1.6s ease-in-out .5s 2; }
+@keyframes artGlow { 50% { box-shadow: 0 0 0 3px #fff, 0 0 32px 10px rgba(255,214,102,.95); } }
 @media (prefers-reduced-motion: reduce) { .slot.reel.spin, .reel-item, .reel-item.out, .reel-item.final, .reel-item.final .reel-art { animation: none; } }
