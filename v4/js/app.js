@@ -43,6 +43,7 @@ async function route(keepModal = false) {
     $('#page-title').textContent = title;
     setTopSlot('');
     $('#btn-back').hidden = !sub;
+    document.body.dataset.tab = tab; // the "more" area keeps a calm background (no stage lights)
     $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
     const view = $('#view');
     view.innerHTML = '';
