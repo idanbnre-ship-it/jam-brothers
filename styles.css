@@ -475,3 +475,10 @@ html, body { overscroll-behavior-y: contain; }
 .eq i:nth-child(4) { animation-duration: .8s; animation-delay: -.35s; }
 @keyframes eqBar { 0%, 100% { transform: scaleY(.25); } 30% { transform: scaleY(1); } 60% { transform: scaleY(.5); } 80% { transform: scaleY(.85); } }
 @media (prefers-reduced-motion: reduce) { .eq i { animation: none; } .eq i:nth-child(odd) { transform: scaleY(.55); } }
+
+/* v3 – smooth song change in "מנגנים עכשיו" */
+.now-card > * { transition: opacity .2s ease, transform .2s ease; }
+.now-card.swap-out > :not(:first-child) { opacity: 0; transform: translateY(-6px); }
+.now-card.swap-in > :not(:first-child) { animation: nowIn .35s ease-out both; }
+@keyframes nowIn { from { opacity: 0; transform: translateY(8px); } }
+.now-card.eq-hold .eq i { animation-play-state: paused; }
