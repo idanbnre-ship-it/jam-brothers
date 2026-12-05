@@ -5,6 +5,9 @@ import * as db from '../db.js';
 import { computeStats, weightedPick } from '../store.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
 import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal } from '../ui.js';
+
+// "מי הציע" (אני / אסף / אורח) – hidden for now; comes back in stage 2 when the jam is shared live.
+const SHOW_BY = false;
 import { openSong, playMode } from './song.js';
 import { renderPastJams } from './sessions.js';
 
@@ -83,7 +86,7 @@ export async function renderJam(el, _p, query) {
     </div>
 
     ${now ? `<div class="card now-card">
-      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow">🎶 מנגנים עכשיו${ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
+      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow">🎶 מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap">${songArt(now, 'lg')}
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
@@ -115,7 +118,7 @@ export async function renderJam(el, _p, query) {
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
           <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
-          <button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button></span>
+          ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
         <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
