@@ -83,11 +83,13 @@ export async function renderSongs(el, _p, query) {
     const rowHtml = (r) => {
       const s = r.song;
       const isNew = fresh.includes(s.id);
-      const meta = [r.plays ? `${r.plays}×` : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : ''].filter(Boolean).join(' · ');
+      // each piece in its own <bdi>, so an English artist name can't drag the Hebrew/number parts out of order
+      const meta = [view.group ? '' : s.artist, r.plays ? (r.plays === 1 ? 'ניגון אחד' : `${r.plays} ניגונים`) : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : '']
+        .filter(Boolean).map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ');
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-jam" data-assign="${s.id}">🎸<small>לג׳אם</small></button><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
-        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc([view.group ? '' : s.artist, meta].filter(Boolean).join(' · '))}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
     };

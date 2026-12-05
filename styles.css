@@ -170,7 +170,7 @@ label.field > span { display: block; font-size: .85rem; color: var(--muted); mar
 .level > div { height: 100%; width: 0; background: var(--good); transition: width .1s; }
 .chroma { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 54px; align-items: end; direction: ltr; }
 .chroma div { background: var(--accent2); border-radius: 4px 4px 0 0; min-height: 2px; transition: height .1s; }
-.chroma-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; direction: ltr; font-size: .6rem; color: var(--muted); text-align: center; }
+.chroma-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; direction: ltr; font-size: .75rem; color: var(--muted); text-align: center; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; direction: ltr; justify-content: flex-start; }
 .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; font-weight: 700; }
 .chip.hl { background: rgba(245,158,11,.2); border-color: var(--accent); }
@@ -527,7 +527,7 @@ html, body { overscroll-behavior-y: contain; }
 .sw-end { right: 0; }
 .swipe:not(.sw-open-start):not(.sw-dragging) .sw-start, .swipe:not(.sw-open-end):not(.sw-dragging) .sw-end { visibility: hidden; }
 .sw-btn { width: 76px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 1.35rem; color: #fff; cursor: pointer; }
-.sw-btn small { font-size: .72rem; font-weight: 700; }
+.sw-btn small { font-size: .8rem; font-weight: 700; }
 .sw-jam { background: #7c3aed; }
 .sw-fav { background: #db2777; }
 .sw-del { background: #dc2626; width: max(76px, var(--pull, 0px)); }
@@ -589,3 +589,37 @@ html, body { overscroll-behavior-y: contain; }
 .cf-cap.land { animation: capIn .4s ease-out both; }
 @keyframes capIn { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .slot.cf.done, .cf-item.pick, .cf-cap.land { animation: none; } }
+
+/* v4 – live jam: draw/playlist as a quiet row inside the queue card, so the queue stays on the first screen */
+.queue-tools { display: flex; gap: 8px; margin: -2px 0 10px; }
+.queue-tools .btn { flex: 1; }
+
+/* v4 – stars: same look, but each star is a finger-sized target (≈36×44) instead of 27×24.
+   The extra space is padding pulled back with negative margins, so rows don't get taller. */
+.stars button { position: relative; min-width: 36px; padding: 10px 6px; margin: -8px 0; }
+.stars button::after { content: ""; position: absolute; inset: -2px 0; }
+.song-row .stars { margin-top: 4px; }
+.song-row .stars button { padding: 10px 6px; }
+/* v4 – small buttons and icon buttons keep their look but get a 40–44px tap height */
+.btn.small { min-height: 40px; }
+.x { min-width: 40px; min-height: 40px; }
+.top-all { padding: 12px 4px; margin: -8px 0; }
+
+/* v4 – backup reminder: one slim line instead of a big card at the top of the screen */
+.backup-bar { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 4px; padding-inline-start: 14px; margin-bottom: 12px; border-radius: 14px;
+  background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.35); font-size: .9rem; font-weight: 600; }
+.backup-bar .btn { flex: none; }
+/* v4 – song sheet tiles: the date stays on one line, and "no recordings" doesn't shout */
+.tile b.when { font-size: 1.15rem; white-space: nowrap; line-height: 2.1rem; }
+.tile b.dim { color: var(--muted); font-weight: 600; }
+/* song rows as a grid: title + details beside the buttons, and the stars get their own line across the whole row,
+   so on a 360px phone they never collide with the heart or get cut off */
+.song-row { display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); column-gap: 8px; row-gap: 0; align-items: center; }
+.song-row > .art { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
+.song-row > .grow { display: contents; }
+.song-row .t { grid-column: 2; grid-row: 1; min-width: 0; }
+.song-row .s { grid-column: 2; grid-row: 2; min-width: 0; }
+.song-row .stars { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-top: 6px; }
+.song-row > button { grid-row: 1 / span 2; min-width: 36px; }
+/* an English title in a Hebrew list: lay it out left-to-right so it's cut at its end ("Bohemian Rhaps…"), still aligned right */
+.item .t { unicode-bidi: plaintext; text-align: right; }

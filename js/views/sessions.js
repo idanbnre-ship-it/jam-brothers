@@ -30,7 +30,7 @@ export async function renderPastJams(el, savedId) {
     ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
       <span class="art">🎸</span>
       <span class="grow"><span class="t">${fmtDate(s.date)}</span>
-      <span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${s.people?.length ? '👥 ' + s.people.map(esc).join(', ') + ' · ' : ''}${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).map(esc).join(' · ') || 'אין שירים'}</span></span>
+      <span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${s.people?.length ? '👥 ' + s.people.map(esc).join(', ') + ' · ' : ''}${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).map((t) => `<bdi>${esc(t)}</bdi>`).join(' · ') || 'אין שירים'}</span></span>
       ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${recCount[s.id] ? `<span class="badge gold">${recCount[s.id]} 🎙️</span>` : ''}${mediaCount[s.id] - (recCount[s.id] || 0) > 0 ? `<span class="badge">${mediaCount[s.id] - (recCount[s.id] || 0)} 📷</span>` : ''}
     </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
 
