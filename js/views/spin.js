@@ -50,7 +50,7 @@ export function spinPick(rows, opts = {}) {
         if (n++ < frames) { timer = setTimeout(tick, 45 + n * n * 0.7); return; }
         slot.classList.remove('spin'); slot.classList.add('done');
         const r = pick;
-        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו 🌱'}${r.song.favorite ? ' · ❤️' : ''}${r.song.sheet ? ' · 📜' : ''}</div>`);
+        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${[r.song.rating ? '★'.repeat(r.song.rating) : '', r.plays ? `ניגנו ${r.plays} פעמים` : '', r.song.favorite ? '❤️' : '', r.song.sheet ? '📜' : ''].filter(Boolean).join(' · ')}</div>`);
         after.innerHTML = actions(r);
         after.hidden = false;
         navigator.vibrate?.(60);
