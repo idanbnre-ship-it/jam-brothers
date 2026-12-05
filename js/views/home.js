@@ -26,7 +26,7 @@ export async function renderHome(el) {
 
   el.innerHTML = `
   ${live ? `<a class="card live-card" href="#/jam"><span class="live-dot"></span><span class="grow"><b>ג׳אם בעיצומו</b><span class="muted small"> · ${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</span></span><span class="btn small primary">חזרה לג׳אם ←</span></a>`
-    : `<div class="card hero"><h2>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</h2><p>${t.sessions ? 'ממשיכים לנגן?' : 'מוכנים לג׳אם הראשון?'}</p><a class="btn primary" href="#/jam">▶️ מתחילים ג׳אם</a></div>`}
+    : `<div class="card hero hero-compact"><div class="grow"><b>היי ${esc(names.me)} ו${esc(names.partner)} 🎶</b><small>${t.sessions ? 'ממשיכים לנגן?' : 'מוכנים לג׳אם הראשון?'}</small></div><a class="btn primary small" href="#/jam">🎉 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
   <div class="tiles tiles3">
