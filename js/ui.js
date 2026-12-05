@@ -260,3 +260,11 @@ export function confetti(fromEl, count = 42) {
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 2200);
 }
+
+/** a screen can put its own controls (e.g. its tabs) in the top bar instead of the title; cleared on every route */
+export function setTopSlot(html) {
+  const slot = document.getElementById('top-slot');
+  if (!slot) return;
+  slot.innerHTML = html;
+  slot.closest('.topbar').classList.toggle('has-slot', !!html);
+}

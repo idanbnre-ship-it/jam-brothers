@@ -1,5 +1,5 @@
 import * as spotify from './spotify.js';
-import { $, $$, esc, setRefresher, toast } from './ui.js';
+import { $, $$, esc, setRefresher, toast, setTopSlot } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderSessions, renderSession } from './views/sessions.js';
 import { renderMashup } from './views/mashup.js';
@@ -11,7 +11,7 @@ import { renderMore, renderPlanned } from './views/more.js';
 import { IS_PREVIEW, ENV } from './config.js';
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
-import { setupScrollShade } from './scrollshade.js';
+import { setupScrollShade, setupStickyBlocks } from './scrollshade.js';
 import { setupMotion } from './motion.js';
 import { setupIcons } from './icons.js';
 
@@ -41,6 +41,7 @@ async function route(keepModal = false) {
     const m = path.match(re);
     if (!m) continue;
     $('#page-title').textContent = title;
+    setTopSlot('');
     $('#btn-back').hidden = !sub;
     $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
     const view = $('#view');
@@ -79,7 +80,7 @@ function hideSplash() {
   setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 window.addEventListener('hashchange', () => route());
-if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.topbar h1').insertAdjacentHTML('afterend', `<span class="preview-badge">🧪 ${/^v\d+$/.test(ENV) ? 'גרסה ' + ENV.slice(1) : 'ניסיון'}</span>`); }
+if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.tb-end').insertAdjacentHTML('beforeend', `<span class="preview-badge" title="גרסת ניסיון">${/^v\d+$/.test(ENV) ? 'גרסה ' + ENV.slice(1) : 'ניסיון'}</span>`); }
 $('#btn-settings').onclick = openSettings;
 $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
@@ -92,6 +93,7 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupUpdates();
   setupPullToRefresh();
   setupScrollShade();
+  setupStickyBlocks();
   setupMotion();
   setupIcons();
 })();
