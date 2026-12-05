@@ -3,7 +3,7 @@ import * as db from '../db.js';
 import { computeStats, weightedPick } from '../store.js';
 import { addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
-import { esc, songArt, songSearch, modal, toast, stars } from '../ui.js';
+import { esc, songArt, songSearch, modal, toast, stars, confetti } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode } from './song.js';
@@ -154,25 +154,45 @@ export async function renderSongs(el, _p, query) {
   };
 }
 
-/** Random pick from the CURRENT filtered list. */
+/** Random pick from the CURRENT filtered list – slot-machine spin through song names, then gentle confetti. */
 function randomFrom(rows) {
   if (!rows.length) { toast('אין שירים ברשימה הזו'); return; }
-  const spin = () => {
-    const r = weightedPick(rows);
-    return `<div class="slot done" style="margin-bottom:12px"><div><div class="t">${esc(r.song.title)}</div><div class="s">${esc(r.song.artist)}</div>
-      <div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו 🌱'}</div></div></div>
-      <div class="row" data-id="${r.song.id}">
-        ${r.song.sheet ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
-        <button class="btn grow" data-go="jam">🔴 לתור של הג׳אם</button>
-        <button class="btn" data-go="again">🎲 שוב</button>
-        <button class="btn ghost" data-go="info">ℹ️</button>
-      </div>`;
-  };
-  modal(`<h2>🎲 מה ננגן?</h2><div data-r>${spin()}</div><p class="muted small" style="margin-bottom:0">מגריל מתוך ${rows.length} השירים שברשימה המסוננת, עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.</p>`, (m, close) => {
+  modal(`<h2>🎲 מה ננגן?</h2>
+    <div class="slot" data-slot style="margin-bottom:12px"><div><div class="t">🎲</div><div class="s">מגרילים…</div></div></div>
+    <div class="row" data-after hidden></div>
+    <p class="muted small" style="margin-bottom:0">מגריל מתוך ${rows.length} השירים שברשימה המסוננת, עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.</p>`, (m, close) => {
+    let pick = null, timer = 0;
+    const slot = m.querySelector('[data-slot]'), after = m.querySelector('[data-after]');
+    const spin = () => {
+      clearTimeout(timer);
+      pick = weightedPick(rows);
+      after.hidden = true;
+      slot.classList.remove('done'); slot.classList.add('spin');
+      const frames = 20;
+      let n = 0;
+      const tick = () => {
+        if (!m.isConnected) return;
+        const s = n < frames ? rows[Math.floor(Math.random() * rows.length)].song : pick.song;
+        slot.innerHTML = `<div><div class="t">${esc(s.title)}</div><div class="s">${esc(s.artist)}</div></div>`;
+        if (n++ < frames) { timer = setTimeout(tick, 45 + n * n * 0.7); return; }
+        slot.classList.remove('spin'); slot.classList.add('done');
+        const r = pick;
+        slot.firstElementChild.insertAdjacentHTML('beforeend', `<div class="s small">${r.song.rating ? '★'.repeat(r.song.rating) + ' · ' : ''}${r.plays ? `ניגנו ${r.plays} פעמים` : 'עוד לא ניגנו 🌱'}</div>`);
+        after.innerHTML = `${r.song.sheet ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
+          <button class="btn grow" data-go="jam">🔴 לתור של הג׳אם</button>
+          <button class="btn" data-go="again">🎲 שוב</button>
+          <button class="btn ghost" data-go="info">ℹ️</button>`;
+        after.hidden = false;
+        navigator.vibrate?.(60);
+        confetti(slot);
+      };
+      tick();
+    };
+    spin();
     m.onclick = async (e) => {
-      const b = e.target.closest('[data-go]'); if (!b) return;
-      const id = b.closest('[data-id]').dataset.id;
-      if (b.dataset.go === 'again') { m.querySelector('[data-r]').innerHTML = spin(); navigator.vibrate?.(40); return; }
+      const b = e.target.closest('[data-go]'); if (!b || !pick) return;
+      const id = pick.song.id;
+      if (b.dataset.go === 'again') { spin(); return; }
       if (b.dataset.go === 'info') { close(); openSong(id); return; }
       if (b.dataset.go === 'play') { close(); playMode(await db.get('songs', id)); return; }
       if (b.dataset.go === 'jam') {
