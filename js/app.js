@@ -12,6 +12,7 @@ import { IS_PREVIEW, ENV } from './config.js';
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
 import { setupScrollShade } from './scrollshade.js';
+import { setupMotion } from './motion.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
@@ -90,4 +91,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupUpdates();
   setupPullToRefresh();
   setupScrollShade();
+  setupMotion();
 })();

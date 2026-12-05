@@ -6,6 +6,7 @@ import { esc, songArt, songSearch, toast, stars } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode, deleteSong } from './song.js';
+import { swipeHint } from '../motion.js';
 import { setupSwipe, collapseRow } from '../swipe.js';
 import { artistPic } from '../artists.js';
 import { spinPick } from './spin.js';
@@ -179,6 +180,7 @@ export async function renderSongs(el, _p, query) {
     return true;
   };
   const swipe = setupSwipe(el.querySelector('[data-list]'), { onFullLeft: (id, wrap) => removeSong(id, wrap) });
+  swipeHint(el.querySelector('[data-list]'));
   el.querySelector('[data-list]').onclick = async (e) => {
     const ag = e.target.closest('[data-allgroups]');
     if (ag) { if (ag.dataset.allgroups === 'close') allArtists.forEach((a) => closedArtists.add(a)); else closedArtists.clear(); drawList(); return; }

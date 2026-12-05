@@ -6,7 +6,7 @@ const MAX = 140;
 export function setupPullToRefresh() {
   const ind = document.createElement('div');
   ind.className = 'ptr';
-  ind.innerHTML = '<span class="ptr-icon">↓</span><span class="ptr-text">משכו לרענון</span>';
+  ind.innerHTML = '<svg class="ptr-icon" viewBox="0 0 24 28" width="18" height="21" aria-hidden="true"><path d="M12 27C6 21 1 14 1 8c0-4 4-7 11-7s11 3 11 7c0 6-5 13-11 19z" fill="currentColor"/></svg><span class="ptr-text">משכו לרענון</span>';
   document.body.appendChild(ind);
   let startY = 0, pull = 0, active = false;
 
@@ -16,7 +16,7 @@ export function setupPullToRefresh() {
     const p = Math.min(y / THRESHOLD, 1);
     ind.style.transform = `translate(-50%, ${Math.min(y, MAX) - 60}px)`;
     ind.style.opacity = String(Math.min(1, y / 40));
-    ind.querySelector('.ptr-icon').style.transform = `rotate(${p >= 1 ? 180 : p * 160}deg)`;
+    ind.querySelector('.ptr-icon').style.transform = `rotate(${p * 540}deg)`; // a guitar pick that turns as you pull
     ind.querySelector('.ptr-text').textContent = p >= 1 ? 'שחררו לרענון' : 'משכו לרענון';
     ind.classList.toggle('ready', p >= 1);
   };
@@ -41,7 +41,6 @@ export function setupPullToRefresh() {
     active = false;
     if (pull >= THRESHOLD) {
       ind.classList.add('loading');
-      ind.querySelector('.ptr-icon').textContent = '⟳';
       ind.querySelector('.ptr-text').textContent = 'מרענן…';
       navigator.vibrate?.(30);
       setTimeout(() => location.reload(), 250);
