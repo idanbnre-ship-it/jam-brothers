@@ -362,3 +362,13 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .add-song h2 { margin-bottom: 8px; }
 .result .r-add { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(245,158,11,.6); background: rgba(245,158,11,.14); color: var(--accent); font-size: 1.35rem; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
 .result .r-add.done { background: var(--good); border-color: var(--good); color: #062a1d; font-size: 1.1rem; }
+.list-tools { margin: 0 0 10px; gap: 8px; }
+.tools-toggle { justify-content: space-between; text-align: start; }
+.tools-toggle.active { border-color: rgba(245,158,11,.6); }
+.tools-toggle .caret { transition: transform .2s; }
+.tools-toggle[aria-expanded="true"] .caret { transform: rotate(180deg); }
+.tools-box { padding: 12px; }
+.song-row .stars { margin-top: 2px; }
+.song-row .stars button { font-size: 1.25rem; padding: 2px 3px; }
+.song-row .fav { font-size: 1.35rem; padding: 6px; }
+.song-row .x { padding: 6px 4px; }

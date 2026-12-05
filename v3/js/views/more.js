@@ -8,7 +8,7 @@ import { openSong } from './song.js';
 export async function renderMore(el) {
   const [pls, planned] = await Promise.all([db.getAll('playlists'), listPlanned()]);
   el.innerHTML = `<div class="list more-list">
-    <a class="item" href="#/playlists"><span class="art">📜</span><span class="grow"><span class="t">פלייליסטים</span><span class="s">${pls.length} פלייליסטים · יצירה, ייבוא מספוטיפיי, "למפגש הבא"</span></span><span>←</span></a>
+    <a class="item" href="#/songs?tab=pl"><span class="art">📜</span><span class="grow"><span class="t">פלייליסטים</span><span class="s">${pls.length} פלייליסטים · יצירה, ייבוא מספוטיפיי, "למפגש הבא"</span></span><span>←</span></a>
     <a class="item" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">ג׳אמים מתוכננים</span><span class="s">${planned.length ? planned.length + ' מתוכננים' : 'אוספים שירים מראש לג׳אם הבא'}</span></span><span>←</span></a>
     <a class="item" href="#/jam?tab=past"><span class="art">📚</span><span class="grow"><span class="t">ג׳אמים קודמים</span><span class="s">הארכיון: שירים, הקלטות ותמונות</span></span><span>←</span></a>
     <button class="item" data-settings style="width:100%;text-align:start"><span class="art">💾</span><span class="grow"><span class="t">גיבוי ושחזור</span><span class="s">שמירת כל הנתונים לקובץ, ושחזור ממנו</span></span><span>←</span></button>

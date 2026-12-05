@@ -3,7 +3,8 @@ import * as db from '../db.js';
 import { computeStats, weightedPick } from '../store.js';
 import { addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
-import { esc, songArt, songSearch, modal, toast } from '../ui.js';
+import { esc, songArt, songSearch, modal, toast, stars } from '../ui.js';
+import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode } from './song.js';
 
@@ -14,8 +15,15 @@ const FILTERS = [
 const SORTS = [['plays', 'הכי מנוגנים'], ['rating', 'כוכבים'], ['recent', 'נוספו לאחרונה'], ['abc', 'א–ב']];
 const LS_KEY = K('songsView');
 
-export async function renderSongs(el) {
-  let view = { filter: 'all', sort: 'plays', q: '' };
+const TABS = (pl) => `<div class="seg"><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
+
+export async function renderSongs(el, _p, query) {
+  if (query?.get('tab') === 'pl') {
+    el.innerHTML = TABS(true) + '<div data-pl></div>';
+    await renderPlaylists(el.querySelector('[data-pl]'));
+    return;
+  }
+  let view = { filter: 'all', sort: 'plays', q: '', open: false };
   try { view = { ...view, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}'), q: '' }; } catch { /* */ }
   let st = await computeStats();
   const fresh = []; // songs added during this visit – shown first
@@ -52,35 +60,40 @@ export async function renderSongs(el) {
 
   function drawList() {
     const rows = visible();
-    el.querySelector('[data-count]').textContent = `${rows.length} שירים`;
+    const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
+    const active = !!(fl || view.q.trim() || view.sort !== 'plays');
+    el.querySelector('[data-summary]').textContent = `· ${rows.length} שירים${fl ? ' · ' + fl : ''}${view.q.trim() ? ' · "' + view.q.trim() + '"' : ''}`;
+    el.querySelector('[data-tools]').classList.toggle('active', active);
     el.querySelector('[data-list]').innerHTML = rows.length ? rows.map((r) => {
       const s = r.song;
       const isNew = fresh.includes(s.id);
-      const meta = [r.plays ? `${r.plays}×` : 'עוד לא ניגנו', s.rating ? `<span style="color:var(--accent)">${'★'.repeat(s.rating)}</span>` : '', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : ''].filter(Boolean).join(' · ');
-      return `<div class="item ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${s.favorite ? '❤️ ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span></span>
+      const meta = [r.plays ? `${r.plays}×` : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : ''].filter(Boolean).join(' · ');
+      return `<div class="item song-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div>`;
     }).join('') : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם ➕'}</div>`;
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort })); } catch { /* */ }
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open })); } catch { /* */ }
   }
 
-  const pls = st.playlists.slice().sort((a, b) => (b.forNext - a.forNext) || (b.createdAt || '').localeCompare(a.createdAt || ''));
-  el.innerHTML = `
+  el.innerHTML = TABS(false) + `
     <div class="card add-song"><h2>➕ הוספת שיר</h2><div data-addsong></div></div>
-    <input class="input" type="search" data-q placeholder="🔎 חיפוש ברפרטואר שלנו…" style="margin-bottom:10px;width:100%">
-    <div class="chip-scroll" data-filters>${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-    <div class="row nowrap" style="margin:10px 0 12px">
-      <select class="input grow" data-sort>${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select>
-      <button class="btn" data-random>🎲 הגרל מהרשימה</button>
+    <div class="row nowrap list-tools">
+      <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
+      <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
     </div>
-    <div class="card" style="padding:12px">
-      <h2 style="margin-bottom:8px">📜 פלייליסטים<span class="spacer"></span><a class="small" href="#/playlists">ניהול</a></h2>
-      <div class="chip-scroll">
-        ${pls.map((p) => `<a class="plchip ${p.forNext ? 'next' : ''}" href="#/playlist/${p.id}">${p.forNext ? '📌 ' : ''}${esc(p.name)} <small>${p.songIds.length}</small></a>`).join('')}
-        <a class="plchip add" href="#/playlists">➕ חדש / ✨ למפגש הבא</a>
-      </div>
+    <div class="card tools-box" data-toolsbox ${view.open ? '' : 'hidden'}>
+      <input class="input" type="search" data-q placeholder="🔎 חיפוש ברפרטואר שלנו…" style="width:100%">
+      <div class="chip-scroll" data-filters style="margin:10px 0">${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+      <select class="input" data-sort style="width:100%">${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select>
     </div>
-    <div class="muted small" data-count style="margin:0 4px 6px"></div>
     <div class="list" data-list></div>`;
+  el.querySelector('[data-tools]').onclick = () => {
+    view.open = !view.open;
+    el.querySelector('[data-toolsbox]').hidden = !view.open;
+    el.querySelector('[data-tools]').setAttribute('aria-expanded', view.open);
+    if (view.open) el.querySelector('[data-q]').focus({ preventScroll: true });
+    drawList();
+  };
 
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
@@ -109,6 +122,29 @@ export async function renderSongs(el) {
   }, 'שם שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
   el.querySelector('[data-list]').onclick = async (e) => {
+    const star = e.target.closest('[data-star]');
+    if (star && star.closest('[data-rate]')) {
+      e.stopPropagation();
+      const id = star.closest('[data-rate]').dataset.rate, v = +star.dataset.star;
+      const s = await db.get('songs', id);
+      s.rating = s.rating === v ? 0 : v;
+      await db.put('songs', s);
+      st.per.get(id).song.rating = s.rating;
+      star.closest('[data-rate]').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
+      navigator.vibrate?.(15);
+      return;
+    }
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      e.stopPropagation();
+      const s = await db.get('songs', fav.dataset.fav);
+      s.favorite = !s.favorite;
+      await db.put('songs', s);
+      st.per.get(s.id).song.favorite = s.favorite;
+      fav.classList.toggle('on', s.favorite);
+      toast(s.favorite ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים');
+      return;
+    }
     const pl = e.target.closest('[data-play]');
     if (pl) { e.stopPropagation(); playMode(await db.get('songs', pl.dataset.play)); return; }
     const as = e.target.closest('[data-assign]');

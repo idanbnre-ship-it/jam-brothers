@@ -21,7 +21,7 @@ const routes = [
   [/^\/planned$/, renderPlanned, 'more', 'ג׳אמים מתוכננים', true],
   [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
-  [/^\/playlists$/, renderPlaylists, 'more', 'פלייליסטים', true],
+  [/^\/playlists$/, () => location.replace('#/songs?tab=pl'), 'songs', 'השירים שלנו'],
   [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
   [/^\/random$/, renderRandom, 'songs', 'מה ננגן? 🎲', true],
 ];
