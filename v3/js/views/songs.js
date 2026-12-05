@@ -24,7 +24,8 @@ export async function renderSongs(el, _p, query) {
     await renderPlaylists(el.querySelector('[data-pl]'));
     return;
   }
-  let view = { filter: 'all', sort: 'plays', q: '', open: false };
+  let view = { filter: 'all', sort: 'plays', q: '', open: false, group: false };
+  const closedArtists = new Set(); // collapsed artist groups (this visit only)
   try { view = { ...view, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}'), q: '' }; } catch { /* */ }
   // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
   if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
@@ -64,21 +65,31 @@ export async function renderSongs(el, _p, query) {
   function drawList() {
     const rows = visible();
     const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
-    const active = !!(fl || view.q.trim() || view.sort !== 'plays');
-    el.querySelector('[data-summary]').textContent = `· ${rows.length} שירים${fl ? ' · ' + fl : ''}${view.q.trim() ? ' · "' + view.q.trim() + '"' : ''}`;
+    const active = !!(fl || view.q.trim() || view.sort !== 'plays' || view.group);
+    el.querySelector('[data-summary]').textContent = `· ${rows.length} שירים${view.group ? ' · לפי אמן' : ''}${fl ? ' · ' + fl : ''}${view.q.trim() ? ' · "' + view.q.trim() + '"' : ''}`;
     el.querySelector('[data-tools]').classList.toggle('active', active);
-    el.querySelector('[data-list]').innerHTML = rows.length ? rows.map((r) => {
+    const rowHtml = (r) => {
       const s = r.song;
       const isNew = fresh.includes(s.id);
       const meta = [r.plays ? `${r.plays}×` : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : ''].filter(Boolean).join(' · ');
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-jam" data-assign="${s.id}">🎸<small>לג׳אם</small></button><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
-        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc([view.group ? '' : s.artist, meta].filter(Boolean).join(' · '))}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
-    }).join('') : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open })); } catch { /* */ }
+    };
+    const NO_ARTIST = 'בלי אמן';
+    const grouped = () => {
+      const g = new Map();
+      for (const r of rows) { const a = (r.song.artist || '').trim() || NO_ARTIST; if (!g.has(a)) g.set(a, []); g.get(a).push(r); }
+      return [...g.entries()].sort(([a], [b]) => (a === NO_ARTIST) - (b === NO_ARTIST) || a.localeCompare(b, 'he'))
+        .map(([a, list]) => { const closed = closedArtists.has(a); return `<div class="artist-group ${closed ? 'closed' : ''}">
+          <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}"><span class="grow">🎤 ${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
+          ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
+    };
+    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
   }
 
   el.innerHTML = TABS(false) + `
@@ -91,6 +102,7 @@ export async function renderSongs(el, _p, query) {
       <input class="input" type="search" data-q placeholder="🔎 חיפוש ברפרטואר שלנו…" style="width:100%">
       <div class="chip-scroll" data-filters style="margin:10px 0">${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
       <select class="input" data-sort style="width:100%">${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select>
+      <div class="seg group-seg" data-group style="margin-top:10px"><button class="${view.group ? '' : 'on'}" data-g="0">📃 רשימה</button><button class="${view.group ? 'on' : ''}" data-g="1">🎤 לפי אמן</button></div>
     </div>
     <div class="list" data-list></div>`;
   el.querySelector('[data-tools]').onclick = () => {
@@ -104,6 +116,12 @@ export async function renderSongs(el, _p, query) {
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
   el.querySelector('[data-sort]').onchange = (e) => { view.sort = e.target.value; drawList(); };
+  el.querySelector('[data-group]').onclick = (e) => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    view.group = b.dataset.g === '1';
+    el.querySelectorAll('[data-group] [data-g]').forEach((x) => x.classList.toggle('on', x === b));
+    drawList();
+  };
   el.querySelector('[data-filters]').onclick = (e) => {
     const b = e.target.closest('[data-f]'); if (!b) return;
     view.filter = b.dataset.f;
@@ -137,6 +155,8 @@ export async function renderSongs(el, _p, query) {
   };
   const swipe = setupSwipe(el.querySelector('[data-list]'), { onFullLeft: (id, wrap) => removeSong(id, wrap) });
   el.querySelector('[data-list]').onclick = async (e) => {
+    const ah = e.target.closest('[data-artist]');
+    if (ah) { const a = ah.dataset.artist; closedArtists.has(a) ? closedArtists.delete(a) : closedArtists.add(a); drawList(); return; }
     const del = e.target.closest('[data-swdel]');
     if (del) { e.stopPropagation(); await removeSong(del.dataset.swdel, del.closest('.swipe')); return; }
     const star = e.target.closest('[data-star]');
