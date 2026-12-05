@@ -93,13 +93,14 @@ export function attachVoice(input, holder) {
   };
 }
 
-/** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row). */
+/** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row).
+ *  Tapping the ✓ again calls opts.onRemove(song) and turns it back into ＋. */
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div></div>`;
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   attachVoice(input, container.querySelector('.search-row'));
   let timer, seq = 0, items = [];
-  const added = new Set();
+  const added = new Map(); // songKey → song
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
@@ -129,11 +130,19 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
       e.stopPropagation();
       const s = items[+plus.dataset.add];
       const k = songKey(s.title, s.artist);
-      if (added.has(k)) return;
-      added.add(k);
+      if (added.has(k)) {
+        const song = added.get(k);
+        added.delete(k);
+        plus.textContent = '＋'; plus.classList.remove('done');
+        navigator.vibrate?.(15);
+        await opts.onRemove?.(song);
+        input.focus({ preventScroll: true });
+        return;
+      }
       plus.textContent = '✓'; plus.classList.add('done');
       navigator.vibrate?.(20);
       const song = await ensureSong(s);
+      added.set(k, song);
       await onPick(song, { keep: true });
       input.focus({ preventScroll: true });
       return;
@@ -146,11 +155,12 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
       s = { title: title.trim(), artist: rest.join(' - ').trim() };
     } else s = items[+b.dataset.i];
     seq++;
+    const already = !b.dataset.free && added.has(songKey(s.title, s.artist));
     const song = await ensureSong(s);
     input.value = '';
     box.innerHTML = '';
     added.clear();
-    onPick(song, { keep: false });
+    if (!already) onPick(song, { keep: false });
   });
   return input;
 }
