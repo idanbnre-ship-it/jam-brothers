@@ -518,3 +518,20 @@ html, body { overscroll-behavior-y: contain; }
 .hero-compact small { display: block; font-size: .8rem; opacity: .9; }
 .hero-compact .btn { flex: none; white-space: nowrap; padding: 8px 14px; }
 .top-all { flex: none; font-size: .85rem; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 2px; }
+
+/* v3 – iPhone-style swipe on song rows */
+.swipe { position: relative; overflow: hidden; border-radius: 14px; touch-action: pan-y; flex: none; }
+.swipe .sw-row { position: relative; z-index: 1; margin: 0 !important; background: var(--bg2); will-change: transform; }
+.sw-act { position: absolute; top: 0; bottom: 0; display: flex; z-index: 0; }
+.sw-start { left: 0; }
+.sw-end { right: 0; }
+.swipe:not(.sw-open-start):not(.sw-dragging) .sw-start, .swipe:not(.sw-open-end):not(.sw-dragging) .sw-end { visibility: hidden; }
+.sw-btn { width: 76px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 1.35rem; color: #fff; cursor: pointer; }
+.sw-btn small { font-size: .72rem; font-weight: 700; }
+.sw-jam { background: #7c3aed; }
+.sw-fav { background: #db2777; }
+.sw-del { background: #dc2626; width: max(76px, var(--pull, 0px)); }
+.swipe:not(.sw-dragging) .sw-del { transition: width .22s cubic-bezier(.2,.8,.2,1); }
+.swipe.sw-full .sw-end { left: 0; }
+.swipe.sw-full .sw-del { width: 100%; }
+.swipe.sw-gone { transition: height .25s ease, margin .25s ease, opacity .25s ease; opacity: 0; margin-bottom: 0; }

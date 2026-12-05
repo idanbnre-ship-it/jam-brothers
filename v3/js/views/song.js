@@ -14,6 +14,17 @@ function textToSections(txt) {
   }).filter((s) => s.chords);
 }
 
+/** Delete a song from the repertoire (asks first). Also removes it from past jams and playlists. Returns true if deleted. */
+export async function deleteSong(song) {
+  if (!(await confirmDialog(`למחוק את "${song.title}" מהרפרטואר? הוא יוסר גם מהמפגשים והפלייליסטים.`))) return false;
+  const st = await computeStats();
+  await db.del('songs', song.id);
+  for (const s of st.sessions) if ((s.entries || []).some((e) => e.songId === song.id)) { s.entries = s.entries.filter((e) => e.songId !== song.id); await db.put('sessions', s); }
+  for (const pl of st.playlists) if (pl.songIds.includes(song.id)) { pl.songIds = pl.songIds.filter((x) => x !== song.id); await db.put('playlists', pl); }
+  toast('נמחק 🗑️');
+  return true;
+}
+
 export async function openSong(id) {
   const song = await db.get('songs', id);
   if (!song) return;
@@ -167,11 +178,8 @@ export async function openSong(id) {
     };
 
     $('[data-del]').onclick = async () => {
-      if (!(await confirmDialog(`למחוק את "${song.title}" מהרפרטואר? הוא יוסר גם מהמפגשים והפלייליסטים.`))) return;
-      await db.del('songs', id);
-      for (const s of st.sessions) if ((s.entries || []).some((e) => e.songId === id)) { s.entries = s.entries.filter((e) => e.songId !== id); await db.put('sessions', s); }
-      for (const pl of st.playlists) if (pl.songIds.includes(id)) { pl.songIds = pl.songIds.filter((x) => x !== id); await db.put('playlists', pl); }
-      close(); refresh(); toast('נמחק');
+      if (!(await deleteSong(song))) return;
+      close(); refresh();
     };
   });
 }

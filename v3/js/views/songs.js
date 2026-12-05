@@ -5,7 +5,8 @@ import { assignToJam } from './assign.js';
 import { esc, songArt, songSearch, toast, stars } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
-import { openSong, playMode } from './song.js';
+import { openSong, playMode, deleteSong } from './song.js';
+import { setupSwipe, collapseRow } from '../swipe.js';
 import { spinPick } from './spin.js';
 
 const FILTERS = [
@@ -70,9 +71,12 @@ export async function renderSongs(el, _p, query) {
       const s = r.song;
       const isNew = fresh.includes(s.id);
       const meta = [r.plays ? `${r.plays}×` : 'עוד לא ניגנו', s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : ''].filter(Boolean).join(' · ');
-      return `<div class="item song-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+      return `<div class="swipe" data-swipe="${s.id}">
+        <div class="sw-act sw-start"><button class="sw-btn sw-jam" data-assign="${s.id}">🎸<small>לג׳אם</small></button><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
+        <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
-        ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div>`;
+        ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
     }).join('') : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open })); } catch { /* */ }
   }
@@ -123,7 +127,18 @@ export async function renderSongs(el, _p, query) {
     addInput.focus();
   }, 'שם שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
+  const removeSong = async (id, wrap) => {
+    const r = st.per.get(id); if (!r) return false;
+    if (!(await deleteSong(r.song))) return false;
+    await collapseRow(wrap);
+    st.rows = st.rows.filter((x) => x.song.id !== id); st.songs = st.songs.filter((x) => x.id !== id); st.per.delete(id);
+    drawList();
+    return true;
+  };
+  const swipe = setupSwipe(el.querySelector('[data-list]'), { onFullLeft: (id, wrap) => removeSong(id, wrap) });
   el.querySelector('[data-list]').onclick = async (e) => {
+    const del = e.target.closest('[data-swdel]');
+    if (del) { e.stopPropagation(); await removeSong(del.dataset.swdel, del.closest('.swipe')); return; }
     const star = e.target.closest('[data-star]');
     if (star && star.closest('[data-rate]')) {
       e.stopPropagation();
@@ -143,7 +158,8 @@ export async function renderSongs(el, _p, query) {
       s.favorite = !s.favorite;
       await db.put('songs', s);
       st.per.get(s.id).song.favorite = s.favorite;
-      fav.classList.toggle('on', s.favorite);
+      el.querySelectorAll(`.song-row [data-fav="${s.id}"]`).forEach((b) => b.classList.toggle('on', s.favorite));
+      el.querySelectorAll(`.sw-fav[data-fav="${s.id}"]`).forEach((b) => { b.classList.toggle('on', s.favorite); b.innerHTML = `${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small>`; });
       toast(s.favorite ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים');
       return;
     }
@@ -154,6 +170,7 @@ export async function renderSongs(el, _p, query) {
     const it = e.target.closest('[data-song]');
     if (it) openSong(it.dataset.song);
   };
+  return () => swipe.destroy();
 }
 
 /** Random pick from the CURRENT filtered list – slot-machine spin through song names, then gentle confetti. */
