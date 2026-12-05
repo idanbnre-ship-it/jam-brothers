@@ -124,9 +124,15 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
   const vv = window.visualViewport;
   const fit = () => {
-    root.style.setProperty('--vvh', `${vv ? vv.height : innerHeight}px`);
-    root.style.setProperty('--vvt', `${vv ? vv.offsetTop : 0}px`);
-    root.classList.toggle('kb', !!vv && vv.height < innerHeight - 120); // keyboard is up: no home-bar gap needed
+    // The screen stays fully covered (also behind the keyboard and its see-through toolbar);
+    // only the content is fitted to the part the keyboard leaves visible.
+    // (On iPhone innerHeight shrinks with the keyboard, so the full height comes from clientHeight.)
+    const full = document.documentElement.clientHeight;
+    const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : full;
+    const kb = Math.max(0, Math.round(full - top - h));
+    root.style.setProperty('--vvt', `${Math.round(top)}px`);
+    root.style.setProperty('--kb', `${kb}px`);
+    root.classList.toggle('kb', kb > 80); // keyboard is up: no home-bar gap needed
   };
   const open = () => {
     if (root.classList.contains('full')) return;
