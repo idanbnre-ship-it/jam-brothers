@@ -96,11 +96,25 @@ export function attachVoice(input, holder) {
 /** opts.multi: show a ＋ on each result that adds it and keeps the list open (to add several songs in a row).
  *  Tapping the ✓ again calls opts.onRemove(song) and turns it back into ＋. */
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
-  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div></div>`;
-  const input = container.querySelector('input'), box = container.querySelector('.search-results');
-  attachVoice(input, container.querySelector('.search-row'));
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
+  container.innerHTML = `<div class="search"><div class="row nowrap search-row"><input type="search" class="input grow" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="search"></div><div class="search-results"></div>${opts.multi ? '<button type="button" class="btn primary search-done" hidden></button>' : ''}</div>`;
+  const input = container.querySelector('input'), box = container.querySelector('.search-results');
+  const doneBtn = container.querySelector('.search-done');
+  // multi mode: floating "הוסף X שירים" once something was added with ＋; tapping it closes the list
+  const syncDone = () => {
+    if (!doneBtn) return;
+    const n = added.size;
+    doneBtn.hidden = !n;
+    doneBtn.textContent = n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
+  };
+  const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); };
+  doneBtn?.addEventListener('click', () => {
+    const n = added.size;
+    closeList(); input.blur();
+    opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
+  });
+  attachVoice(input, container.querySelector('.search-row'));
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
@@ -111,7 +125,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const q = input.value.trim();
-    if (!q) { box.innerHTML = ''; added.clear(); return; }
+    if (!q) { box.innerHTML = ''; added.clear(); syncDone(); return; }
     const my = ++seq;
     timer = setTimeout(async () => {
       const local = await searchLocal(q);
@@ -135,6 +149,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
         added.delete(k);
         plus.textContent = '＋'; plus.classList.remove('done');
         navigator.vibrate?.(15);
+        syncDone();
         await opts.onRemove?.(song);
         input.focus({ preventScroll: true });
         return;
@@ -143,6 +158,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
       navigator.vibrate?.(20);
       const song = await ensureSong(s);
       added.set(k, song);
+      syncDone();
       await onPick(song, { keep: true });
       input.focus({ preventScroll: true });
       return;
@@ -160,6 +176,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     input.value = '';
     box.innerHTML = '';
     added.clear();
+    syncDone();
     if (!already) onPick(song, { keep: false });
   });
   return input;
