@@ -123,7 +123,7 @@ export async function renderPlaylist(el, id) {
         return;
       }
       if (t.closest('[data-del]')) {
-        if (await confirmDialog(`למחוק את "${pl.name}"? (השירים עצמם נשארים)`)) { await db.del('playlists', id); location.hash = '#/playlists'; }
+        if (await confirmDialog(`למחוק את "${pl.name}"? (השירים עצמם נשארים)`)) { await db.del('playlists', id); location.hash = '#/songs?tab=pl'; }
         return;
       }
       if (t.closest('[data-export]')) {
