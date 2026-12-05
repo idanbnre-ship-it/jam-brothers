@@ -1,5 +1,5 @@
 // Tiny IndexedDB wrapper. Everything is stored locally on the device.
-import { DB_NAME, K } from './config.js';
+import { DB_NAME, K, SEED_FROM } from './config.js';
 const VERSION = 1;
 const STORES = ['songs', 'sessions', 'playlists', 'media', 'kv'];
 let dbp;
@@ -8,18 +8,53 @@ function open() {
   if (dbp) return dbp;
   dbp = new Promise((resolve, reject) => {
     const r = indexedDB.open(DB_NAME, VERSION);
-    r.onupgradeneeded = () => {
+    let fresh = false;
+    r.onupgradeneeded = (e) => {
       const db = r.result;
+      fresh = e.oldVersion === 0;
       for (const s of STORES) {
         if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: s === 'kv' ? 'key' : 'id' });
       }
       const media = r.transaction.objectStore('media');
       if (!media.indexNames.contains('sessionId')) media.createIndex('sessionId', 'sessionId');
     };
-    r.onsuccess = () => resolve(r.result);
+    r.onsuccess = () => (fresh && SEED_FROM ? seed(r.result).catch(() => {}) : Promise.resolve()).then(() => resolve(r.result));
     r.onerror = () => reject(r.error);
   });
   return dbp;
+}
+
+// A brand-new test version starts with a copy of the previous version's data, once.
+// The source database is opened read-only and never created: if it doesn't exist, nothing happens.
+async function seed(target) {
+  const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+  if (!names.includes(SEED_FROM.db)) return;
+  const src = await new Promise((res, rej) => {
+    const o = indexedDB.open(SEED_FROM.db);
+    o.onupgradeneeded = () => o.transaction.abort(); // would create it: don't
+    o.onsuccess = () => res(o.result);
+    o.onerror = () => rej(o.error);
+  });
+  try {
+    const stores = STORES.filter((n) => src.objectStoreNames.contains(n));
+    const data = {};
+    await new Promise((res, rej) => {
+      const t = src.transaction(stores, 'readonly');
+      for (const n of stores) t.objectStore(n).getAll().onsuccess = (e) => { data[n] = e.target.result; };
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+    await new Promise((res, rej) => {
+      const t = target.transaction(stores, 'readwrite');
+      for (const n of stores) for (const row of data[n]) t.objectStore(n).put(row);
+      t.oncomplete = res; t.onerror = () => rej(t.error);
+    });
+  } finally { src.close(); }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(SEED_FROM.keys)) { localStorage.setItem(K(k.slice(SEED_FROM.keys.length)), localStorage.getItem(k)); }
+    }
+  } catch { /* storage blocked */ }
 }
 
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
