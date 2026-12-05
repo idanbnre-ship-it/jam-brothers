@@ -636,8 +636,8 @@ html, body { overscroll-behavior-y: contain; }
 .song-row > .grow { display: contents; }
 .song-row .t { grid-column: 2; grid-row: 1; min-width: 0; }
 .song-row .s { grid-column: 2; grid-row: 2; min-width: 0; }
-.song-row .stars { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-top: 6px; }
-.song-row > button { grid-row: 1 / span 2; min-width: 36px; }
+.song-row .stars { grid-column: 2; grid-row: 3; justify-self: start; margin-top: 6px; }
+.song-row > button { grid-row: 1 / span 3; align-self: center; min-width: 36px; }
 /* an English title in a Hebrew list: lay it out left-to-right so it's cut at its end ("Bohemian Rhaps…"), still aligned right */
 .item .t { unicode-bidi: plaintext; text-align: right; }
 
