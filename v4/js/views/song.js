@@ -4,7 +4,8 @@ import { computeStats } from '../store.js';
 import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo } from '../ui.js';
 import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
-import { K } from '../config.js';
+import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
+import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
 import { morphIntoModal } from '../motion.js';
 
@@ -29,13 +30,35 @@ function lastPlayed(iso) {
   return `${t.getDate()}.${t.getMonth() + 1}${t.getFullYear() !== new Date().getFullYear() ? '.' + String(t.getFullYear()).slice(2) : ''}`;
 }
 
+/** Ask before removing a song, with "I understand, don't show again" (valid until the next app update). */
+function confirmRemove(song) {
+  if (skipDeleteConfirm()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let ok = false;
+    modal(`<h2>להסיר את "${esc(song.title)}"?</h2>
+      <p>השיר יוסר מרשימת השירים, מהפלייליסטים ומג׳אמים מתוכננים. <b>בג׳אמים שכבר ניגנתם הוא יישאר</b>, עם ההיסטוריה שלו.</p>
+      <label class="check-row"><input type="checkbox" data-skip> <span>אני מבין, אל תציג לי שוב</span></label>
+      <div class="row"><button class="btn danger" data-ok>הסרה</button><button class="btn" data-no>ביטול</button></div>`,
+    (m, close) => {
+      m.querySelector('[data-ok]').onclick = () => { ok = true; if (m.querySelector('[data-skip]').checked) setSkipDeleteConfirm(true); close(); };
+      m.querySelector('[data-no]').onclick = close;
+    },
+    () => resolve(ok));
+  });
+}
+
+/** Soft delete: the song leaves the list, playlists, planned jams and the live queue. Past jams keep it. */
 export async function deleteSong(song) {
-  if (!(await confirmDialog(`למחוק את "${song.title}" מהרפרטואר? הוא יוסר גם מהמפגשים והפלייליסטים.`))) return false;
-  const st = await computeStats();
-  await db.del('songs', song.id);
-  for (const s of st.sessions) if ((s.entries || []).some((e) => e.songId === song.id)) { s.entries = s.entries.filter((e) => e.songId !== song.id); await db.put('sessions', s); }
-  for (const pl of st.playlists) if (pl.songIds.includes(song.id)) { pl.songIds = pl.songIds.filter((x) => x !== song.id); await db.put('playlists', pl); }
-  toast('נמחק 🗑️');
+  if (!(await confirmRemove(song))) return false;
+  const cur = (await db.get('songs', song.id)) || song;
+  cur.removed = true; cur.removedAt = new Date().toISOString();
+  await db.put('songs', cur);
+  for (const pl of await db.getAll('playlists')) if ((pl.songIds || []).includes(song.id)) { pl.songIds = pl.songIds.filter((x) => x !== song.id); await db.put('playlists', pl); }
+  const plans = await listPlanned();
+  if (plans.some((p) => p.songIds.includes(song.id))) { for (const p of plans) p.songIds = p.songIds.filter((x) => x !== song.id); await savePlanned(plans); }
+  const d = await loadDraft();
+  if (hasContent(d) && d.ses.queue.some((q) => q.songId === song.id)) { d.ses.queue = d.ses.queue.filter((q) => q.songId !== song.id); await saveDraft(d); }
+  toast('השיר הוסר. בג׳אמים קודמים הוא נשאר');
   return true;
 }
 

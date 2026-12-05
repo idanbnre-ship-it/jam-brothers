@@ -77,7 +77,7 @@ export async function renderPlaylist(el, id) {
   const isFav = id === FAV;
   async function draw() {
     const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
-    const pl = isFav ? { name: 'המועדפים שלנו', songIds: [...songs.values()].filter((s) => s.favorite).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title)).map((s) => s.id) } : await db.get('playlists', id);
+    const pl = isFav ? { name: 'המועדפים שלנו', songIds: [...songs.values()].filter((s) => s.favorite && !s.removed).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.title.localeCompare(b.title)).map((s) => s.id) } : await db.get('playlists', id);
     if (!pl) { el.innerHTML = '<div class="card">לא נמצא</div>'; return; }
     document.getElementById('page-title').textContent = pl.name;
     const list = pl.songIds.map((sid) => songs.get(sid)).filter(Boolean);
