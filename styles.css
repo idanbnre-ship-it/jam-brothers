@@ -357,3 +357,6 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .planned-card h2 { margin-bottom: 0; }
 .planned-card h2 + * { margin-top: 12px; }
 @media (max-width: 360px) { .top10 { grid-template-columns: minmax(0, 1fr); } }
+.item.fresh { border-color: rgba(245,158,11,.45); }
+.add-song { padding: 12px; }
+.add-song h2 { margin-bottom: 8px; }
