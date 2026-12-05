@@ -491,3 +491,8 @@ html, body { overscroll-behavior-y: contain; }
 .pop-menu button:hover, .pop-menu button:active { background: rgba(255,255,255,.07); }
 .pop-menu button.danger { color: #f87171; }
 @keyframes popIn { from { opacity: 0; transform: scale(.94); } }
+
+/* v3 – a clear white plus instead of the dark ➕ emoji */
+.plus { display: inline-block; color: #fff; font-weight: 800; font-size: 1.25em; line-height: 1; vertical-align: -0.05em; }
+.btn.primary .plus { color: inherit; }
+.result .art .plus, .art .plus { font-size: 1.6rem; }

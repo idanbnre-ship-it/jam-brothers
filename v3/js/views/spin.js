@@ -8,7 +8,7 @@ import { openSong, playMode } from './song.js';
 
 const defaultActions = (r) => `${r.song.sheet ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
   <button class="btn grow" data-go="jam">🔴 לתור של הג׳אם</button>
-  <button class="btn" data-go="again">🎲 שוב</button>
+  <button class="btn" data-go="again">🎲 הגרל שוב</button>
   <button class="btn ghost" data-go="info">ℹ️</button>`;
 
 async function defaultAction(go, r, close) {

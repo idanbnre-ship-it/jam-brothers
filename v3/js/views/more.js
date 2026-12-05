@@ -30,7 +30,7 @@ export async function renderPlanned(el) {
     const prevSearch = searchFor === openId ? el.querySelector('[data-search]') : null;
     el.innerHTML = `
       <p class="muted" style="margin-top:0">אוספים שירים מראש לג׳אם הבא. כשהערב מגיע לוחצים "התחל", והשירים נכנסים לתור.</p>
-      <div class="row nowrap" style="margin-bottom:14px"><input class="input grow" data-name placeholder="שם, למשל: אצל אסף בשישי"><input class="input" type="date" data-date style="max-width:150px"><button class="btn primary" data-create>➕</button></div>
+      <div class="row nowrap" style="margin-bottom:14px"><input class="input grow" data-name placeholder="שם, למשל: אצל אסף בשישי"><input class="input" type="date" data-date style="max-width:150px"><button class="btn primary" data-create><span class="plus">+</span></button></div>
       ${list.length ? list.map((p) => `<div class="card planned-card" data-pid="${p.id}">
         <h2 data-toggle style="cursor:pointer">📅 ${esc(p.name)}<span class="spacer"></span><span class="muted small">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></h2>
         ${openId === p.id ? `

@@ -71,12 +71,12 @@ export async function renderSongs(el, _p, query) {
       return `<div class="item song-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${esc(s.artist)} · ${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div>`;
-    }).join('') : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם ➕'}</div>`;
+    }).join('') : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open })); } catch { /* */ }
   }
 
   el.innerHTML = TABS(false) + `
-    <div class="card add-song"><h2>➕ הוספת שיר</h2><div data-addsong></div></div>
+    <div class="card add-song"><h2><span class="plus">+</span> הוספת שיר</h2><div data-addsong></div></div>
     <div class="row nowrap list-tools">
       <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
       <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>

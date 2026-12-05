@@ -120,7 +120,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     const q = input.value.trim();
     box.innerHTML = items.map((s, i) => `<div role="button" tabindex="0" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? `<button type="button" class="r-add ${added.has(songKey(s.title, s.artist)) ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${added.has(songKey(s.title, s.artist)) ? '✓' : '＋'}</button>` : ''}</div>`).join('')
       + (loading ? '<div class="muted small pad">מחפש…</div>' : '')
-      + (q ? `<button type="button" class="result" data-free="1"><span class="art">➕</span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
+      + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
   };
   input.addEventListener('input', () => {
     clearTimeout(timer);
