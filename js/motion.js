@@ -105,7 +105,6 @@ function setupSegPills() {
       if (pill.dataset.at != null && +pill.dataset.at !== i) from = +pill.dataset.at;
       else if (pill.dataset.at == null && pending && pending.key === keyOf(seg) && pending.from !== i && pending.from >= 0 && performance.now() - pending.t < 2500) from = pending.from;
     }
-    if (from != null) pending = null;
     const place = (el) => { pill.style.width = `${el.offsetWidth}px`; pill.style.height = `${el.offsetHeight}px`; pill.style.transform = `translate3d(${el.offsetLeft}px, ${el.offsetTop}px, 0)`; };
     pill.classList.add('instant');
     place(its[from] || to);

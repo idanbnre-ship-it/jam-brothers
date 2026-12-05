@@ -18,11 +18,11 @@ const FILTERS = [
 const SORTS = [['plays', 'הכי מנוגנים'], ['rating', 'כוכבים'], ['recent', 'נוספו לאחרונה'], ['abc', 'א–ב']];
 const LS_KEY = K('songsView');
 
-const TABS = (pl) => `<div class="seg"><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
+const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
-    setTopSlot(TABS(true)); el.innerHTML = '<div data-pl></div>';
+    setTopSlot(TABS(true)); el.innerHTML = TABS(true, true) + '<div data-pl></div>';
     await renderPlaylists(el.querySelector('[data-pl]'));
     return;
   }
@@ -119,7 +119,7 @@ export async function renderSongs(el, _p, query) {
   }
 
   setTopSlot(TABS(false));
-  el.innerHTML = `
+  el.innerHTML = TABS(false, true) + `
     <div class="card add-song" data-sticky><h2><span class="plus">+</span> הוספת שיר</h2><div data-addsong></div></div>
     <div class="row nowrap list-tools">
       <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
