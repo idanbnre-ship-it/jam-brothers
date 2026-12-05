@@ -13,11 +13,12 @@ import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
 import { setupScrollShade } from './scrollshade.js';
 import { setupMotion } from './motion.js';
+import { setupIcons } from './icons.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
   [/^\/songs$/, renderSongs, 'songs', 'השירים שלנו'],
-  [/^\/jam$/, renderJam, 'jam', '🎸 ג׳אם'],
+  [/^\/jam$/, renderJam, 'jam', 'ג׳אם'],
   [/^\/sessions$/, renderSessions, 'jam', 'ג׳אמים קודמים'],
   [/^\/session\/([\w-]+)$/, renderSession, 'jam', 'ג׳אם', true],
   [/^\/more$/, renderMore, 'more', 'עוד'],
@@ -26,7 +27,7 @@ const routes = [
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
   [/^\/playlists$/, () => location.replace('#/songs?tab=pl'), 'songs', 'השירים שלנו'],
   [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
-  [/^\/random$/, renderRandom, 'songs', 'מה ננגן? 🎲', true],
+  [/^\/random$/, renderRandom, 'songs', 'מה ננגן?', true],
 ];
 
 let cleanup = null;
@@ -92,4 +93,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupPullToRefresh();
   setupScrollShade();
   setupMotion();
+  setupIcons();
 })();

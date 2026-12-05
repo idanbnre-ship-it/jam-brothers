@@ -56,11 +56,11 @@ export async function openSettings() {
     });
     m.querySelector('[data-disconnect]')?.addEventListener('click', () => { spotify.disconnect(); close(); toast('נותק'); refresh(); });
     const run = async (btn, full) => {
-      const label = btn.textContent;
+      const label = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'מכין גיבוי…';
       try { const r = await backupNow(full); if (r.done) { toast(full ? 'הגיבוי המלא נשמר ✅' : 'הקובץ מוכן לשליחה ✅'); refresh(); } }
       catch (err) { toast('שגיאה בגיבוי: ' + err.message); }
-      btn.disabled = false; btn.textContent = label;
+      btn.disabled = false; btn.innerHTML = label;
     };
     m.querySelector('[data-backupfull]').onclick = (e) => run(e.currentTarget, true);
     m.querySelector('[data-backuplite]').onclick = (e) => run(e.currentTarget, false);

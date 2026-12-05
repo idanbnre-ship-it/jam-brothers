@@ -34,6 +34,31 @@ export function setupMotion() {
   }, true);
 
   setupTabPill();
+  setupJamPress();
+}
+
+/** the round jam button presses like a real button: sinks under the finger, a ripple spreads
+ *  from the touch point inside the disc, a light tick, and it springs back on release */
+function setupJamPress() {
+  const a = document.querySelector('.tabbar a.tab-jam');
+  if (!a) return;
+  const disc = a.querySelector('span');
+  let t0 = 0, timer = 0;
+  const up = () => { clearTimeout(timer); timer = setTimeout(() => a.classList.remove('press'), Math.max(0, 110 - (performance.now() - t0))); };
+  a.addEventListener('pointerdown', (e) => {
+    t0 = performance.now(); clearTimeout(timer);
+    a.classList.add('press');
+    navigator.vibrate?.(8);
+    if (reduce()) return;
+    const r = disc.getBoundingClientRect();
+    const x = Math.min(Math.max(e.clientX - r.left, 6), r.width - 6), y = Math.min(Math.max(e.clientY - r.top, 6), r.height - 6);
+    const s = document.createElement('span');
+    s.className = 'ripple';
+    s.style.left = `${x}px`; s.style.top = `${y}px`; s.style.setProperty('--s', String(r.width / 4));
+    disc.appendChild(s);
+    setTimeout(() => s.remove(), 560);
+  }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => a.addEventListener(ev, up, { passive: true }));
 }
 
 /** heart pops + sparks at the tap, on an overlay (works even if the screen redraws right after) */
@@ -85,7 +110,6 @@ function setupTabPill() {
     pill.classList.toggle('instant', !animate || !last || last.classList.contains('tab-jam'));
     pill.style.width = `${r.width}px`; pill.style.height = `${r.height}px`;
     pill.style.transform = `translate(${r.left - br.left}px, ${r.top - br.top}px)`;
-    if (animate && last && last !== a && !reduce()) { const ic = a.querySelector('span'); ic.classList.remove('hop'); void ic.offsetWidth; ic.classList.add('hop'); }
     last = a;
   };
   new MutationObserver(() => place(true)).observe(bar, { subtree: true, attributes: true, attributeFilter: ['class'] });
