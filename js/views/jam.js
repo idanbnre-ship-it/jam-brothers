@@ -495,7 +495,7 @@ export async function renderJam(el, _p, query) {
 
   async function startRec() {
     try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
-    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+    const mime = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
     const chunks = [];
     const songId = ses.now?.songId || null;
     const mr = new MediaRecorder(rec.stream, mime ? { mimeType: mime } : undefined);
