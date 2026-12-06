@@ -197,6 +197,8 @@ export async function openSong(id, opts = {}) {
     let rec = null;
 
     // ── tabs
+    // the sheet keeps its full height on every tab (no jump when switching)
+    m.classList.add('sm-tall');
     const showTab = (t) => {
       m.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
