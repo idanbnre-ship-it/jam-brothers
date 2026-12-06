@@ -139,8 +139,19 @@ function setupQueueFlight() {
   badge.className = 'jam-badge'; badge.hidden = true;
   tab.appendChild(badge);
   const setCount = (n) => { badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n || ''); };
-  const refresh = () => import('./jamdraft.js').then(async (m) => { const d = await m.loadDraft(); setCount(d.ses.queue.length); }).catch(() => {});
+  // live jam: a soft equalizer behind the guitar (tall in the middle, short at the edges); calmer when no song is playing
+  const eq = document.createElement('i');
+  eq.className = 'jam-eq'; eq.setAttribute('aria-hidden', 'true');
+  const N = 13;
+  eq.innerHTML = Array.from({ length: N }, (_, i) => {
+    const t = Math.abs(i - (N - 1) / 2) / ((N - 1) / 2);
+    return `<b style="height:${Math.round(24 - 16 * t * t)}px;animation-duration:${(0.55 + ((i * 37) % 11) / 20).toFixed(2)}s;animation-delay:-${((i * 53) % 12) / 10}s"></b>`;
+  }).join('');
+  disc.prepend(eq);
+  const setLive = (d) => { const on = !!d?.ses?.startedAt; tab.classList.toggle('live', on); tab.classList.toggle('live-idle', on && !d.ses.now); };
+  const refresh = () => import('./jamdraft.js').then(async (m) => { const d = await m.loadDraft(); setCount(d.ses.queue.length); setLive(d); }).catch(() => {});
   window.addEventListener('hashchange', refresh);
+  window.addEventListener('jam:saved', () => setTimeout(refresh, 50));
   // a save right after a flight shouldn't make the number jump before the song lands
   let flying = 0;
   window.addEventListener('jam:saved', (e) => { if (!flying) setCount(e.detail.count); });
