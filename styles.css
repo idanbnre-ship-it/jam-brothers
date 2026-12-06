@@ -1323,3 +1323,11 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 @media (prefers-reduced-motion: reduce) { .hb-mini .art, .hb-mini.shuf .hb-shuf { animation: none; } .hb-fold { transition: none; } }
 .add-song.hb-add[data-sticky] { transition: box-shadow .2s ease, padding .3s ease; }
 .add-song.hb-add[data-sticky].stuck { padding-top: 10px; padding-bottom: 10px; }
+/* song sheet size between tabs: glide (sm-anim) or always full height (sm-tall) */
+.song-modal.sm-anim .sm-pane.on { animation: smPaneIn .3s ease-out; }
+@keyframes smPaneIn { from { opacity: 0; transform: translateY(6px); } }
+.song-modal.sm-tall { height: 92dvh; display: flex; flex-direction: column; }
+.song-modal.sm-tall > * { flex-shrink: 0; }
+.song-modal.sm-tall .sm-pane.on { flex: 1 0 auto; display: flex; flex-direction: column; animation: smPaneIn .3s ease-out; }
+.song-modal.sm-tall .sm-pane.on > .sm-card { flex: 1 0 auto; }
+@media (prefers-reduced-motion: reduce) { .song-modal .sm-pane.on { animation: none !important; } }
