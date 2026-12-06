@@ -298,23 +298,23 @@ details.card > summary { font-weight: 700; color: var(--text); }
 
 /* ===== redesign: songs library, live jam, center tab ===== */
 .tabbar a.tab-jam { position: relative; }
-.tabbar a.tab-jam span {
+.tabbar a.tab-jam > span {
   position: relative; overflow: hidden; isolation: isolate;
   width: 56px; height: 56px; margin-top: -26px; border-radius: 50%; color: #1b1200;
   background: #f59e0b; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 6px 18px rgba(245,158,11,.45), 0 0 0 4px var(--bg);
 }
 .tabbar a.tab-jam .ic { width: 30px; height: 30px; }
 /* a soft light passes over the button now and then, inviting a tap (not while you're already on the jam screen) */
-.tabbar a.tab-jam span::after {
+.tabbar a.tab-jam > span::after {
   content: ''; position: absolute; inset: -30%; z-index: -1; pointer-events: none;
   background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%);
   transform: translateX(-110%); animation: jam-shine 9s ease-in-out 4s infinite;
 }
-.tabbar a.tab-jam.active span::after { animation: none; opacity: 0; }
+.tabbar a.tab-jam.active > span::after { animation: none; opacity: 0; }
 @keyframes jam-shine { 0% { transform: translateX(-110%); } 11%, 100% { transform: translateX(110%); } }
-@media (prefers-reduced-motion: reduce) { .tabbar a.tab-jam span::after { animation: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tabbar a.tab-jam > span::after { animation: none; opacity: 0; } }
 .tabbar a.tab-jam.active { background: none; }
-.tabbar a.tab-jam.active span { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 6px 18px rgba(245,158,11,.6), 0 0 0 4px var(--bg), 0 0 0 6px rgba(245,158,11,.6); }
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 6px 18px rgba(245,158,11,.6), 0 0 0 4px var(--bg), 0 0 0 6px rgba(245,158,11,.6); }
 
 .chip-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .chip-scroll::-webkit-scrollbar { display: none; }
