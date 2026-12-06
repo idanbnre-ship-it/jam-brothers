@@ -1293,7 +1293,7 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 
 /* ===== Hero cards on songs, playlists and past jams ===== */
 /* songs: the sticky add-song card in hero colours; while stuck it folds down to just the search */
-.add-song.hb-add { color: #fff; border: 0; box-shadow: 0 18px 40px -16px rgba(124,58,237,.7); }
+.add-song.hb-add { color: #fff; border-color: rgba(255,255,255,.1); box-shadow: 0 18px 40px -16px rgba(124,58,237,.7); }
 .add-song.hb-add[data-sticky]::after { background: radial-gradient(120% 90% at 100% 0%, rgba(255,122,102,.5), transparent 55%), linear-gradient(150deg, rgba(109,40,217,.94), rgba(59,26,115,.94) 70%); }
 .hb-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .3s ease, opacity .25s; }
 .hb-fold > div { overflow: hidden; min-height: 0; }
@@ -1321,3 +1321,5 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 /* secondary rows under a hero: quieter buttons */
 .hb-quiet .btn { padding: 9px 12px; font-size: .9rem; background: transparent; border: 1px solid var(--line); color: var(--text); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .hb-mini .art, .hb-mini.shuf .hb-shuf { animation: none; } .hb-fold { transition: none; } }
+.add-song.hb-add[data-sticky] { transition: box-shadow .2s ease, padding .3s ease; }
+.add-song.hb-add[data-sticky].stuck { padding-top: 10px; padding-bottom: 10px; }
