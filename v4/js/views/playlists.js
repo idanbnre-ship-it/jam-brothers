@@ -24,9 +24,9 @@ export function pickNextSet(st, size = 10) {
   return [...pick];
 }
 
-async function buildNextSession() {
+async function buildNextSession(preset) {
   const st = await computeStats();
-  const pick = new Set(pickNextSet(st));
+  const pick = new Set(preset?.length ? preset : pickNextSet(st));
   if (!pick.size) { toast('הוסיפו קודם שירים לרפרטואר (במפגש או במועדפים)'); return null; }
   for (const p of st.playlists) if (p.forNext) { p.forNext = false; await db.put('playlists', p); }
   const pl = await createPlaylist(`למפגש הבא · ${new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}`, [...pick]);
@@ -38,8 +38,16 @@ async function buildNextSession() {
 export async function renderPlaylists(el) {
   const st = await computeStats();
   const favCount = st.songs.filter((s) => s.favorite).length;
+  const set = pickNextSet(st);
+  const setSongs = set.map((id) => st.per.get(id)?.song).filter(Boolean);
+  const minis = (list) => list.slice(0, 5).map((s) => songArt(s)).join('') + (list.length > 5 ? `<span class="art hb-more">+${list.length - 5}</span>` : '');
   el.innerHTML = `
-    <div class="row" style="margin-bottom:14px"><button class="btn primary grow" data-new><span class="plus">+</span> פלייליסט חדש</button><button class="btn grow" data-smart>✨ בנה למפגש הבא</button></div>
+    ${setSongs.length ? `<div class="card hero hero-big hb-set">
+      <div class="hb-top"><span class="hb-kicker">✨ לג׳אם הבא</span><span class="hb-streak">${setSongs.length} שירים</span></div>
+      <b class="hb-title">סט מוכן בלחיצה</b><small>שירים שאתם אוהבים, מועדפים שלא ניגנתם מזמן ועוד כמה חדשים</small>
+      <button class="hb-mini" data-reshuffle aria-label="סט אחר">${minis(setSongs)}<span class="hb-shuf">🎲</span></button>
+      <button class="btn primary hb-go" data-smart>בנה סט למפגש הבא</button></div>` : ''}
+    <div class="row hb-quiet" style="margin-bottom:14px"><button class="btn grow" data-new><span class="plus">+</span> פלייליסט חדש</button></div>
     <div class="list">
       <a class="item" href="#/playlist/${FAV}"><span class="art">❤️</span><span class="grow"><span class="t">המועדפים שלנו</span><span class="s">${favCount} שירים</span></span></a>
       ${st.playlists.sort((a, b) => (b.forNext - a.forNext) || b.createdAt.localeCompare(a.createdAt)).map((p) => `<a class="item" href="#/playlist/${p.id}"><span class="art">${p.forNext ? '📌' : '📜'}</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.songIds.length} שירים${p.spotifyId ? ' · מסונכרן לספוטיפיי' : ''}</span></span>${p.forNext ? '<span class="badge gold">למפגש הבא</span>' : ''}</a>`).join('')}
@@ -54,7 +62,15 @@ export async function renderPlaylists(el) {
     m.querySelector('[data-ok]').onclick = go;
     inp.onkeydown = (e) => e.key === 'Enter' && go();
   });
-  el.querySelector('[data-smart]').onclick = async () => { const pl = await buildNextSession(); if (pl) { toast('נבנה פלייליסט למפגש הבא ✨'); location.hash = '#/playlist/' + pl.id; } };
+  let cur = set;
+  el.querySelector('[data-smart]')?.addEventListener('click', async () => { const pl = await buildNextSession(cur); if (pl) { toast('נבנה פלייליסט למפגש הבא ✨'); location.hash = '#/playlist/' + pl.id; } });
+  // tap the covers for a different set
+  el.querySelector('[data-reshuffle]')?.addEventListener('click', (e) => {
+    cur = pickNextSet(st);
+    const b = e.currentTarget;
+    b.innerHTML = minis(cur.map((id) => st.per.get(id)?.song).filter(Boolean)) + '<span class="hb-shuf">🎲</span>';
+    b.classList.remove('shuf'); void b.offsetWidth; b.classList.add('shuf');
+  });
   el.querySelector('[data-import]')?.addEventListener('click', importFromSpotify);
 }
 

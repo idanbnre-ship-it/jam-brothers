@@ -1,6 +1,7 @@
 import * as db from '../db.js';
 import { computeStats, todayISO, toggleFavorite } from '../store.js';
-import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog } from '../ui.js';
+import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog, agoText, daysAgo } from '../ui.js';
+import { streakWeeks, wrapped } from '../celebrate.js';
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
 
@@ -23,16 +24,30 @@ export async function renderPastJams(el, savedId) {
   for (const m of media) { mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1; if (m.type === 'audio') recCount[m.sessionId] = (recCount[m.sessionId] || 0) + 1; }
   const planned = await listPlanned();
 
-  el.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn big grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a><a class="btn big" href="#/planned">📅 מתוכננים${planned.length ? ` (${planned.length})` : ''}</a></div>
+  const last = st.sessions[0];
+  const dates = st.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
+  const streak = Math.max(streakWeeks(dates, todayISO()), streakWeeks(dates, wk.toISOString().slice(0, 10)));
+  const lastSongs = last ? (last.entries || []).map((e) => st.per.get(e.songId)?.song).filter(Boolean) : [];
+  const loved = lastSongs.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0) || !!b.favorite - !!a.favorite)[0];
+  const rest = last ? st.sessions.slice(1) : [];
+  const hero = last ? `<div class="card hero hero-big hb-last ${last.id === savedId ? 'just-saved' : ''}" data-sid="${last.id}">
+      <div class="hb-top"><span class="hb-kicker">הג׳אם האחרון · ${agoText(daysAgo(last.date))}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
+      <b class="hb-title">${fmtDate(last.date)}</b>
+      <small>${lastSongs.length ? `${lastSongs.length === 1 ? 'שיר אחד' : `${lastSongs.length} שירים`}${loved ? ` · הכי אהבתם: <bdi>${esc(loved.title)}</bdi>` : ''}` : 'אין שירים'}${recCount[last.id] ? ` · ${recCount[last.id]} הקלטות` : ''}</small>
+      ${lastSongs.length ? `<div class="hb-mini">${lastSongs.slice(0, 5).map((s) => songArt(s)).join('')}${lastSongs.length > 5 ? `<span class="art hb-more">+${lastSongs.length - 5}</span>` : ''}</div>` : ''}
+      <div class="hb-acts">${lastSongs.length ? '<button class="btn primary hb-go" data-wrapped>✨ לסיכום הג׳אם</button>' : ''}<a class="btn hb-sec" href="#/session/${last.id}">פרטים</a></div>
+    </div>` : '';
+  el.innerHTML = `${hero}<div class="row hb-quiet" style="margin-bottom:14px"><a class="btn grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a><a class="btn" href="#/planned">📅 מתוכננים${planned.length ? ` (${planned.length})` : ''}</a></div>
     <div data-backup-banner></div>
     ${planned.length ? `<h2 class="section-title">📅 ג׳אמים מתוכננים</h2><div class="list" style="margin-bottom:16px">${planned.map((p) => `<a class="item planned" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span></a>`).join('')}</div>` : ''}
-    <h2 class="section-title">📚 ג׳אמים קודמים</h2>
-    ${st.sessions.length ? `<div class="list">${st.sessions.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
+    ${rest.length ? `<h2 class="section-title">📚 ג׳אמים קודמים יותר</h2>` : ''}
+    ${rest.length ? `<div class="list">${rest.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
       <span class="art">🎸</span>
       <span class="grow"><span class="t">${fmtDate(s.date)}</span>
       <span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${s.people?.length ? '👥 ' + s.people.map(esc).join(', ') + ' · ' : ''}${(s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean).map((t) => `<bdi>${esc(t)}</bdi>`).join(' · ') || 'אין שירים'}</span></span>
       ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${recCount[s.id] ? `<span class="badge gold">${recCount[s.id]} 🎙️</span>` : ''}${mediaCount[s.id] - (recCount[s.id] || 0) > 0 ? `<span class="badge">${mediaCount[s.id] - (recCount[s.id] || 0)} 📷</span>` : ''}
-    </a>`).join('')}</div>` : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
+    </a>`).join('')}</div>` : last ? '' : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
+  el.querySelector('[data-wrapped]')?.addEventListener('click', () => wrapped(last.id));
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
   if (savedId) {

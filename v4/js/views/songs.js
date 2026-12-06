@@ -120,7 +120,10 @@ export async function renderSongs(el, _p, query) {
 
   setTopSlot(TABS(false));
   el.innerHTML = TABS(false, true) + `
-    <div class="card add-song" data-sticky><h2><span class="plus">+</span> הוספת שיר</h2><div data-addsong></div></div>
+    <div class="card add-song hb-add" data-sticky><div class="hb-fold"><div>
+      <div class="hb-top"><span class="hb-kicker">הספרייה שלנו · ${st.songs.length} שירים</span>${st.songs.some((s) => s.favorite) ? `<span class="hb-streak">${st.songs.filter((s) => s.favorite).length} מועדפים ❤️</span>` : ''}</div>
+      <b class="hb-title">מה מוסיפים היום?</b><small>חפשו בשם, או לחצו על המיקרופון ואמרו את השם בקול</small></div></div>
+      <div data-addsong></div></div>
     <div class="row nowrap list-tools">
       <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
       <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
