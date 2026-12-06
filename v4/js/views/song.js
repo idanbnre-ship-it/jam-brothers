@@ -9,6 +9,7 @@ import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
 import { morphIntoModal } from '../motion.js';
+import { startRec, stopRec, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -194,7 +195,6 @@ export async function openSong(id, opts = {}) {
     morphIntoModal(m.querySelector('.art.lg'), m);
     const $ = (s) => m.querySelector(s);
     const urls = [];
-    let rec = null;
 
     // ── tabs
     // the sheet keeps its full height on every tab (no jump when switching)
@@ -469,44 +469,34 @@ export async function openSong(id, opts = {}) {
       }
     });
 
-    // ── record button
+    // ── record button: the app-wide recorder, so the take keeps going after this sheet closes
     const recBtn = $('[data-rec]'), recTxt = $('[data-rect]');
     let recTick = 0;
-    const stopRec = () => { const r = rec; rec = null; clearInterval(recTick); r?.mr?.state !== 'inactive' && r?.mr?.stop(); r?.stream?.getTracks().forEach((t) => t.stop()); recBtn.classList.remove('on'); recTxt.textContent = 'הקלט'; };
-    recBtn.onclick = async () => {
-      if (rec) { stopRec(); return; }
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
-      const mime = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || '';
-      const chunks = [];
-      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      rec = { mr, stream, t0: Date.now() };
-      mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-      mr.onstop = async () => {
-        const type = mr.mimeType || 'audio/webm';
-        const blob = new Blob(chunks, { type });
-        if (!blob.size) return;
-        const d = await loadDraft();
-        const inJam = !!d?.ses?.startedAt;
-        const item = { id: db.uid(), sessionId: inJam ? d.ses.id : null, songId: id, type: 'audio', name: `${song.title} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() };
-        if (inJam) { d.media.push(item); await saveDraft(d); } else await db.put('media', item);
-        recs = await loadRecs();
-        if (m.isConnected) { drawRecs(); showTab('rc'); }
-        toast(inJam ? 'ההקלטה נשמרה עם השיר ועם הג׳אם 🎙️' : 'ההקלטה נשמרה עם השיר 🎙️');
-        refresh();
-      };
-      mr.start(1000);
-      recBtn.classList.add('on');
-      recTxt.textContent = 'מקליט… 0:00';
-      recTick = setInterval(() => { const s = Math.floor((Date.now() - rec.t0) / 1000); recTxt.textContent = `מקליט… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+    const paintRec = () => {
+      const mine = isRecording(id), other = isRecording() && !mine;
+      recBtn.classList.toggle('on', mine);
+      clearInterval(recTick);
+      if (mine) { const t = () => { recTxt.textContent = `מקליט… ${fmtRec(recElapsed())}`; }; t(); recTick = setInterval(t, 500); }
+      else recTxt.textContent = other ? 'מקליט שיר אחר' : 'הקלט';
     };
+    const offRec = onRec(async (ev) => {
+      if (!m.isConnected) return;
+      paintRec();
+      if (ev.type === 'saved' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); showTab('rc'); }
+    });
+    recBtn.onclick = async () => {
+      if (isRecording(id)) { stopRec(); return; }
+      if (isRecording()) { openRecSheet(); return; }
+      await startRec(song);
+    };
+    paintRec();
 
     $('[data-close]').onclick = close;
     // cleanup when the modal goes away (closing, or a route change wiping it)
     new MutationObserver((_, obs) => {
       if (m.isConnected) return;
       obs.disconnect();
-      if (rec) stopRec();
+      clearInterval(recTick); offRec();
       m.querySelectorAll('audio').forEach((a) => a.pause());
       setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);
@@ -533,11 +523,13 @@ export function playMode(song) {
   ov.innerHTML = `
     <div class="pm-top"><button class="pm-btn" data-x aria-label="סגור">✕</button>
       <div class="grow pm-title"><b>${esc(song.title)}</b><span>${esc(song.artist)}</span></div>
+      <button class="pm-recchip" data-recchip hidden aria-label="פתח את ההקלטה"><i></i><span data-rectime>0:00</span></button>
       <button class="pm-btn" data-tdown aria-label="טון למטה">♭</button><span class="pm-val" data-tval>0</span><button class="pm-btn" data-tup aria-label="טון למעלה">♯</button>
     </div>
     <div class="pm-scroll" data-scroll><div class="sheet pm-sheet" dir="${he ? 'rtl' : 'ltr'}" data-sheet></div><div style="height:70vh"></div></div>
     <div class="pm-bar">
       <button class="pm-btn" data-fdown>A−</button><button class="pm-btn" data-fup>A+</button>
+      <button class="pm-mic" data-pmrec aria-label="הקלט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i class="sq"></i></button>
       <button class="pm-play" data-toggle>▶</button>
       <div class="pm-speed"><span>🐢</span><input type="range" min="4" max="80" step="1" value="${speed}" data-speed><span>🐇</span></div>
     </div>`;
@@ -574,7 +566,23 @@ export function playMode(song) {
   // keep the screen awake even before pressing play
   navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
 
+  // recording from the chords screen: it keeps going after leaving (see bgrec.js)
+  const paintRec = () => {
+    const mine = isRecording(song.id), other = isRecording() && !mine;
+    ov.classList.toggle('pm-recording', mine);
+    $('[data-pmrec]').setAttribute('aria-label', mine ? 'עצור ושמור' : other ? 'מקליט שיר אחר' : 'הקלט');
+    $('[data-recchip]').hidden = !isRecording();
+  };
+  const offRec = onRec(paintRec);
+  paintRec();
+  $('[data-pmrec]').onclick = async () => {
+    if (isRecording(song.id)) { const item = await stopRec(); if (item) openRecSheet(item, song); return; }
+    if (isRecording()) { openRecSheet(); return; }
+    await startRec(song);
+  };
+  $('[data-recchip]').onclick = () => openRecSheet();
   const close = () => {
+    offRec();
     setPlaying(false); persist();
     wake?.release?.().catch(() => {});
     document.removeEventListener('visibilitychange', onVis);
