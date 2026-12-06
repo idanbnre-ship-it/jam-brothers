@@ -8,7 +8,7 @@ import { renderRandom } from './views/random.js';
 import { renderSongs } from './views/songs.js';
 import { renderJam, renderShared } from './views/jam.js';
 import { renderMore, renderPlanned } from './views/more.js';
-import { IS_PREVIEW, ENV } from './config.js';
+import { IS_PREVIEW } from './config.js';
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
 import { setupScrollShade, setupStickyBlocks } from './scrollshade.js';
@@ -81,7 +81,8 @@ function hideSplash() {
   setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
 }
 window.addEventListener('hashchange', () => route());
-if (IS_PREVIEW) { document.body.classList.add('is-preview'); document.querySelector('.tb-end').insertAdjacentHTML('beforeend', `<span class="preview-badge" title="גרסת ניסיון">${/^v\d+$/.test(ENV) ? 'גרסה ' + ENV.slice(1) : 'ניסיון'}</span>`); }
+// the version label lives in More → about, not in the top bar
+if (IS_PREVIEW) document.body.classList.add('is-preview');
 $('#btn-settings').onclick = openSettings;
 $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
