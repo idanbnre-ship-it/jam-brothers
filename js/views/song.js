@@ -376,6 +376,7 @@ export async function openSong(id, opts = {}) {
             <button role="menuitem" data-rename="${i}">✏️ שינוי שם</button>
             <a role="menuitem" href="${u}" download="${esc(nm)}.${ext}" data-dl>📥 הורדה (${ext.toUpperCase()})</a>
             ${ext === 'm4a' ? `<a role="menuitem" href="${u}" download="${esc(nm)}.m4r">🔔 הורדה כרינגטון (M4R)</a>` : ''}
+            ${ext !== 'mp3' ? `<button role="menuitem" data-mp3="${i}">🎵 הורדה כ-MP3</button>` : ''}
             <hr><button role="menuitem" class="sm-red" data-delrec="${i}">🗑️ מחיקת ההקלטה</button></span></span></span>`;
         const sub = `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}`;
         return i === 0
@@ -440,6 +441,20 @@ export async function openSong(id, opts = {}) {
           inp.onkeydown = (ev) => ev.key === 'Enter' && ok();
           mm.querySelector('[data-no]').onclick = cl;
         });
+        return;
+      }
+      const mp = e.target.closest('[data-mp3]');
+      if (mp) {
+        const r = recs[+mp.dataset.mp3];
+        toast('ממיר ל-MP3… זה לוקח כמה שניות');
+        try {
+          const { toMp3 } = await import('../mp3.js');
+          const out = await toMp3(r.blob);
+          const u = URL.createObjectURL(out);
+          const a = document.createElement('a'); a.href = u; a.download = `${safeFile(baseName(r))}.mp3`; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(u), 60000);
+          toast(`ה-MP3 מוכן (${fmtSize(out.size)}) 🎵`);
+        } catch (err) { console.warn(err); toast('ההמרה ל-MP3 לא הצליחה בטלפון הזה'); }
         return;
       }
       const dl = e.target.closest('[data-delrec]');
