@@ -146,7 +146,8 @@ export function openRecSheet(saved = null, savedSong = null) {
           <div class="rsh-acts"><button class="btn" data-rp>${cur.pausedAt ? '▶ המשך' : '❚❚ השהה'}</button>
             <button class="rsh-stop" data-rstop aria-label="עצור ושמור"></button>
             <button class="btn" data-rchords>🎸 לאקורדים</button></div>
-          <p class="rsh-note">ההקלטה ממשיכה גם כשסוגרים את החלון ועוברים מסך. המסך יישאר דלוק עד שעוצרים.</p>`;
+          <p class="rsh-note">ההקלטה ממשיכה גם כשסוגרים את החלון ועוברים מסך. המסך יישאר דלוק עד שעוצרים.</p>
+          <button class="rsh-vm" data-rvm>📲 צריך להקליט עם מסך נעול? הקלט ברשמקול</button>`;
         wake();
         return;
       }
@@ -162,6 +163,7 @@ export function openRecSheet(saved = null, savedSong = null) {
       if (m.isConnected) draw(); else off();
     });
     box.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-rvm]')) { close(); recordInVoiceMemos(); return; }
       if (e.target.closest('[data-rp]')) togglePause();
       if (e.target.closest('[data-rstop]')) { if (!(await stopRec())) close(); }
       if (e.target.closest('[data-rchords]')) { const s = song; close(); if (document.querySelector('.play-mode')) return; const { playMode } = await import('./views/song.js'); playMode(s); }
@@ -169,4 +171,48 @@ export function openRecSheet(saved = null, savedSong = null) {
     });
     draw();
   }, () => { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); });
+}
+
+// ── recording in the iPhone's own Voice Memos (keeps going with the screen locked), through a Shortcut
+export const VM_SHORTCUT = 'הקלטת ג׳אם';
+const runShortcut = () => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(VM_SHORTCUT); };
+
+export function vmHelpHTML() {
+  return `<ol class="vm-steps">
+    <li>פותחים את אפליקציית <b>קיצורים</b> (Shortcuts) ולוחצים <b>＋</b> ליצירת קיצור חדש.</li>
+    <li><b>הוספת פעולה</b> ← מחפשים <b>רשמקול</b> (Voice Memos) ובוחרים את פעולת ההקלטה. אם אין כזו בגרסה שלך, בוחרים <b>הקלט שמע</b> ואחריה <b>שמור קובץ</b>.</li>
+    <li>קוראים לקיצור בדיוק: <b class="vm-name">${esc(VM_SHORTCUT)}</b></li>
+    <li>זהו. מעכשיו "הקלט ברשמקול" מפעיל אותו. בסוף מחזירים את ההקלטה לשיר עם <b>ייבוא הקלטה</b> (משתפים מרשמקול ל"שמור בקבצים", ואז בוחרים אותה מכאן).</li>
+  </ol>`;
+}
+
+/** first time: how to set it up; after that: straight to the shortcut */
+export async function recordInVoiceMemos(force = false) {
+  if (!force && await db.kvGet('vmReady', false)) { runShortcut(); return; }
+  modal(`<h2>🎙️ הקלטה ברשמקול</h2>
+    <p class="muted" style="margin-top:0">רשמקול ממשיכה להקליט גם כשהמסך נעול. מגדירים פעם אחת קיצור קטן:</p>
+    ${vmHelpHTML()}
+    <div class="row"><button class="btn primary" data-vmgo>הגדרתי, הפעל</button><button class="btn" data-vmno>אחר כך</button></div>`, (m, close) => {
+    m.querySelector('[data-vmgo]').onclick = async () => { await db.kvSet('vmReady', true); close(); runShortcut(); };
+    m.querySelector('[data-vmno]').onclick = close;
+  });
+}
+
+/** bring a recording file (from Voice Memos via Files, or anywhere) into a song */
+export function importRecording(song) {
+  return new Promise((resolve) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'audio/*,.m4a,.mp3,.wav,.aac,.caf,.webm';
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) { resolve(null); return; }
+      const item = { id: db.uid(), sessionId: null, songId: song.id, type: 'audio', name: f.name || `${song.title}.m4a`, mime: f.type || 'audio/mp4', size: f.size, blob: f, createdAt: new Date().toISOString(), imported: true };
+      await db.put('media', item);
+      toast('ההקלטה נוספה לשיר 🎙️');
+      emit({ type: 'saved', item, song });
+      refresh();
+      resolve(item);
+    };
+    inp.click();
+  });
 }

@@ -9,7 +9,7 @@ import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
 import { morphIntoModal } from '../motion.js';
-import { startRec, stopRec, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet } from '../bgrec.js';
+import { startRec, stopRec, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -139,6 +139,9 @@ export async function openSong(id, opts = {}) {
             <span data-pls>${st.playlists.map((pl) => `<button role="menuitemcheckbox" aria-checked="${pl.songIds.includes(id)}" data-pl="${pl.id}"><i class="sm-ck"></i>${esc(pl.name)}</button>`).join('')}</span>
             <span class="sm-newpl" data-newplrow hidden><input class="input" data-newpl placeholder="שם הפלייליסט…"><button class="btn small" data-addpl>הוסף</button></span>
             <button role="menuitem" class="sm-new" data-shownewpl>＋ פלייליסט חדש…</button>
+            <span class="sm-mh">הקלטה</span>
+            <button role="menuitem" data-vm>📲 הקלט ברשמקול</button>
+            <button role="menuitem" data-recimport>📥 ייבוא הקלטה לשיר</button>
             <hr>
             <button role="menuitem" data-editloop>✏️ עריכת לופ למאשאפ</button>
             <button role="menuitem" class="sm-red" data-del>🗑️ מחיקה מהשירים</button>
@@ -239,6 +242,8 @@ export async function openSong(id, opts = {}) {
     // ── ⋯ menu: jam + playlists + loop + delete
     $('[data-addnow]').onclick = async () => { const ok = await addToCurrentJam(id); toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור'); refresh(); };
     $('[data-assign]').onclick = () => { close(); assignToJam(song); };
+    $('[data-vm]').onclick = () => recordInVoiceMemos();
+    $('[data-recimport]').onclick = () => importRecording(song);
     $('[data-pls]').onclick = async (e) => {
       const b = e.target.closest('[data-pl]');
       if (!b) return;
