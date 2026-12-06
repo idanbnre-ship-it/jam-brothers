@@ -1,11 +1,12 @@
-// Song screen (modal): favourite + rating, playlists, chords, lyrics sheet and full-screen "play now" mode.
+// Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
+// mashup / recordings, and the full-screen "play now" mode.
 import * as db from '../db.js';
-import { computeStats } from '../store.js';
+import { computeStats, mashupPool, songKey, ensureSong } from '../store.js';
 import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo } from '../ui.js';
-import { parseProgression, progName, keyFromChords, keyName } from '../music.js';
+import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
-import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent } from '../jamdraft.js';
+import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
 import { morphIntoModal } from '../motion.js';
 
@@ -62,87 +63,161 @@ export async function deleteSong(song) {
   return true;
 }
 
+const LOVED_MIN = 10; // "שיר אהוב!" only above this many plays
+
+const fmtSec = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–:––');
+const shortKey = (k, t = 0) => (k ? chordName({ root: (k.root + t + 120) % 12, quality: k.mode === 'min' ? 'min' : 'maj' }) : '');
+/** a stable, pretty waveform for a recording (we don't decode the audio just to draw bars) */
+function waveBars(seed, n) {
+  let h = 2166136261;
+  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const out = [];
+  for (let i = 0; i < n; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177); const r = ((h >>> 0) % 1000) / 1000; out.push(Math.round(22 + 78 * Math.abs(Math.sin(i * .45 + r * 2)) * (.55 + r * .45))); }
+  return out;
+}
+function searchLinks(song) {
+  const q = `${song.title} ${song.artist || ''}`.trim();
+  const g = (site) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`)}`;
+  const all = { tab4u: ['Tab4U', g('tab4u.com')], nagnu: ['נגנו', g('nagnu.co.il')], ug: ['Ultimate Guitar', `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`] };
+  const first = song.lang === 'he' ? 'tab4u' : 'ug';
+  return { first: all[first], rest: Object.entries(all).map(([k, v]) => ({ k, label: v[0], href: v[1] })) };
+}
+const GHOST = `<div class="sm-ghost" aria-hidden="true">${[['בית', ['Am        F', 'C         G']], ['פזמון', ['F    G    Am', 'F    G    C']], ['בית 2', ['Am        F']]]
+  .map(([h, rows]) => `<div class="gh">${h}</div>${rows.map((c, i) => `<div class="gc">${c}</div><div class="gl" style="width:${[78, 62, 84, 58, 70][i + h.length % 3]}%"></div>`).join('')}`).join('')}</div>`;
+
 /** opts.focus === 'lyrics': open straight at the lyrics & chords card (e.g. tapping מילים when there are none yet) */
 export async function openSong(id, opts = {}) {
   const song = await db.get('songs', id);
   if (!song) return;
   const st = await computeStats();
   const p = st.per.get(id);
+  const plays = p?.plays || 0;
   const q = encodeURIComponent(`${song.title} ${song.artist}`);
   const he = song.lang === 'he';
-  const chordSite = he
-    ? `https://www.google.com/search?q=${encodeURIComponent('site:tab4u.com ' + song.title + ' ' + song.artist)}`
-    : `https://www.ultimate-guitar.com/search.php?search_type=title&value=${q}`;
-  const recs = (await db.getAll('media')).filter((m) => m.songId === id && m.type === 'audio').sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const links = searchLinks(song);
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
-  const allSeq = song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords));
+  const draft = await loadDraft();
+  const live = !!draft?.ses?.startedAt;
+  const loadRecs = async () => [...(await db.getAll('media')), ...((await loadDraft())?.media || [])]
+    .filter((m) => m.songId === id && m.type === 'audio' && m.blob)
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  let recs = await loadRecs();
+  const chordsOf = () => (song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
+  const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.sheet && guessLoop(song.sheet); return g ? parseProgression(g) : null; };
+  const pool = await mashupPool();
+  const matchesFor = (loop) => (loop ? findMatches(loop, pool).filter((m) => songKey(m.song.title, m.song.artist) !== songKey(song.title, song.artist)).slice(0, 12) : []);
+  let transpose = 0;
+  let matches = matchesFor(loopOf());
+  const cover = song.artwork ? `style="--cov:url('${esc(song.artwork)}')"` : '';
+  const recDate = (m) => fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false);
 
   modal(`
-    <div class="row nowrap" style="margin-bottom:12px">${songArt(song, 'lg')}
-      <div class="grow"><h2 style="margin:0">${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
-        <div style="margin-top:6px">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div>
-      </div></div>
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn fav-btn ${song.favorite ? 'on' : ''}" data-fav>${song.favorite ? '❤️ במועדפים' : '🤍 הוסף למועדפים'}</button>
-      <button class="btn primary grow" data-play>▶️ נגן עכשיו</button>
-    </div>
-    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-      <div class="tile"><b>${p?.plays || 0}</b><span>פעמים ניגנו</span></div>
-      <div class="tile">${recs.length ? `<b>${recs.length}</b><span>${recs.length === 1 ? 'הקלטה' : 'הקלטות'}</span>` : '<b class="dim">–</b><span>אין הקלטות</span>'}</div>
-      <div class="tile"><b class="when">${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div>
-    </div>
-    <button class="btn block" data-assign style="margin-bottom:12px">🎸 שיוך לג׳אם (עכשיו או עתידי)</button>
-    ${recs.length ? `<div class="card"><h2>🎙️ הקלטות של השיר (${recs.length})</h2><div class="list">${recs.map((m) => `<div class="rec-card"><span class="grow"><small class="muted">${fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false)}</small><audio src="${URL.createObjectURL(m.blob)}" controls preload="none"></audio></span></div>`).join('')}</div></div>` : ''}
-
-    <div class="card" data-lyricscard><h2>📜 מילים ואקורדים<span class="spacer"></span>${allSeq.length ? `<span class="badge">${keyName(keyFromChords(allSeq))}</span>` : ''}</h2>
-      <div data-sheetview>${song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : `<p class="muted small" style="margin-top:0">עוד אין מילים לשיר הזה. פתחו את האתר, העתיקו את המילים עם האקורדים והדביקו כאן.</p>`}</div>
-      <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
-      <div class="row" style="margin-top:8px">
-        <a class="btn" target="_blank" rel="noopener" href="${chordSite}" data-chordsite>🔎 ${he ? 'חפש בטאב4יו' : 'חפש ב-Ultimate Guitar'}</a>
-        <button class="btn" data-paste>📋 הדבק</button>
-        <button class="btn ghost" data-editsheet>✏️ ${song.sheet ? 'עריכה' : 'כתיבה ידנית'}</button>
+    <div class="sm-hd ${song.artwork ? 'has-cov' : ''}" ${cover}>
+      <div class="sm-grip" aria-hidden="true"></div>
+      <div class="sm-id">${songArt(song, 'lg')}
+        <div class="grow sm-tt"><h2>${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
+          <div class="sm-rate">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div></div>
+        <button class="sm-heart ${song.favorite ? 'on' : ''}" data-fav aria-label="${song.favorite ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}">${song.favorite ? '❤️' : '🤍'}</button>
       </div>
+      <div class="sm-acts">
+        <button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button>
+        <span class="sm-dd"><button class="btn" data-dd aria-haspopup="menu">🎧 האזנה<i class="sm-car">▾</i></button>
+          <span class="sm-menu" role="menu">
+            <a role="menuitem" target="_blank" rel="noopener" href="${song.spotifyId ? `https://open.spotify.com/track/${esc(song.spotifyId)}` : `https://open.spotify.com/search/${q}`}">🟢 Spotify</a>
+            <a role="menuitem" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">▶ YouTube</a></span></span>
+        <span class="sm-dd"><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: הוספה לג׳אם ולפלייליסט, מחיקה"><i class="sm-dots"></i></button>
+          <span class="sm-menu end" role="menu" data-more>
+            <span class="sm-mh">הוספה</span>
+            <button role="menuitem" data-addnow>🔴 ${live ? 'לתור של הג׳אם עכשיו' : 'לג׳אם עכשיו (פותח ג׳אם)'}</button>
+            <button role="menuitem" data-assign>📅 לג׳אם עתידי…</button>
+            <span class="sm-mh">פלייליסטים</span>
+            <span data-pls>${st.playlists.map((pl) => `<button role="menuitemcheckbox" aria-checked="${pl.songIds.includes(id)}" data-pl="${pl.id}"><i class="sm-ck"></i>${esc(pl.name)}</button>`).join('')}</span>
+            <span class="sm-newpl" data-newplrow hidden><input class="input" data-newpl placeholder="שם הפלייליסט…"><button class="btn small" data-addpl>הוסף</button></span>
+            <button role="menuitem" class="sm-new" data-shownewpl>＋ פלייליסט חדש…</button>
+            <hr>
+            <button role="menuitem" data-editloop>✏️ עריכת לופ למאשאפ</button>
+            <button role="menuitem" class="sm-red" data-del>🗑️ מחיקה מהשירים</button>
+          </span></span>
+      </div>
+      ${plays > LOVED_MIN ? `<button class="sm-alert" data-loved aria-expanded="false"><span class="sm-bulb" aria-hidden="true"></span><span class="grow"><b>שיר אהוב!</b> נוגן ${plays} פעמים :)</span><i class="sm-car">▾</i></button>
+      <div class="sm-stats" data-stats><div><div class="sm-wr">
+        <div class="c1"><b>${plays}</b><span>פעמים ניגנו</span></div>
+        <div class="c2"><b data-reccount>${recs.length || '–'}</b><span>הקלטות</span></div>
+        <div class="c3"><b>${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div></div></div></div>` : ''}
+    </div>
+
+    <div class="seg sm-tabs" data-tabs role="tablist">
+      <button class="on" data-tab="ly" role="tab">מילים ואקורדים</button>
+      <button data-tab="ma" role="tab">מאשאפ<em class="sm-badge" data-macount></em></button>
+      <button data-tab="rc" role="tab" data-rctab hidden>הקלטות (<span data-rcn>0</span>)</button>
+    </div>
+
+    <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
+      <div class="sm-ch"><h3>מילים ואקורדים</h3>
+        <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
+        <button class="btn sm-ico" data-editsheet hidden aria-label="עריכת המילים">✏️</button>
+        <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      </div>
+      <div class="chips sm-strip" data-strip hidden></div>
+      <div data-sheetview></div>
+      <div class="sm-empty" data-empty hidden>${GHOST}
+        <div class="sm-emsg"><b>עוד אין מילים ואקורדים</b><small>מוצאים את השיר באתר, מעתיקים את הכל וחוזרים. כפתור ההדבקה יחכה לכם כאן.</small>
+          <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
+            <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
+          <span class="row sm-erow"><button class="btn" data-paste>📋 הדבק</button><button class="btn" data-write>✏️ כתיבה ידנית</button></span>
+          <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
+      <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div data-sheetedit hidden style="margin-top:10px">
         <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
         <div class="row" style="margin-top:8px"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card"><h2><span class="plus">+</span> הוספה לפלייליסט</h2>
-      <div class="row" data-pls>${st.playlists.map((pl) => `<button class="btn ${pl.songIds.includes(id) ? 'in' : ''}" data-pl="${pl.id}">${pl.songIds.includes(id) ? '✓ ' : ''}${esc(pl.name)}</button>`).join('')}</div>
-      <div class="row nowrap" style="margin-top:8px"><input class="input grow" data-newpl placeholder="פלייליסט חדש…"><button class="btn" data-addpl><span class="plus">+</span> צור והוסף</button></div>
-    </div>
+    <div class="sm-pane" data-pane="ma"><div class="card sm-card">
+      <div class="sm-ch"><h3>לופ אקורדים למאשאפ</h3></div>
+      <div data-mashup></div>
+      <div data-loopedit hidden style="margin-top:10px">
+        <p class="muted small" style="margin:0 0 6px">שורה לכל חלק, למשל <span class="chords-ltr">פזמון: C G Am F</span></p>
+        <textarea class="input chords-ltr" rows="3" data-chords style="direction:ltr;text-align:left" placeholder="בית: Am F C G">${esc(sectionsToText(song.sections))}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn primary" data-save>שמירת לופ</button><button class="btn ghost" data-cancelloop>ביטול</button></div>
+      </div>
+    </div></div>
 
-    <details class="card"><summary>🎸 לופ אקורדים למאשאפ ${song.sections?.length ? `<span class="chords-ltr small">· ${esc(song.sections[0].chords)}</span>` : ''}</summary>
-      <p class="muted small">שורה לכל חלק, למשל <span class="chords-ltr">פזמון: C G Am F</span>. מתמלא אוטומטית כשמדביקים מילים ואקורדים.</p>
-      <textarea class="input chords-ltr" rows="3" data-chords style="direction:ltr;text-align:left" placeholder="בית: Am F C G">${esc(sectionsToText(song.sections))}</textarea>
-      <button class="btn" data-save style="margin-top:8px">שמירת לופ</button>
-    </details>
+    <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch"><h3>הקלטות של השיר</h3></div><div data-recs></div></div></div>
 
-    <div class="row">
-      ${song.spotifyId ? `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/track/${esc(song.spotifyId)}">🟢 ספוטיפיי</a>` : `<a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">🟢 ספוטיפיי</a>`}
-      <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">▶️ יוטיוב</a>
-      <button class="btn danger" data-del>מחיקה</button>
-    </div>`, (m, close) => {
+    <div class="sm-foot"><button class="btn block" data-close>סגור</button></div>`, (m, close) => {
+    m.classList.add('song-modal');
     morphIntoModal(m.querySelector('.art.lg'), m);
     const $ = (s) => m.querySelector(s);
-    if (opts.focus === 'lyrics') {
-      const card = m.querySelector('[data-lyricscard]');
-      setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
-    }
+    const urls = [];
+    let rec = null;
 
-    // ❤️ favourites
+    // ── tabs
+    const showTab = (t) => {
+      m.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+      m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
+    };
+    $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+
+    // ── dropdowns: one open at a time, close on outside tap
+    const closeMenus = (except) => m.querySelectorAll('.sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-dd]');
+      if (b) { const dd = b.parentElement; closeMenus(dd); dd.classList.toggle('open'); e.stopPropagation(); return; }
+      if (!e.target.closest('.sm-menu') || e.target.closest('a, [data-addnow], [data-assign], [data-editloop], [data-del]')) closeMenus();
+    });
+
+    // ── header: heart, stars, loved → stats
     $('[data-fav]').onclick = async (e) => {
       const btn = e.currentTarget;
       song.favorite = !song.favorite;
       await db.put('songs', song);
       btn.classList.toggle('on', song.favorite);
-      btn.textContent = song.favorite ? '❤️ במועדפים' : '🤍 הוסף למועדפים';
+      btn.innerHTML = song.favorite ? '❤️' : '🤍';
+      btn.setAttribute('aria-label', song.favorite ? 'הסרה מהמועדפים' : 'הוספה למועדפים');
       toast(song.favorite ? 'נוסף למועדפים ❤️' : 'הוסר מהמועדפים');
       refresh();
     };
-    $('[data-assign]').onclick = () => { close(); assignToJam(song); };
-    // ★ rating
     $('[data-rating]').onclick = async (e) => {
       const b = e.target.closest('[data-star]');
       if (!b) return;
@@ -153,11 +228,56 @@ export async function openSong(id, opts = {}) {
       toast(song.rating ? `דירוג: ${'★'.repeat(song.rating)}` : 'הדירוג הוסר');
       refresh();
     };
+    $('[data-loved]')?.addEventListener('click', (e) => { const on = m.classList.toggle('stats-open'); e.currentTarget.setAttribute('aria-expanded', on); });
 
-    // 📜 sheet
-    const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; };
+    // ── ⋯ menu: jam + playlists + loop + delete
+    $('[data-addnow]').onclick = async () => { const ok = await addToCurrentJam(id); toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור'); refresh(); };
+    $('[data-assign]').onclick = () => { close(); assignToJam(song); };
+    $('[data-pls]').onclick = async (e) => {
+      const b = e.target.closest('[data-pl]');
+      if (!b) return;
+      const pl = await db.get('playlists', b.dataset.pl);
+      const has = pl.songIds.includes(id);
+      pl.songIds = has ? pl.songIds.filter((x) => x !== id) : [...pl.songIds, id];
+      await db.put('playlists', pl);
+      b.setAttribute('aria-checked', !has);
+      toast(has ? `הוסר מ"${pl.name}"` : `נוסף ל"${pl.name}" 🎶`);
+      refresh();
+    };
+    $('[data-shownewpl]').onclick = () => { $('[data-newplrow]').hidden = false; $('[data-shownewpl]').hidden = true; $('[data-newpl]').focus(); };
+    const addNew = async () => {
+      const name = $('[data-newpl]').value.trim();
+      if (!name) { $('[data-newpl]').focus(); return; }
+      const pl = await db.put('playlists', { id: db.uid(), name, songIds: [id], forNext: false, createdAt: new Date().toISOString() });
+      $('[data-pls]').insertAdjacentHTML('beforeend', `<button role="menuitemcheckbox" aria-checked="true" data-pl="${pl.id}"><i class="sm-ck"></i>${esc(name)}</button>`);
+      $('[data-newpl]').value = ''; $('[data-newplrow]').hidden = true; $('[data-shownewpl]').hidden = false;
+      toast(`נוצר "${name}" והשיר נוסף 🎶`);
+      refresh();
+    };
+    $('[data-addpl]').onclick = addNew;
+    $('[data-newpl]').onkeydown = (e) => e.key === 'Enter' && addNew();
+    $('[data-del]').onclick = async () => { if (!(await deleteSong(song))) return; close(); refresh(); };
+
+    // ── lyrics & chords
+    const drawLyrics = () => {
+      const has = !!song.sheet;
+      const seq = chordsOf();
+      const key = seq.length ? keyFromChords(seq) : null;
+      $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
+      $('[data-empty]').hidden = has;
+      $('[data-editsheet]').hidden = !has;
+      $('[data-play]').hidden = !has && !song.sections?.length;
+      $('[data-keybox]').hidden = !has || !key;
+      if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
+      const loop = loopOf();
+      $('[data-strip]').hidden = !loop;
+      $('[data-strip]').innerHTML = loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '';
+    };
+    $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); };
+    $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); };
+    const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };
     const saveSheet = async (text) => {
-      song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
       let msg = 'המילים נשמרו 📜';
       if (song.sheet && !song.sections?.length) {
         const loop = guessLoop(song.sheet);
@@ -165,12 +285,13 @@ export async function openSong(id, opts = {}) {
       }
       await db.put('songs', song);
       try { sessionStorage.removeItem(K('pendingSheet')); } catch { /* */ }
-      $('[data-sheetview]').innerHTML = song.sheet ? `<div class="sheet sheet-preview" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet)}</div>` : '<p class="muted small">אין מילים.</p>';
       $('[data-sheet]').value = song.sheet;
       showEdit(false);
+      drawMashup();
       toast(msg);
     };
     $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    $('[data-write]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
     const PENDING = K('pendingSheet');
@@ -178,13 +299,11 @@ export async function openSong(id, opts = {}) {
     const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, id) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
     const big = $('.paste-big');
     const showBig = () => { if (pending() && !song.sheet && big) { big.hidden = false; big.classList.add('pop'); } };
-    $('[data-chordsite]').addEventListener('click', () => setPending(true));
+    m.querySelectorAll('[data-chordsite]').forEach((a) => a.addEventListener('click', () => setPending(true)));
     // back from the chords site → offer the paste right away (iPhone needs a tap to read the clipboard)
     const onVis = () => { if (document.visibilityState === 'visible' && big?.isConnected) showBig(); };
     document.addEventListener('visibilitychange', onVis);
     window.addEventListener('focus', onVis);
-    new MutationObserver((_, obs) => { if (!big?.isConnected) { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); obs.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
-    showBig();
     const doPaste = async () => {
       try {
         const t = await navigator.clipboard.readText();
@@ -197,7 +316,6 @@ export async function openSong(id, opts = {}) {
       } catch { showEdit(true); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
     };
     m.querySelectorAll('[data-paste]').forEach((b) => { b.onclick = doPaste; });
-    // a manual long-press paste into the box gets the same cleaning
     $('[data-sheet]').addEventListener('paste', (e) => {
       const t = e.clipboardData?.getData('text'); if (!t) return;
       const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
@@ -207,50 +325,133 @@ export async function openSong(id, opts = {}) {
       ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
       toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
     });
+    $('[data-play]').onclick = () => playMode(song);
 
-    // ▶️ play mode
-    $('[data-play]').onclick = () => {
-      if (!song.sheet && !song.sections?.length) { toast('הוסיפו קודם מילים ואקורדים 📜'); showEdit(true); return; }
-      playMode(song);
+    // ── mashup
+    const showLoopEdit = (on) => { $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on; if (on) $('[data-chords]').focus(); };
+    function drawMashup() {
+      const loop = loopOf();
+      matches = matchesFor(loop);
+      $('[data-macount]').textContent = matches.length || '';
+      $('[data-mashup]').innerHTML = loop
+        ? `<div class="chips" style="margin-bottom:8px">${loop.map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('')}</div>
+          ${matches.length ? `<div class="list" data-ml>${matches.map((x, i) => `<div class="item" data-m="${i}">${songArt(x.song)}<span class="grow"><span class="t">${esc(x.song.title)}</span><span class="s">${esc(x.song.artist)}${x.section?.name ? ' · ' + esc(x.section.name) : ''}</span></span><span class="match-score">${Math.round(x.score * 100)}%</span></div>`).join('')}</div>`
+            : '<p class="muted small">עוד אין שיר אחר עם לופ דומה. ככל שתוסיפו אקורדים לשירים, יהיו יותר התאמות.</p>'}`
+        : `<div class="sm-mempty"><div class="sm-mghost" aria-hidden="true">${'<div><i></i><span></span><em></em></div>'.repeat(3)}</div>
+          <div class="sm-emsg"><b>המלצות למאשאפ יופיעו כאן</b><small>ברגע שיהיו לשיר אקורדים, נמצא שירים עם אותו לופ ונראה כמה הם מתאימים.</small>
+          <small class="sm-q">לא רוצים לחכות? הוסיפו תבנית אקורדים ידנית וקבלו המלצות מיד.</small>
+          <button class="btn primary" data-addloop>✏️ הוספת תבנית אקורדים</button></div></div>`;
+    }
+    $('[data-mashup]').onclick = async (e) => {
+      if (e.target.closest('[data-addloop]')) { showLoopEdit(true); return; }
+      const it = e.target.closest('[data-m]');
+      if (it) openSong((await ensureSong(matches[+it.dataset.m].song)).id);
     };
-
-    // ➕ playlists
-    $('[data-pls]').onclick = async (e) => {
-      const b = e.target.closest('[data-pl]');
-      if (!b) return;
-      const pl = await db.get('playlists', b.dataset.pl);
-      const has = pl.songIds.includes(id);
-      pl.songIds = has ? pl.songIds.filter((x) => x !== id) : [...pl.songIds, id];
-      await db.put('playlists', pl);
-      b.classList.toggle('in', !has);
-      b.textContent = (has ? '' : '✓ ') + pl.name;
-      toast(has ? `הוסר מ"${pl.name}"` : `נוסף ל"${pl.name}" 🎶`);
-      refresh();
-    };
-    const addNew = async () => {
-      const name = $('[data-newpl]').value.trim();
-      if (!name) { $('[data-newpl]').focus(); return; }
-      const pl = await db.put('playlists', { id: db.uid(), name, songIds: [id], forNext: false, createdAt: new Date().toISOString() });
-      $('[data-pls]').insertAdjacentHTML('beforeend', `<button class="btn in" data-pl="${pl.id}">✓ ${esc(name)}</button>`);
-      $('[data-newpl]').value = '';
-      toast(`נוצר "${name}" והשיר נוסף 🎶`);
-      refresh();
-    };
-    $('[data-addpl]').onclick = addNew;
-    $('[data-newpl]').onkeydown = (e) => e.key === 'Enter' && addNew();
-
-    // 🎸 loop
+    $('[data-editloop]').onclick = () => { showTab('ma'); showLoopEdit(true); };
+    $('[data-cancelloop]').onclick = () => showLoopEdit(false);
     $('[data-save]').onclick = async () => {
       song.sections = textToSections($('[data-chords]').value);
       await db.put('songs', song);
       $('[data-chords]').value = sectionsToText(song.sections);
+      showLoopEdit(false); drawMashup(); drawLyrics();
       toast('הלופ נשמר 🎸');
     };
 
-    $('[data-del]').onclick = async () => {
-      if (!(await deleteSong(song))) return;
-      close(); refresh();
+    // ── recordings: tab + players
+    const drawRecs = () => {
+      $('[data-rctab]').hidden = !recs.length;
+      $('[data-rcn]').textContent = recs.length;
+      const rc = $('[data-reccount]'); if (rc) rc.textContent = recs.length || '–';
+      urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+      $('[data-recs]').innerHTML = recs.map((r, i) => {
+        const u = URL.createObjectURL(r.blob); urls.push(u);
+        const bars = waveBars(r.id, i ? 30 : 46).map((h) => `<i style="height:${h}%"></i>`).join('');
+        const acts = `<span class="sm-racts"><a class="sm-rb" href="${u}" download="${esc(r.name || 'הקלטה.webm')}" aria-label="הורדה">📥</a><button class="sm-rb" data-share="${i}" aria-label="שיתוף">📤</button></span>`;
+        return i === 0
+          ? `<div class="sm-rp big" data-rp="${i}"><audio preload="metadata" src="${u}"></audio>
+              <div class="sm-rtop"><span class="grow"><b>${esc(recDate(r))}</b><small>${esc(song.title)}</small></span>${acts}</div>
+              <div class="sm-wave" data-wave>${bars}</div>
+              <div class="sm-rctl"><button class="sm-play" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span><button class="sm-spd" data-spd>1×</button></div></div>`
+          : `<div class="sm-rp" data-rp="${i}"><audio preload="metadata" src="${u}"></audio><button class="sm-play sm" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>
+              <span class="grow sm-rmid"><b>${esc(recDate(r))}</b><span class="sm-wave sm" data-wave>${bars}</span></span><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span>${acts}</div>`;
+      }).join('');
+      m.querySelectorAll('[data-rp]').forEach((rp) => {
+        const au = rp.querySelector('audio'), bars = [...rp.querySelectorAll('[data-wave] i')];
+        const paint = () => {
+          const d = au.duration, k = Number.isFinite(d) && d > 0 ? Math.round(bars.length * au.currentTime / d) : 0;
+          bars.forEach((b, j) => b.classList.toggle('on', j < k));
+          rp.querySelector('[data-cur]').textContent = fmtSec(au.currentTime);
+          rp.querySelector('[data-dur]').textContent = fmtSec(au.duration);
+        };
+        ['timeupdate', 'loadedmetadata', 'durationchange'].forEach((ev) => au.addEventListener(ev, paint));
+        au.addEventListener('play', () => { m.querySelectorAll('[data-rp] audio').forEach((o) => o !== au && o.pause()); rp.classList.add('on'); });
+        au.addEventListener('pause', () => rp.classList.remove('on'));
+        au.addEventListener('ended', () => { rp.classList.remove('on'); au.currentTime = 0; paint(); });
+        rp.querySelector('[data-pp]').onclick = () => (au.paused ? au.play() : au.pause());
+        rp.querySelector('[data-wave]').onclick = (e) => { const d = au.duration; if (!Number.isFinite(d)) return; const r = e.currentTarget.getBoundingClientRect(); au.currentTime = d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); paint(); };
+        const spd = rp.querySelector('[data-spd]');
+        if (spd) spd.onclick = () => { const s = [1, 1.25, 1.5, .75]; const n = s[(s.indexOf(au.playbackRate) + 1) % s.length]; au.playbackRate = n; spd.textContent = n + '×'; };
+      });
     };
+    $('[data-recs]').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-share]');
+      if (!b) return;
+      const r = recs[+b.dataset.share];
+      const file = new File([r.blob], r.name || 'הקלטה.webm', { type: r.mime || r.blob.type });
+      try {
+        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: song.title });
+        else { b.parentElement.querySelector('a[download]').click(); toast('אי אפשר לשתף מכאן, ההקלטה ירדה למכשיר'); }
+      } catch (err) { if (err?.name !== 'AbortError') toast('השיתוף לא הצליח'); }
+    });
+
+    // ── record button
+    const recBtn = $('[data-rec]'), recTxt = $('[data-rect]');
+    let recTick = 0;
+    const stopRec = () => { const r = rec; rec = null; clearInterval(recTick); r?.mr?.state !== 'inactive' && r?.mr?.stop(); r?.stream?.getTracks().forEach((t) => t.stop()); recBtn.classList.remove('on'); recTxt.textContent = 'הקלט'; };
+    recBtn.onclick = async () => {
+      if (rec) { stopRec(); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || '';
+      const chunks = [];
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      rec = { mr, stream, t0: Date.now() };
+      mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+      mr.onstop = async () => {
+        const type = mr.mimeType || 'audio/webm';
+        const blob = new Blob(chunks, { type });
+        if (!blob.size) return;
+        const d = await loadDraft();
+        const inJam = !!d?.ses?.startedAt;
+        const item = { id: db.uid(), sessionId: inJam ? d.ses.id : null, songId: id, type: 'audio', name: `${song.title} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() };
+        if (inJam) { d.media.push(item); await saveDraft(d); } else await db.put('media', item);
+        recs = await loadRecs();
+        if (m.isConnected) { drawRecs(); showTab('rc'); }
+        toast(inJam ? 'ההקלטה נשמרה עם השיר ועם הג׳אם 🎙️' : 'ההקלטה נשמרה עם השיר 🎙️');
+        refresh();
+      };
+      mr.start(1000);
+      recBtn.classList.add('on');
+      recTxt.textContent = 'מקליט… 0:00';
+      recTick = setInterval(() => { const s = Math.floor((Date.now() - rec.t0) / 1000); recTxt.textContent = `מקליט… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+    };
+
+    $('[data-close]').onclick = close;
+    // cleanup when the modal goes away (closing, or a route change wiping it)
+    new MutationObserver((_, obs) => {
+      if (m.isConnected) return;
+      obs.disconnect();
+      if (rec) stopRec();
+      m.querySelectorAll('audio').forEach((a) => a.pause());
+      setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
+      document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);
+    }).observe(document.body, { childList: true, subtree: true });
+
+    drawLyrics(); drawMashup(); drawRecs(); showBig();
+    if (opts.focus === 'lyrics') {
+      const card = $('[data-lyricscard]');
+      setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
+    }
   });
 }
 
