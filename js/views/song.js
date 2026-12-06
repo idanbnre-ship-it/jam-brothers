@@ -197,23 +197,11 @@ export async function openSong(id, opts = {}) {
     let rec = null;
 
     // ── tabs
-    // size when switching tabs: 'anim' = the sheet glides to the new height, 'tall' = always full height
-    const sizeMode = (() => { try { return localStorage.getItem('jam-v4.smSize') || 'anim'; } catch { return 'anim'; } })();
-    m.classList.add(sizeMode === 'tall' ? 'sm-tall' : 'sm-anim');
+    // the sheet keeps its full height on every tab (no jump when switching)
+    m.classList.add('sm-tall');
     const showTab = (t) => {
-      const glide = sizeMode !== 'tall' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const h0 = m.offsetHeight;
       m.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
-      if (!glide) return;
-      m.style.height = ''; m.style.transition = '';
-      const h1 = m.offsetHeight;
-      if (Math.abs(h1 - h0) < 4) return;
-      m.style.height = `${h0}px`; void m.offsetHeight;
-      m.style.transition = 'height .42s cubic-bezier(.3,.9,.25,1)';
-      m.style.height = `${h1}px`;
-      clearTimeout(m._glide);
-      m._glide = setTimeout(() => { m.style.height = ''; m.style.transition = ''; }, 460);
     };
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 
