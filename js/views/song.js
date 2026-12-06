@@ -8,7 +8,6 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
-import { morphIntoModal } from '../motion.js';
 import { startRec, stopRec, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
@@ -201,7 +200,7 @@ export async function openSong(id, opts = {}) {
 
     <div class="sm-foot"><button class="btn block" data-close>סגור</button></div>`, (m, close) => {
     m.classList.add('song-modal');
-    morphIntoModal(m.querySelector('.art.lg'), m);
+    // (the cover-morph opening was turned off: the sheet faded over the page instead of sliding up)
     const $ = (s) => m.querySelector(s);
     const urls = [];
 
