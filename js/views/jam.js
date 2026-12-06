@@ -9,6 +9,7 @@ import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
 import { spinPick } from './spin.js';
+import { hanukkahBanner, hideHanukkah, saveHanukkahPlaylist, hanukkahSongIds } from '../hanukkah.js';
 
 // "מי הציע" (אני / אסף / אורח) – hidden for now; comes back in stage 2 when the jam is shared live.
 const SHOW_BY = false;
@@ -88,6 +89,7 @@ export async function renderJam(el, _p, query) {
           ${st0.rows.length ? `<div class="jam-quick-t">או להתחיל עם תור מוכן:</div>
           <div class="jam-quick"><button class="jq" data-quick="fav">❤️ מהמועדפים</button><button class="jq" data-quick="set">✨ סט מוכן</button><button class="jq" data-quick="rnd">🎲 אקראי</button></div>` : ''}
         </div>
+        ${await hanukkahBanner()}
         ${planned.length ? `<div class="card"><h2>📅 ג׳אמים מתוכננים</h2><div class="list">${planned.map((p) => `<div class="item"><span class="art">📅</span>
           <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span>
           <button class="btn small primary" data-fromplan="${p.id}">▶ התחל מזה</button></div>`).join('')}</div></div>` : ''}`;
@@ -316,6 +318,20 @@ export async function renderJam(el, _p, query) {
       await draw(); window.scrollTo(0, 0); showIn(el); busy = false;
       if (!ses.queue.length && !ses.now) el.querySelector('[data-search]')?.classList.add('glow3');
       return;
+    }
+    if (q('[data-hk-x]')) { const b = q('.hk'); b.classList.add('bye'); await hideHanukkah(); setTimeout(() => b.remove(), 300); return; }
+    if (q('[data-hk-add]')) {
+      const b = q('[data-hk-add]'); b.disabled = true;
+      await saveHanukkahPlaylist();
+      const a = document.createElement('a'); a.className = 'btn hk-add done'; a.href = '#/songs?tab=pl'; a.textContent = '✓ בפלייליסטים';
+      b.replaceWith(a); toast('פלייליסט החנוכה נוסף לפלייליסטים שלך 🕎'); return;
+    }
+    if (q('[data-hk-jam]')) {
+      if (busy) return; busy = true;
+      const ids = await hanukkahSongIds();
+      startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
+      await jamShow({ view: el, from: q('[data-hk-jam]'), count: ids.length, sub: `ג׳אם חנוכה · ${ids.length} שירים בתור 🕎` });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
     }
     if (q('[data-quick]')) {
       const kind = q('[data-quick]').dataset.quick, st = await computeStats();

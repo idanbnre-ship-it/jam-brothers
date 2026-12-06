@@ -1334,3 +1334,27 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 /* about card: version pill + rights (the pill moved here from the top bar) */
 .about-ver { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
 .about-rights { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); font-size: .8rem; color: var(--muted); }
+
+/* Hanukkah banner on the jam start screen */
+.hk { position: relative; margin: 18px 0 6px; padding: 14px 14px 14px; border-radius: 22px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(250,204,21,.22), transparent 60%), linear-gradient(160deg, #1e3a8a, #172554 60%, #1e1b4b);
+  border: 1px solid rgba(250,204,21,.35); box-shadow: 0 14px 30px rgba(0,0,0,.35); transition: opacity .3s, transform .3s; }
+.hk.bye { opacity: 0; transform: scale(.96); }
+.hk-x { position: absolute; top: 8px; left: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #dbeafe; font-size: 15px; cursor: pointer; }
+.hk-meno { position: relative; display: flex; justify-content: center; align-items: flex-end; gap: 8px; height: 50px; margin-bottom: 6px; }
+.hk-c { position: relative; width: 6px; height: 20px; border-radius: 2px; background: linear-gradient(#e0e7ff, #93c5fd); }
+.hk-c.sh { height: 30px; }
+.hk-c.on::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 9px; height: 15px; margin: 0 0 2px -4.5px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff7cc, #facc15 45%, #f97316); box-shadow: 0 0 12px 3px rgba(250,204,21,.55);
+  transform-origin: 50% 100%; animation: hkFlame 1.3s ease-in-out var(--d) infinite alternate; }
+.hk-base { position: absolute; bottom: -5px; left: 50%; width: 116px; height: 5px; margin-left: -58px; border-radius: 3px; background: linear-gradient(90deg, #ca8a04, #facc15, #ca8a04); }
+@keyframes hkFlame { 0% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.08, .94) rotate(2deg); } 100% { transform: scale(.94, 1.06) rotate(-1deg); } }
+.hk-t { margin: 8px 0 2px; font-size: 1.45rem; color: #fef3c7; }
+.hk-s { margin: 0; color: #dbeafe; font-weight: 500; }
+.hk-songs { margin: 2px 0 12px; color: #93c5fd; font-size: .85rem; }
+.hk-acts { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.hk-acts .btn { padding-inline: 8px; white-space: nowrap; }
+.hk .hk-go { width: 100%; }
+.hk .hk-add { width: 100%; background: rgba(255,255,255,.08); border-color: rgba(250,204,21,.45); color: #fef3c7; text-decoration: none; text-align: center; }
+.hk .hk-add.done { border-color: rgba(52,211,153,.5); color: #a7f3d0; }
+@media (prefers-reduced-motion: reduce) { .hk-c.on::before { animation: none; } }
