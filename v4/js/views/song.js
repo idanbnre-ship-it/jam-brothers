@@ -167,6 +167,12 @@ export async function openSong(id, opts = {}) {
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
+      <div class="sm-ltools" data-ltools hidden>
+        <span class="sm-split"><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
+          <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
+        <button class="btn small" data-paste>📋 הדבק מחדש</button>
+        <button class="btn small sm-red sm-clr" data-clearsheet aria-label="מחיקת המילים" title="מחיקת המילים">🗑️</button>
+      </div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
         <div class="sm-emsg"><b>עוד אין מילים ואקורדים</b><small>מוצאים את השיר באתר, מעתיקים את הכל וחוזרים. כפתור ההדבקה יחכה לכם כאן.</small>
@@ -277,6 +283,7 @@ export async function openSong(id, opts = {}) {
       $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
       $('[data-empty]').hidden = has;
       $('[data-editsheet]').hidden = !has;
+      $('[data-ltools]').hidden = !has;
       $('[data-play]').hidden = !has && !song.sections?.length;
       $('[data-keybox]').hidden = !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
@@ -302,6 +309,14 @@ export async function openSong(id, opts = {}) {
       toast(msg);
     };
     $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    // not happy with what was pasted: clear it and start over (the mashup loop stays)
+    $('[data-clearsheet]').onclick = async () => {
+      if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
+      song.sheet = ''; $('[data-sheet]').value = '';
+      await db.put('songs', song);
+      transpose = 0; showEdit(false);
+      toast('המילים נמחקו. אפשר לחפש ולהדביק מחדש');
+    };
     $('[data-write]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
@@ -309,7 +324,7 @@ export async function openSong(id, opts = {}) {
     const pending = () => { try { return sessionStorage.getItem(PENDING) === id; } catch { return false; } };
     const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, id) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
     const big = $('.paste-big');
-    const showBig = () => { if (pending() && !song.sheet && big) { big.hidden = false; big.classList.add('pop'); } };
+    const showBig = () => { if (pending() && big) { big.hidden = false; big.classList.add('pop'); } };
     m.querySelectorAll('[data-chordsite]').forEach((a) => a.addEventListener('click', () => setPending(true)));
     // back from the chords site → offer the paste right away (iPhone needs a tap to read the clipboard)
     const onVis = () => { if (document.visibilityState === 'visible' && big?.isConnected) showBig(); };

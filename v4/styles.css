@@ -1415,3 +1415,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .rsh-vm { justify-self: center; background: none; border: 0; color: var(--accent2); font: 600 .88rem Rubik, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px; }
 .vm-steps { margin: 0 0 14px; padding-inline-start: 20px; display: grid; gap: 8px; line-height: 1.5; }
 .vm-name { background: var(--card2); padding: 1px 8px; border-radius: 8px; user-select: all; -webkit-user-select: all; }
+/* lyrics card: search again / paste again / clear, also when there are lyrics */
+.sm-ltools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.sm-ltools .btn.small { min-height: 36px; }
+.sm-ltools .sm-red { color: #fca5a5; }
+.sm-ltools[hidden] { display: none; }
+.sm-ltools .sm-clr { margin-inline-start: auto; padding-inline: 10px; }
