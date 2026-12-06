@@ -1221,3 +1221,10 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 .sm-tabs:has([data-rctab]:not([hidden])) button { font-size: .8rem; }
 .sm-wr .c3 b { font-size: 1.02rem; }
 .sm-menu { min-width: 240px; }
+.sm-rmid small { font-size: .72rem; }
+.sm-recnote { margin: 12px 2px 0; }
+.sm-racts .sm-menu { min-width: 220px; color: var(--text); }
+.sm-rp.big .sm-menu a, .sm-rp.big .sm-menu button { color: var(--text); }
+.sm-rp.big .sm-menu .sm-red { color: #ff7a66; }
+.sm-rb .sm-dots { width: 16px; }
+.song-modal { overflow-x: hidden; overflow-x: clip; }

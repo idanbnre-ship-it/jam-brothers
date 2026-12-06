@@ -66,6 +66,10 @@ export async function deleteSong(song) {
 const LOVED_MIN = 10; // "שיר אהוב!" only above this many plays
 
 const fmtSec = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–:––');
+const extOf = (r) => ((r.name || '').match(/\.(\w{2,4})$/)?.[1] || ((r.mime || r.blob?.type || '').includes('mp4') ? 'm4a' : 'webm')).toLowerCase();
+const baseName = (r) => (r.name || 'הקלטה').replace(/\.\w{2,4}$/, '');
+const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1024))}KB`);
+const safeFile = (n) => n.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'הקלטה';
 const shortKey = (k, t = 0) => (k ? chordName({ root: (k.root + t + 120) % 12, quality: k.mode === 'min' ? 'min' : 'maj' }) : '');
 /** a stable, pretty waveform for a recording (we don't decode the audio just to draw bars) */
 function waveBars(seed, n) {
@@ -98,7 +102,7 @@ export async function openSong(id, opts = {}) {
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const draft = await loadDraft();
   const live = !!draft?.ses?.startedAt;
-  const loadRecs = async () => [...(await db.getAll('media')), ...((await loadDraft())?.media || [])]
+  const loadRecs = async () => [...(await db.getAll('media')), ...((await loadDraft())?.media || []).map((x) => ({ ...x, inDraft: true }))]
     .filter((m) => m.songId === id && m.type === 'audio' && m.blob)
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   let recs = await loadRecs();
@@ -204,7 +208,7 @@ export async function openSong(id, opts = {}) {
     m.addEventListener('click', (e) => {
       const b = e.target.closest('[data-dd]');
       if (b) { const dd = b.parentElement; closeMenus(dd); dd.classList.toggle('open'); e.stopPropagation(); return; }
-      if (!e.target.closest('.sm-menu') || e.target.closest('a, [data-addnow], [data-assign], [data-editloop], [data-del]')) closeMenus();
+      if (!e.target.closest('.sm-menu') || e.target.closest('a, button:not([data-pl]):not([data-shownewpl]):not([data-addpl])')) closeMenus();
     });
 
     // ── header: heart, stars, loved → stats
@@ -366,15 +370,22 @@ export async function openSong(id, opts = {}) {
       $('[data-recs]').innerHTML = recs.map((r, i) => {
         const u = URL.createObjectURL(r.blob); urls.push(u);
         const bars = waveBars(r.id, i ? 30 : 46).map((h) => `<i style="height:${h}%"></i>`).join('');
-        const acts = `<span class="sm-racts"><a class="sm-rb" href="${u}" download="${esc(r.name || 'הקלטה.webm')}" aria-label="הורדה">📥</a><button class="sm-rb" data-share="${i}" aria-label="שיתוף">📤</button></span>`;
+        const ext = extOf(r), nm = safeFile(baseName(r));
+        const acts = `<span class="sm-racts"><button class="sm-rb" data-share="${i}" aria-label="שיתוף">📤</button>
+          <span class="sm-dd"><button class="sm-rb" data-dd aria-label="עוד להקלטה"><i class="sm-dots"></i></button><span class="sm-menu end" role="menu">
+            <button role="menuitem" data-rename="${i}">✏️ שינוי שם</button>
+            <a role="menuitem" href="${u}" download="${esc(nm)}.${ext}" data-dl>📥 הורדה (${ext.toUpperCase()})</a>
+            ${ext === 'm4a' ? `<a role="menuitem" href="${u}" download="${esc(nm)}.m4r">🔔 הורדה כרינגטון (M4R)</a>` : ''}
+            <hr><button role="menuitem" class="sm-red" data-delrec="${i}">🗑️ מחיקת ההקלטה</button></span></span></span>`;
+        const sub = `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}`;
         return i === 0
           ? `<div class="sm-rp big" data-rp="${i}"><audio preload="metadata" src="${u}"></audio>
-              <div class="sm-rtop"><span class="grow"><b>${esc(recDate(r))}</b><small>${esc(song.title)}</small></span>${acts}</div>
+              <div class="sm-rtop"><span class="grow"><b>${esc(baseName(r))}</b><small>${esc(sub)}</small></span>${acts}</div>
               <div class="sm-wave" data-wave>${bars}</div>
               <div class="sm-rctl"><button class="sm-play" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span><button class="sm-spd" data-spd>1×</button></div></div>`
           : `<div class="sm-rp" data-rp="${i}"><audio preload="metadata" src="${u}"></audio><button class="sm-play sm" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>
-              <span class="grow sm-rmid"><b>${esc(recDate(r))}</b><span class="sm-wave sm" data-wave>${bars}</span></span><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span>${acts}</div>`;
-      }).join('');
+              <span class="grow sm-rmid"><b>${esc(baseName(r))}</b><small class="muted">${esc(sub)}</small><span class="sm-wave sm" data-wave>${bars}</span></span><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span>${acts}</div>`;
+      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
       m.querySelectorAll('[data-rp]').forEach((rp) => {
         const au = rp.querySelector('audio'), bars = [...rp.querySelectorAll('[data-wave] i')];
         const paint = () => {
@@ -393,15 +404,52 @@ export async function openSong(id, opts = {}) {
         if (spd) spd.onclick = () => { const s = [1, 1.25, 1.5, .75]; const n = s[(s.indexOf(au.playbackRate) + 1) % s.length]; au.playbackRate = n; spd.textContent = n + '×'; };
       });
     };
+    // save a changed recording where it lives: the running jam's draft, or the saved media
+    const storeRec = async (r, remove = false) => {
+      if (r.inDraft) {
+        const d = await loadDraft();
+        d.media = remove ? d.media.filter((x) => x.id !== r.id) : d.media.map((x) => (x.id === r.id ? { ...x, name: r.name } : x));
+        await saveDraft(d);
+      } else if (remove) await db.del('media', r.id);
+      else { const { inDraft, ...plain } = r; await db.put('media', plain); }
+      recs = await loadRecs();
+      drawRecs();
+      if (!recs.length) showTab('ly');
+      refresh();
+    };
     $('[data-recs]').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-share]');
-      if (!b) return;
-      const r = recs[+b.dataset.share];
-      const file = new File([r.blob], r.name || 'הקלטה.webm', { type: r.mime || r.blob.type });
-      try {
-        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: song.title });
-        else { b.parentElement.querySelector('a[download]').click(); toast('אי אפשר לשתף מכאן, ההקלטה ירדה למכשיר'); }
-      } catch (err) { if (err?.name !== 'AbortError') toast('השיתוף לא הצליח'); }
+      const sh = e.target.closest('[data-share]');
+      if (sh) {
+        const r = recs[+sh.dataset.share];
+        const file = new File([r.blob], `${safeFile(baseName(r))}.${extOf(r)}`, { type: r.mime || r.blob.type });
+        try {
+          if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: baseName(r) });
+          else { sh.closest('[data-rp]').querySelector('[data-dl]').click(); toast('אי אפשר לשתף מכאן, ההקלטה ירדה למכשיר'); }
+        } catch (err) { if (err?.name !== 'AbortError') toast('השיתוף לא הצליח'); }
+        return;
+      }
+      const rn = e.target.closest('[data-rename]');
+      if (rn) {
+        const r = recs[+rn.dataset.rename];
+        modal(`<h2>שם להקלטה</h2><input class="input" data-nm maxlength="80" value="${esc(baseName(r))}" aria-label="שם ההקלטה">
+          <div class="row" style="margin-top:12px"><button class="btn primary" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`, (mm, cl) => {
+          const inp = mm.querySelector('[data-nm]');
+          setTimeout(() => { inp.focus(); inp.select(); }, 60);
+          const ok = async () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } r.name = `${v}.${extOf(r)}`; cl(); await storeRec(r); toast('השם עודכן'); };
+          mm.querySelector('[data-ok]').onclick = ok;
+          inp.onkeydown = (ev) => ev.key === 'Enter' && ok();
+          mm.querySelector('[data-no]').onclick = cl;
+        });
+        return;
+      }
+      const dl = e.target.closest('[data-delrec]');
+      if (dl) {
+        const r = recs[+dl.dataset.delrec];
+        if (!(await confirmDialog(`למחוק את "${baseName(r)}"? אי אפשר לשחזר את ההקלטה אחרי המחיקה.`, 'כן, למחוק'))) return;
+        m.querySelectorAll('[data-rp] audio').forEach((a) => a.pause());
+        await storeRec(r, true);
+        toast('ההקלטה נמחקה');
+      }
     });
 
     // ── record button
@@ -412,7 +460,7 @@ export async function openSong(id, opts = {}) {
       if (rec) { stopRec(); return; }
       let stream;
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
-      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || '';
+      const mime = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || '';
       const chunks = [];
       const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       rec = { mr, stream, t0: Date.now() };
