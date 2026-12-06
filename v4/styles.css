@@ -443,8 +443,8 @@ html, body { overscroll-behavior-y: contain; }
 .jam-close-note { margin: 10px 4px 0; font-size: .85rem; line-height: 1.5; color: var(--muted, #b9a9d6); }
 .jam-close-note b { color: inherit; font-weight: 700; direction: ltr; unicode-bidi: isolate; }
 .now-x { margin-inline-start: 6px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.08); }
-.q-play { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--bg, #140c1f); box-shadow: 0 3px 10px rgba(245,158,11,.35); cursor: pointer; }
-.q-play svg { margin-left: 3px; }
+.q-play { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--bg, #140c1f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.25); cursor: pointer; }
+.q-play svg { margin: 0; }
 .q-play:active { transform: scale(.92); }
 .now-empty { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .now-empty-title { font-size: 1.15rem; font-weight: 800; }
@@ -459,7 +459,7 @@ html, body { overscroll-behavior-y: contain; }
 .np-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np-play { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--bg); cursor: pointer;
   box-shadow: 0 6px 18px rgba(245,158,11,.45); animation: npPulse 2.4s ease-in-out infinite; }
-.np-play svg { margin-left: 4px; }
+.np-play svg { margin: 0; }
 .np-play:active { transform: scale(.92); }
 @keyframes npPulse { 0%, 100% { box-shadow: 0 6px 18px rgba(245,158,11,.45), 0 0 0 0 rgba(245,158,11,.4); } 50% { box-shadow: 0 6px 18px rgba(245,158,11,.45), 0 0 0 9px rgba(245,158,11,0); } }
 @media (prefers-reduced-motion: reduce) { .np-play { animation: none; } }
@@ -1421,3 +1421,6 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .sm-ltools .sm-red { color: #fca5a5; }
 .sm-ltools[hidden] { display: none; }
 .sm-ltools .sm-clr { margin-inline-start: auto; padding-inline: 10px; }
+
+/* the next-up play button sits exactly in the middle of its card (a general button rule added a top margin) */
+.next-preview .np-play { margin: 0; align-self: center; }

@@ -138,7 +138,7 @@ export async function renderJam(el, _p, query) {
     </div>`}` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
       ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
           <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
-          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button></div>
+          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button></div>
         <div class="or-sep"><span>או</span></div>`
         : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מפלייליסט או חפשו שיר למטה ⬇️</div>'}
       <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
@@ -152,7 +152,7 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
           <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
           ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
-        <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
+        <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
         : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
