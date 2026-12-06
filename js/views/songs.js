@@ -129,7 +129,7 @@ export async function renderSongs(el, _p, query) {
       <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
     </div>
     <div class="card tools-box" data-toolsbox ${view.open ? '' : 'hidden'}>
-      <input class="input" type="search" data-q placeholder="חיפוש ברפרטואר שלנו…" style="width:100%">
+      <input class="input" type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש ברפרטואר שלנו…" style="width:100%">
       <div class="chip-scroll" data-filters style="margin:10px 0">${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
       <select class="input" data-sort style="width:100%">${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select>
       <div class="seg group-seg" data-group style="margin-top:10px"><button class="${view.group ? '' : 'on'}" data-g="0">📃 רשימה</button><button class="${view.group ? 'on' : ''}" data-g="1">🎤 לפי אמן</button></div>
