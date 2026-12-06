@@ -29,7 +29,54 @@ export function modal(html, onMount, onClose) {
   const close = () => { if (!wrap.isConnected) return; wrap.remove(); onClose?.(); };
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.modal-close')) close(); });
   onMount?.(wrap.querySelector('.modal'), close);
+  swipeToClose(wrap, close);
   return close;
+}
+
+/** pull a bottom sheet down from the top to close it (only when it's scrolled to the top, so normal scrolling still works) */
+function swipeToClose(wrap, close) {
+  const sheet = wrap.querySelector('.modal');
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, decided = false;
+  // is anything between the finger and the sheet scrolled down? then this touch is a scroll, not a pull
+  const scrolled = (el) => { for (let n = el; n && n !== wrap; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
+  sheet.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || matchMedia('(min-width: 640px)').matches) return;
+    const t = e.target;
+    if (t.closest('input, textarea, select, [contenteditable], input[type=range], .sm-menu') || scrolled(t)) return;
+    on = true; decided = false; dy = 0;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = performance.now();
+  }, { passive: true });
+  sheet.addEventListener('touchmove', (e) => {
+    if (!on) return;
+    const d = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!decided) {
+      if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;
+      decided = true;
+      if (d <= 0 || Math.abs(dx) > Math.abs(d)) { on = false; return; } // up or sideways: let it scroll
+      sheet.style.transition = 'none'; sheet.style.animation = 'none';
+    }
+    dy = Math.max(0, d);
+    e.preventDefault();
+    sheet.style.transform = `translateY(${dy}px)`;
+    wrap.style.background = `rgba(5,2,10,${Math.max(0.15, 0.7 - dy / 600)})`;
+  }, { passive: false });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    if (!decided) return;
+    const v = dy / Math.max(1, performance.now() - t0);
+    sheet.style.transition = 'transform .22s cubic-bezier(.2,.8,.3,1)';
+    if (dy > Math.min(140, sheet.offsetHeight * 0.25) || (dy > 50 && v > 0.6)) {
+      sheet.style.transform = 'translateY(100%)';
+      wrap.style.transition = 'background .22s'; wrap.style.background = 'rgba(5,2,10,0)';
+      setTimeout(close, 200);
+    } else {
+      sheet.style.transform = ''; wrap.style.background = '';
+      setTimeout(() => { sheet.style.transition = ''; }, 240);
+    }
+  };
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
 }
 
 export function confirmDialog(msg, okText = 'כן, למחוק') {
