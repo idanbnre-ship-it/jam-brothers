@@ -1424,3 +1424,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 
 /* the next-up play button sits exactly in the middle of its card (a general button rule added a top margin) */
 .next-preview .np-play { margin: 0; align-self: center; }
+/* split button (search on… ▾): the menu hangs from the whole button, aligned to its right edge
+   (the start side in Hebrew), never from the small ▾ at its left end */
+.sm-split { position: relative; }
+.sm-split > .sm-dd { position: static; }
+.sm-split .sm-menu, .sm-split .sm-menu.end { inset-inline-start: 0; inset-inline-end: auto; }
+.sm-menu { max-width: calc(100vw - 32px); }
