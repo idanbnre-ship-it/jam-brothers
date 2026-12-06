@@ -9,7 +9,7 @@ export const K = (k) => (m ? `jam-${m[1]}.` : 'jam.') + k;
 /** a newer test version starts with a one-time copy of the previous version's data (the source is only read, never changed) */
 export const SEED_FROM = { v4: { db: 'jam-brothers-v3', keys: 'jam-v3.' } }[ENV] || null;
 /** changes with every release. "Don't ask me again" choices are tied to it, so they reset after an update */
-export const BUILD = '2026-12-07c';
+export const BUILD = '2026-12-07d';
 const SKIP_DEL = K('skipDelConfirm');
 export const skipDeleteConfirm = () => { try { return localStorage.getItem(SKIP_DEL) === BUILD; } catch { return false; } };
 export const setSkipDeleteConfirm = (on) => { try { on ? localStorage.setItem(SKIP_DEL, BUILD) : localStorage.removeItem(SKIP_DEL); } catch {} };
