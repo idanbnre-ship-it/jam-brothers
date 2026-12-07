@@ -3,6 +3,7 @@ import { SEED_FROM, ENV, skipDeleteConfirm, setSkipDeleteConfirm } from '../conf
 import * as spotify from '../spotify.js';
 import { backupNow, restoreBackup, lastBackupAt, needsBackup } from '../backup.js';
 import { modal, esc, toast, refresh } from '../ui.js';
+import * as cloud from '../cloud.js';
 
 export const APP_VERSION = '3.0 (בטא)';
 
@@ -32,6 +33,7 @@ export async function openSettings() {
       <button class="btn primary" data-connect>התחברות לספוטיפיי</button>
       <p class="muted small">גם בלי ספוטיפיי – החיפוש עובד (דרך מאגר השירים של iTunes).</p>`}
     </div>
+    <div class="card" data-cloud></div>
     <div class="card ${needsBackup() ? 'backup-warn' : ''}"><h2>💾 גיבוי ושחזור</h2>
       <p class="small" style="margin-top:0">באייפון, <b>מחיקת האייקון ממסך הבית מוחקת גם את כל המידע שבאפליקציה</b>. הגיבוי שומר קובץ אחד מחוץ לאפליקציה – בחרו <b>"שמירה בקבצים" ← iCloud Drive</b>.</p>
       <p class="muted small">${lastBackupAt() ? `גיבוי מלא אחרון: ${new Date(lastBackupAt()).toLocaleString('he-IL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${needsBackup() ? ' · <b style="color:var(--accent)">יש שינויים חדשים מאז</b>' : ' ✓'}` : '<b style="color:var(--accent)">עוד לא נשמר גיבוי</b>'}</p>
@@ -60,6 +62,55 @@ export async function openSettings() {
       try { await spotify.login(); } catch (e) { toast(e.message); }
     });
     m.querySelector('[data-disconnect]')?.addEventListener('click', () => { spotify.disconnect(); close(); toast('נותק'); refresh(); });
+    // ── quiet GitHub backup
+    const cloudBox = m.querySelector('[data-cloud]');
+    const when = (t) => new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const drawCloud = () => {
+      if (!cloudBox.isConnected) return;
+      if (!cloud.isOn()) {
+        cloudBox.innerHTML = `<h2>☁️ גיבוי אוטומטי לגיטהאב</h2>
+          <p class="small" style="margin-top:0">אחרי כל שינוי, השירים, האקורדים, הג׳אמים והפלייליסטים נשמרים לבד ב-Gist פרטי בחשבון הגיטהאב שלך. בלי שום הקשה. הקלטות ותמונות נשארות בגיבוי המלא שלמטה.</p>
+          <ol class="small" style="padding-inline-start:18px;line-height:1.7;margin:0 0 8px">
+            <li><a href="${cloud.tokenUrl()}" target="_blank" rel="noopener">פותחים את גיטהאב ליצירת מפתח</a> (ההרשאה <b>gist</b> כבר מסומנת).</li>
+            <li>בוחרים תוקף (<b>No expiration</b> הכי נוח), לוחצים <b>Generate token</b> ומעתיקים.</li>
+            <li>מדביקים כאן ולוחצים "חיבור".</li>
+          </ol>
+          <label class="field"><span>המפתח מגיטהאב</span><input class="input" type="password" data-ghtoken autocomplete="off" autocapitalize="off" spellcheck="false" style="direction:ltr" placeholder="ghp_…"></label>
+          <button class="btn primary block" data-ghconnect>חיבור והפעלה</button>
+          <p class="muted small" style="margin-bottom:0">המפתח נשמר רק בטלפון הזה, ומאפשר רק קריאה וכתיבה של Gists. אם כבר יש גיבוי בחשבון (מטלפון אחר), הוא יתווסף לכאן קודם, בלי למחוק כלום.</p>`;
+        cloudBox.querySelector('[data-ghconnect]').onclick = async (e) => {
+          const b = e.currentTarget, token = cloudBox.querySelector('[data-ghtoken]').value.trim();
+          if (!token) { toast('הדביקו את המפתח מגיטהאב'); return; }
+          b.disabled = true; b.textContent = 'בודק את המפתח…';
+          try {
+            const p = await cloud.probe(token);
+            b.textContent = p.found ? 'מצרף את הגיבוי הקיים…' : 'שומר גיבוי ראשון…';
+            const r = await cloud.connect(token, { login: p.login, gistId: p.found?.id || null, restoreFirst: !!p.found });
+            toast(r && (r.songs || r.sessions) ? `מחובר ✓ · צורף הגיבוי הקיים (${r.songs} שירים, ${r.sessions} ג׳אמים)` : 'מחובר ✓ · הגיבוי האוטומטי פועל');
+            drawCloud(); if (r && (r.songs || r.sessions)) refresh();
+          } catch (err) { toast(err.message); b.disabled = false; b.textContent = 'חיבור והפעלה'; }
+        };
+        return;
+      }
+      const st = cloud.status(), at = cloud.lastAt(), err = cloud.lastError();
+      const line = st === 'saving' ? '☁️ מגבה…'
+        : err ? `<b style="color:var(--accent)">⚠️ הגיבוי האחרון נכשל: ${esc(err)}</b>`
+        : at ? `☁️ גובה ✓ ${when(at)}` : '☁️ עוד לא גובה';
+      cloudBox.innerHTML = `<h2>☁️ גיבוי אוטומטי לגיטהאב <span class="badge">פועל ✓</span></h2>
+        <p class="small" style="margin-top:0">${line}</p>
+        <p class="muted small">מחובר כ-<b dir="ltr">${esc(cloud.login())}</b>. כל שינוי נשמר לבד אחרי כמה שניות, וגם כשיוצאים מהאפליקציה.</p>
+        <div class="row"><button class="btn grow" data-ghsave>גבה עכשיו</button><button class="btn grow" data-ghrestore>שחזור מהענן</button></div>
+        <button class="btn ghost small" data-ghoff style="margin-top:8px">ניתוק</button>`;
+      cloudBox.querySelector('[data-ghsave]').onclick = async (e) => { e.currentTarget.disabled = true; const ok = await cloud.saveNow(); toast(ok ? 'גובה ✓' : 'הגיבוי נכשל: ' + cloud.lastError()); drawCloud(); };
+      cloudBox.querySelector('[data-ghrestore]').onclick = async (e) => {
+        const b = e.currentTarget; b.disabled = true; b.textContent = 'משחזר…';
+        try { const r = await cloud.restoreNow(); toast(`שוחזרו ${r.songs} שירים, ${r.sessions} ג׳אמים ו-${r.playlists} פלייליסטים ✅`); close(); refresh(); }
+        catch (err2) { toast('שגיאה: ' + err2.message); b.disabled = false; b.textContent = 'שחזור מהענן'; }
+      };
+      cloudBox.querySelector('[data-ghoff]').onclick = () => { cloud.disconnect(); toast('הגיבוי האוטומטי כבוי. הגיבוי בגיטהאב נשאר שם'); drawCloud(); };
+    };
+    drawCloud();
+    const offCloud = cloud.onStatus(() => (cloudBox.isConnected ? drawCloud() : offCloud()));
     const run = async (btn, full) => {
       const label = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'מכין גיבוי…';
