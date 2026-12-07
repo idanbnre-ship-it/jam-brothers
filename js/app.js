@@ -17,6 +17,8 @@ import { setupIcons } from './icons.js';
 import { setupRecStrip } from './bgrec.js';
 import { setupWake } from './wake.js';
 import { setupCloud } from './cloud.js';
+import { setupLive } from './live.js';
+import { renderLive } from './views/live.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
@@ -27,6 +29,7 @@ const routes = [
   [/^\/more$/, renderMore, 'more', 'עוד'],
   [/^\/planned$/, renderPlanned, 'more', 'ג׳אמים מתוכננים', true],
   [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
+  [/^\/live$/, renderLive, 'jam', 'מילים לכולם', true],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
   [/^\/playlists$/, () => location.replace('#/songs?tab=pl'), 'songs', 'השירים שלנו'],
   [/^\/playlist\/([\w-]+)$/, renderPlaylist, 'songs', 'פלייליסט', true],
@@ -105,5 +108,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud();
+  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupLive();
 })();
