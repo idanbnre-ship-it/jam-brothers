@@ -231,7 +231,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
   input.addEventListener('input', syncDone);
-  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>השירים לא יחפשו את עצמם 😉</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
+  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>זמן טוב להתחיל לחפש 🙂</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
