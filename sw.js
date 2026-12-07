@@ -1,9 +1,9 @@
 // Network-first for the app files (so updates show up right away), cache fallback for offline.
-// Each copy of the app (the main one, /v3/, /v4/…) shares one cache storage per site, so the name carries the
+// Each copy of the app (the main one, /v3/, /v4/, /v5/…) shares one cache storage per site, so the name carries the
 // folder and old versions are cleaned up only within that same folder — never another copy's offline files.
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'jam' + SCOPE.replace(/\//g, '_') + '-';
-const CACHE = PREFIX + '59';
+const CACHE = PREFIX + '60';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/hanukkah.js', 'js/bgrec.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js', 'js/motion.js', 'js/icons.js', 'js/celebrate.js', 'js/vendor/huge-static.js', 'js/vendor/huge-anim.js', 'js/vendor/animateicons.js', 'js/vendor/lame.min.js', 'js/mp3.js',
