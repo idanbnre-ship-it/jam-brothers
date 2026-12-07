@@ -168,7 +168,7 @@ export async function renderSongs(el, _p, query) {
     drawList();
   };
   // Quick add: pick a song → it goes straight into the list (edit it later by tapping it).
-  const addInput = songSearch(el.querySelector(empty ? '[data-firstsearch]' : '[data-addsong]'), async (song) => {
+  const addInput = songSearch(el.querySelector(empty ? '[data-firstsearch]' : '[data-addsong]'), async (song, meta = {}) => {
     const existed = !!st.per.get(song.id) && !st.per.get(song.id).song.removed;
     if (fresh.includes(song.id)) fresh.splice(fresh.indexOf(song.id), 1);
     fresh.push(song.id);
@@ -181,7 +181,8 @@ export async function renderSongs(el, _p, query) {
     const row = el.querySelector(`[data-list] [data-song="${song.id}"]`);
     if (row) { row.classList.remove('just-saved'); void row.offsetWidth; row.classList.add('just-saved'); }
     toast(existed ? `"${song.title}" כבר ברפרטואר` : `"${song.title}" נוסף ✓`);
-    addInput.focus();
+    // a single pick closes the search; the first song of all turns the page into the regular one
+    if (empty && !meta.keep) refresh();
   }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
   if (empty) setupFirstSong();
@@ -191,16 +192,20 @@ export async function renderSongs(el, _p, query) {
     btn.onclick = () => {
       const from = btn.getBoundingClientRect();
       box.classList.add('searching');
-      // focus right inside the tap, or iPhone won't open the keyboard
-      addInput.focus();
-      const row = holder.querySelector('.search-row'), to = row.getBoundingClientRect();
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && to.width) {
-        // the yellow button stretches into the search field (FLIP: start where the button was)
-        row.animate([
-          { transform: `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top - to.top}px) scaleX(${from.width / to.width})`, opacity: 0.4 },
-          { transform: 'none', opacity: 1 },
-        ], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
-      }
+      // focus right inside the tap, or iPhone won't open the keyboard; no scrolling the page to it
+      addInput.focus({ preventScroll: true });
+      const row = holder.querySelector('.search-row'), to = row?.getBoundingClientRect();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !to?.width) return;
+      // the yellow button stretches into the search field: a stand-in flies from the button to the field,
+      // the real field (already focused) never moves under the finger
+      const ghost = document.createElement('div');
+      ghost.className = 'fs-ghost';
+      Object.assign(ghost.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+      document.body.appendChild(ghost);
+      ghost.animate([
+        { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', opacity: 1, borderRadius: '18px' },
+        { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px', opacity: 0, borderRadius: '14px' },
+      ], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' }).onfinish = () => ghost.remove();
     };
     // search closed: with songs now → the regular page; still empty → the button comes back
     new MutationObserver(() => {

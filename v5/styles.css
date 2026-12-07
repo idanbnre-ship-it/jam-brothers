@@ -748,13 +748,13 @@ svg.ptr-icon { vertical-align: -4px; color: var(--accent); }
 .search.full {
   position: fixed; z-index: 55; inset: 0;
   display: flex; flex-direction: column; background: var(--bg);
-  padding: calc(var(--vvt, 0px) + env(safe-area-inset-top) + 10px) 14px var(--kb, 0px); animation: searchIn .18s ease-out;
+  padding: calc(var(--vvt, 0px) + env(safe-area-inset-top) + 22px) 14px var(--kb, 0px); animation: searchIn .18s ease-out;
 }
 /* extra cover below, in case iOS shows past the bottom while the keyboard slides */
 .search.full::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 60vh; background: var(--bg); pointer-events: none; }
 .search.full .search-row { flex: none; }
 .search.full .search-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: var(--text); font-size: 1.3rem; cursor: pointer; }
-.search.full.multi .search-back { display: none; }
+/* the back arrow is the way out until the yellow button shows up */
 .search.full .search-results { flex: 1; overflow-y: auto; overscroll-behavior: contain; margin: 10px -14px 0; padding: 0 14px 14px; -webkit-overflow-scrolling: touch; }
 .search.full .search-hint { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); text-align: center; padding: 44px 16px 24px; }
 .search-hint .sh-ic { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; opacity: .9; }
@@ -767,8 +767,11 @@ body.search-open .add-song[data-sticky]::before { display: none; }
 .search.full .search-foot { display: block; flex: none; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--bg); }
 .search.full .search-foot:empty { display: none; }
 html.kb-open .search.full .search-foot { padding-bottom: 10px; }
-/* iPhone: leave room for the floating prev/next/done bar that sits on top of the page, above the keyboard */
-html.kb-open .search.full.ios .search-foot { padding-bottom: 64px; }
+/* the button sits right on top of the keyboard (on iPhone the visible area already ends above the prev/next/done bar) */
+.search.full .search-foot:has(.search-done[hidden]) { display: none; }
+.search-done[hidden] { display: none; }
+.search.full .search-done:not([hidden]) { animation: doneIn .22s cubic-bezier(.2,.9,.3,1); }
+@keyframes doneIn { from { opacity: 0; transform: translateY(10px); } }
 .search-field .input { color-scheme: dark; }
 .search-done { width: 100%; }
 body.search-open { overflow: hidden; }
@@ -1495,8 +1498,11 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
   transition: transform .1s, box-shadow .1s, opacity .2s; }
 .fs-cta:active { transform: translateY(4px); box-shadow: 0 1px 0 #b45309, 0 4px 10px rgba(245, 158, 11, .25); }
 .fs-cta:focus-visible { outline: 2px solid var(--text, #fff); outline-offset: 3px; }
-.fs-search { width: 100%; height: 0; overflow: hidden; }
-.first-song.searching .fs-search { height: auto; overflow: visible; }
+.first-song { position: relative; }
+/* the search lives under the button, invisible but focusable, until the full-screen search opens */
+.fs-search { position: absolute; inset-inline: 16px; bottom: 24px; opacity: 0; pointer-events: none; }
+.fs-search:has(.search.full) { opacity: 1; pointer-events: auto; }
+.fs-ghost { position: fixed; z-index: 70; background: var(--accent, #f59e0b); border-radius: 18px; pointer-events: none; }
 .first-song.searching .fs-cta { opacity: 0; pointer-events: none; }
 .first-song:not(.searching) .fs-cta { animation: fsBack .3s ease-out; }
 @keyframes fsBack { from { opacity: 0; transform: scale(.94); } }

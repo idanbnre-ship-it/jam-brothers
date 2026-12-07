@@ -212,7 +212,7 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
-  container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done">סיום</button>' : ''}</div></div>`;
+  container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done" hidden>הוסף שיר</button>' : ''}</div></div>`;
   const root = container.querySelector('.search');
   const input = container.querySelector('input'), box = container.querySelector('.search-results');
   const doneBtn = container.querySelector('.search-done');
@@ -222,12 +222,15 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   // pointerdown + preventDefault keeps the keyboard open while clearing
   clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
   clearBtn.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); });
-  // multi mode: the bottom button reads "סיום" until something was added with ＋, then "הוסף N שירים"
+  // multi mode: the yellow button shows up once 3 letters are typed (or something was added with ＋),
+  // right above the keyboard: "הוסף שיר", or "הוסף N שירים" when several were picked
   const syncDone = () => {
     if (!doneBtn) return;
     const n = added.size;
-    doneBtn.textContent = !n ? 'סיום' : n === 1 ? '✓ הוסף שיר אחד' : `✓ הוסף ${n} שירים`;
+    doneBtn.hidden = !n && input.value.trim().length < 3;
+    doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
+  input.addEventListener('input', syncDone);
   const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>השירים לא יחפשו את עצמם 😉</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
@@ -255,8 +258,11 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   container.querySelector('.search-back').addEventListener('click', () => { closeList(); close(); });
 
   const closeList = () => { seq++; clearTimeout(timer); input.value = ''; box.innerHTML = ''; added.clear(); syncDone(); syncClear(); };
+  doneBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the keyboard while pressing
   doneBtn?.addEventListener('click', () => {
     const n = added.size;
+    // nothing picked with ＋ yet: "הוסף שיר" adds the top result (or what was typed, if no result came back)
+    if (!n) { const first = box.querySelector('.result[data-i]') || box.querySelector('.result[data-free]'); if (first) first.click(); return; }
     closeList(); close();
     if (n) opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
