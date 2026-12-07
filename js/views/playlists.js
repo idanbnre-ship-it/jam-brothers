@@ -49,7 +49,7 @@ export async function renderPlaylists(el) {
     el.innerHTML = `<div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">${ic('playlist-01')}</span>
       <p class="fs-text">בוא ניצור יחד את הפלייליסט הראשון🙂</p>
-      <button class="fs-cta" data-new type="button"><span aria-hidden="true">＋</span> צור פלייליסט ראשון</button>
+      <button class="fs-cta" data-new type="button"><span aria-hidden="true">＋</span> צור פלייליסט</button>
       <button class="btn ghost small fs-alt" data-firstimport type="button">או ייבוא מהספוטיפיי שלי</button>
     </div>`;
     fillToBottom(el.querySelector('[data-first]'));
