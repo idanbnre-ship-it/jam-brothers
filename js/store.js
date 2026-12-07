@@ -64,6 +64,31 @@ export async function searchOnline(q) {
   return itunes(q);
 }
 
+/** Album cover for a song that has none: one iTunes lookup per song, remembered (misses too), saved onto our copy of the song. */
+const artMemo = new Map();
+export function artworkFor(s) {
+  if (s?.artwork) return Promise.resolve(s.artwork);
+  if (!s?.title) return Promise.resolve(null);
+  const k = songKey(s.title, s.artist);
+  if (!artMemo.has(k)) artMemo.set(k, (async () => {
+    const c = await db.kvGet('art:' + k);
+    if (c !== undefined) return c;
+    let r;
+    try { r = await itunes(`${s.title} ${s.artist || ''}`.trim()); } catch { artMemo.delete(k); return null; } // offline: try again next time
+    const t = norm(s.title), a = norm(s.artist);
+    const okA = (x) => !a || norm(x.artist).includes(a) || a.includes(norm(x.artist));
+    const hit = r.find((x) => norm(x.title).startsWith(t) && okA(x)) || (a && r.find(okA)) || null;
+    const url = hit?.artwork?.replace('120x120', '300x300') || null;
+    await db.kvSet('art:' + k, url);
+    if (url) {
+      const mine = (await db.getAll('songs')).find((x) => songKey(x.title, x.artist) === k);
+      if (mine && !mine.artwork) { mine.artwork = url; await db.put('songs', mine); }
+    }
+    return url;
+  })());
+  return artMemo.get(k);
+}
+
 /** All songs usable for mashup: seed library + our songs with chords. */
 export async function mashupPool() {
   const mine = (await allSongs()).filter((s) => s.sections?.length);

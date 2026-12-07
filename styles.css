@@ -1439,3 +1439,14 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .sm-split > .sm-dd { position: static; }
 .sm-split .sm-menu, .sm-split .sm-menu.end { inset-inline-start: 0; inset-inline-end: auto; }
 .sm-menu { max-width: calc(100vw - 32px); }
+
+/* covers that arrive later fade in */
+.art-in { animation: artIn .35s ease-out both; }
+@keyframes artIn { from { opacity: 0; transform: scale(.92); } }
+/* back to the song we came from (mashup pick): a pill at the start (right) of the sheet head */
+.sm-back { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin: 2px 0 10px; padding-block: 7px; padding-inline: 12px 14px; min-height: 40px;
+  border: 1px solid rgba(245,158,11,.45); border-radius: 99px; background: rgba(245,158,11,.12); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.sm-back:active { transform: scale(.97); }
+.sm-back-ar { color: var(--accent); font-weight: 700; font-size: 1.05rem; line-height: 1; }
+.sm-back-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sm-back-t b { unicode-bidi: isolate; }

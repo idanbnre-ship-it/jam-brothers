@@ -3,7 +3,7 @@ import * as db from '../db.js';
 import { mashupPool, ensureSong, songKey } from '../store.js';
 import { chordName, progName, detectLoop, findMatches, parseProgression, romanize, keyFromChords, keyName, nameProgression, NOTES } from '../music.js';
 import { guessLoop } from '../sheet.js';
-import { esc, songArt, toast, songSearch, confirmDialog } from '../ui.js';
+import { esc, songArt, toast, songSearch, confirmDialog, hydrateArt } from '../ui.js';
 import { openSong } from './song.js';
 import { addToCurrentJam } from '../jamdraft.js';
 
@@ -101,6 +101,7 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
       <span class="match-score mx-score ${sc >= 90 ? 'hi' : sc >= 70 ? 'mid' : ''}" style="--p:${sc}"><b>${sc}%</b></span>
       <button class="mx-add" data-q="${i}" aria-label="הוספה לתור של הג׳אם">➕</button></div>`; }).join('')
       : `<div class="mx-empty none"><p>לא מצאנו שיר עם התבנית הזאת.<br><span>הוסיפו אקורדים לעוד שירים, וכל שיר כזה נכנס למאגר המאשאפ.</span></p></div>`;
+    hydrateArt([...$('[data-results]').querySelectorAll('[data-m]')], matches.map((m) => m.song));
     $('[data-results]').onclick = async (e) => {
       const q = e.target.closest('[data-q]');
       if (q) {
@@ -150,10 +151,12 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
       <div class="chips" style="margin-top:6px">${parseProgression(x.chords).map((c) => `<span class="chip">${chordName(c)}</span>`).join('')}${x.named ? `<span class="badge" style="align-self:center">${esc(x.named)}</span>` : ''}</div>
       <div class="hist-recs">${x.matches.length ? `✨ ${x.matches.slice(0, 3).map((m) => esc(m.title)).join(' · ')}${x.matches.length > 3 ? ` <b>+${x.matches.length - 3}</b>` : ''}` : 'לא נמצאו התאמות'}</div>
       ${openHist === x.id ? `<div class="hist-detail">
-        <div class="list">${x.matches.map((m, i) => `<div class="item" data-hm="${i}"><span class="grow"><span class="t">${esc(m.title)}</span><span class="s">${esc(m.artist)} · <span class="chords-ltr">${esc(m.inKey)}</span></span></span><span class="match-score">${m.score}%</span></div>`).join('')}</div>
+        <div class="list">${x.matches.map((m, i) => `<div class="item" data-hm="${i}">${songArt(m)}<span class="grow"><span class="t">${esc(m.title)}</span><span class="s">${esc(m.artist)} · <span class="chords-ltr">${esc(m.inKey)}</span></span></span><span class="match-score">${m.score}%</span></div>`).join('')}</div>
         <div class="row" style="margin-top:8px"><button class="btn" data-rerun>🔁 חפש שוב</button><button class="btn danger" data-delh>🗑️ מחיקה</button></div>
       </div>` : ''}
     </div>`).join('') : '<p class="muted small mx-hempty">כל חיפוש, מהמיקרופון, מאקורדים או לפי שיר, יישמר כאן יחד עם השירים שהומלצו.</p>';
+    const open = openHist && h.find((y) => y.id === openHist);
+    if (open) hydrateArt([...$('[data-hist]').querySelectorAll('[data-hm]')], open.matches);
   }
 
   $('[data-hist]').onclick = async (e) => {

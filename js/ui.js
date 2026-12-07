@@ -1,5 +1,5 @@
 import { settle } from './viewport.js';
-import { searchLocal, searchOnline, ensureSong, songKey } from './store.js';
+import { searchLocal, searchOnline, ensureSong, songKey, artworkFor } from './store.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -101,6 +101,25 @@ export function songArt(s, cls = '') {
   if (s?.artwork) return `<img class="art ${cls}" src="${esc(s.artwork)}" alt="" loading="lazy">`;
   const e = EMOJI[[...(s?.title || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % EMOJI.length];
   return `<span class="art ${cls}">${e}</span>`;
+}
+
+/** Swap the placeholder .art in each row for the album cover, looked up online (3 at a time). rows[i] belongs to songs[i]. */
+export async function hydrateArt(rows, songs) {
+  let i = 0;
+  const worker = async () => {
+    while (i < rows.length) {
+      const k = i++, s = songs[k], ph = rows[k]?.querySelector('span.art');
+      if (!ph || !s) continue;
+      const url = await artworkFor(s);
+      if (!url) continue;
+      s.artwork = url;
+      const im = new Image();
+      im.className = ph.className + ' art-in'; im.alt = '';
+      im.onload = () => { if (ph.isConnected) ph.replaceWith(im); };
+      im.src = url;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
 }
 
 export function fmtDate(iso, withYear = true) {
