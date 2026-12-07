@@ -126,7 +126,7 @@ export async function renderSongs(el, _p, query) {
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
       <p class="fs-text">בוא נוסיף יחד את השיר הראשון🙂</p>
-      <button class="fs-cta" data-firstbtn type="button"><span aria-hidden="true">＋</span> הוסף שיר ראשון</button>
+      <button class="fs-cta" data-firstbtn type="button"><span aria-hidden="true">＋</span> הוסף שיר</button>
       <div class="fs-search" data-firstsearch></div>
     </div>` : '') + `
     <div class="card add-song hb-add" data-sticky ${empty ? 'hidden' : ''}><div class="hb-fold"><div>
