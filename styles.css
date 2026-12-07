@@ -772,7 +772,9 @@ body.search-open .add-song[data-sticky]::before { display: none; }
 .search.full .search-foot { display: block; flex: none; padding: 10px 0 calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid var(--line); background: var(--bg); }
 .search.full .search-foot:empty { display: none; }
 html.kb-open .search.full .search-foot { padding-bottom: 10px; }
-/* the button sits right on top of the keyboard (on iPhone the visible area already ends above the prev/next/done bar) */
+/* iPhone: Safari's floating prev/next/✓ bar sits on top of the page right above the keyboard, and a web page can't
+   remove it (no web API for it, as of iOS 26) – so the button sits just above that bar */
+html.kb-open .search.full.ios .search-foot { padding-bottom: 56px; }
 .search.full .search-foot:has(.search-done[hidden]) { display: none; }
 .search-done[hidden] { display: none; }
 .search.full .search-done:not([hidden]) { animation: doneIn .22s cubic-bezier(.2,.9,.3,1); }
