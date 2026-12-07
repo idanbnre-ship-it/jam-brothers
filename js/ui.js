@@ -222,15 +222,14 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   // pointerdown + preventDefault keeps the keyboard open while clearing
   clearBtn.addEventListener('pointerdown', (e) => e.preventDefault());
   clearBtn.addEventListener('click', () => { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus({ preventScroll: true }); });
-  // multi mode: the yellow button shows up once 3 letters are typed (or something was added with ＋),
-  // right above the keyboard: "הוסף שיר", or "הוסף N שירים" when several were picked
+  // multi mode: a single song is added by tapping its row (the search closes); the yellow button shows up
+  // only once something was picked with ＋, right above the keyboard: "הוסף שיר" / "הוסף N שירים"
   const syncDone = () => {
     if (!doneBtn) return;
     const n = added.size;
-    doneBtn.hidden = !n && input.value.trim().length < 3;
+    doneBtn.hidden = !n;
     doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
-  input.addEventListener('input', syncDone);
   const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>זמן טוב להתחיל לחפש 🙂</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
@@ -261,8 +260,6 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
   doneBtn?.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the keyboard while pressing
   doneBtn?.addEventListener('click', () => {
     const n = added.size;
-    // nothing picked with ＋ yet: "הוסף שיר" adds the top result (or what was typed, if no result came back)
-    if (!n) { const first = box.querySelector('.result[data-i]') || box.querySelector('.result[data-free]'); if (first) first.click(); return; }
     closeList(); close();
     if (n) opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
