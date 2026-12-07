@@ -24,6 +24,11 @@ body {
   min-height: 100dvh;
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
 }
+/* iPhone home-screen app (black-translucent status bar): it starts with a viewport one status bar short, and a page
+   that is exactly 100dvh tall keeps it that way – the tab bar then floats above an empty band at the bottom.
+   A page at least 100vh tall makes iOS grow the app to the full screen a moment after launch. Browser tabs keep dvh. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { min-height: 100vh; } }
+html.standalone, html.standalone body { min-height: 100vh; }
 button, input, textarea, select { font: inherit; color: inherit; }
 a { color: var(--accent2); }
 
