@@ -3,6 +3,7 @@ import * as spotify from '../spotify.js';
 import { computeStats, ensureSong } from '../store.js';
 import { esc, songArt, songSearch, toast, confirmDialog, modal, daysAgo, fillToBottom } from '../ui.js';
 import { ic } from '../icons.js';
+import { openSettings } from './settings.js';
 import { openSong } from './song.js';
 import { spinPick } from './spin.js';
 
@@ -49,11 +50,15 @@ export async function renderPlaylists(el) {
       <span class="fs-note" aria-hidden="true">${ic('playlist-01')}</span>
       <p class="fs-text">בוא ניצור יחד את הפלייליסט הראשון🙂</p>
       <button class="fs-cta" data-new type="button"><span aria-hidden="true">＋</span> צור פלייליסט ראשון</button>
-      ${spotify.isConnected() ? '<button class="btn ghost small fs-alt" data-import type="button">או ייבוא מהספוטיפיי שלי</button>' : ''}
+      <button class="btn ghost small fs-alt" data-firstimport type="button">או ייבוא מהספוטיפיי שלי</button>
     </div>`;
     fillToBottom(el.querySelector('[data-first]'));
     el.querySelector('[data-new]').onclick = newPlaylist;
-    el.querySelector('[data-import]')?.addEventListener('click', importFromSpotify);
+    el.querySelector('[data-firstimport]').addEventListener('click', () => {
+      if (spotify.isConnected()) return importFromSpotify();
+      toast('קודם מחברים את ספוטיפיי בהגדרות');
+      openSettings();
+    });
     return;
   }
   el.innerHTML = `
