@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { assignToJam } from './assign.js';
-import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh } from '../ui.js';
+import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh, fillToBottom } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode, deleteSong } from './song.js';
@@ -185,7 +185,7 @@ export async function renderSongs(el, _p, query) {
     if (empty && !meta.keep) refresh();
   }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
-  if (empty) setupFirstSong();
+  if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');
     const search = holder.querySelector('.search');

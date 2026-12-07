@@ -1,7 +1,8 @@
 import * as db from '../db.js';
 import * as spotify from '../spotify.js';
 import { computeStats, ensureSong } from '../store.js';
-import { esc, songArt, songSearch, toast, confirmDialog, modal, daysAgo } from '../ui.js';
+import { esc, songArt, songSearch, toast, confirmDialog, modal, daysAgo, fillToBottom } from '../ui.js';
+import { ic } from '../icons.js';
 import { openSong } from './song.js';
 import { spinPick } from './spin.js';
 
@@ -41,6 +42,20 @@ export async function renderPlaylists(el) {
   const set = pickNextSet(st);
   const setSongs = set.map((id) => st.per.get(id)?.song).filter(Boolean);
   const minis = (list) => list.slice(0, 5).map((s) => songArt(s)).join('') + (list.length > 5 ? `<span class="art hb-more">+${list.length - 5}</span>` : '');
+  // no playlists and no favourites yet: an invitation and a yellow button, nothing else (like the empty songs page)
+  const empty = !st.playlists.length && !favCount;
+  if (empty) {
+    el.innerHTML = `<div class="first-song" data-first>
+      <span class="fs-note" aria-hidden="true">${ic('playlist-01')}</span>
+      <p class="fs-text">בוא ניצור יחד את הפלייליסט הראשון🙂</p>
+      <button class="fs-cta" data-new type="button"><span aria-hidden="true">＋</span> צור פלייליסט ראשון</button>
+      ${spotify.isConnected() ? '<button class="btn ghost small fs-alt" data-import type="button">או ייבוא מהספוטיפיי שלי</button>' : ''}
+    </div>`;
+    fillToBottom(el.querySelector('[data-first]'));
+    el.querySelector('[data-new]').onclick = newPlaylist;
+    el.querySelector('[data-import]')?.addEventListener('click', importFromSpotify);
+    return;
+  }
   el.innerHTML = `
     ${setSongs.length ? `<div class="card hero hero-big hb-set">
       <div class="hb-top"><span class="hb-kicker">✨ לג׳אם הבא</span><span class="hb-streak">${setSongs.length} שירים</span></div>
@@ -56,12 +71,7 @@ export async function renderPlaylists(el) {
       ${spotify.isConnected() ? '<button class="btn block" data-import>⬇️ ייבוא פלייליסט מהספוטיפיי שלי</button>' : '<p class="muted small" style="margin:0">חברו את ספוטיפיי בהגדרות (⚙️) כדי לייבא ולייצא פלייליסטים.</p>'}
     </div>`;
 
-  el.querySelector('[data-new]').onclick = () => modal(`<h2>פלייליסט חדש</h2><input class="input" data-name placeholder="למשל: שירי מדורה" style="margin-bottom:10px"><button class="btn primary block" data-ok>יצירה</button>`, (m, close) => {
-    const inp = m.querySelector('[data-name]'); inp.focus();
-    const go = async () => { if (!inp.value.trim()) return; const p = await createPlaylist(inp.value.trim()); close(); location.hash = '#/playlist/' + p.id; };
-    m.querySelector('[data-ok]').onclick = go;
-    inp.onkeydown = (e) => e.key === 'Enter' && go();
-  });
+  el.querySelector('[data-new]').onclick = newPlaylist;
   let cur = set;
   el.querySelector('[data-smart]')?.addEventListener('click', async () => { const pl = await buildNextSession(cur); if (pl) { toast('נבנה פלייליסט למפגש הבא ✨'); location.hash = '#/playlist/' + pl.id; } });
   // tap the covers for a different set
@@ -72,6 +82,16 @@ export async function renderPlaylists(el) {
     b.classList.remove('shuf'); void b.offsetWidth; b.classList.add('shuf');
   });
   el.querySelector('[data-import]')?.addEventListener('click', importFromSpotify);
+}
+
+// new playlist: name it (the field is focused right inside the tap, so the iPhone keyboard opens)
+function newPlaylist() {
+  modal(`<h2>פלייליסט חדש</h2><input class="input" data-name placeholder="למשל: שירי מדורה" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="margin-bottom:10px"><button class="btn primary block" data-ok>יצירה</button>`, (m, close) => {
+    const inp = m.querySelector('[data-name]'); inp.focus();
+    const go = async () => { if (!inp.value.trim()) return; const p = await createPlaylist(inp.value.trim()); close(); location.hash = '#/playlist/' + p.id; };
+    m.querySelector('[data-ok]').onclick = go;
+    inp.onkeydown = (e) => e.key === 'Enter' && go();
+  });
 }
 
 async function importFromSpotify() {
