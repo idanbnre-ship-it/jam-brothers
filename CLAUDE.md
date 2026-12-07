@@ -17,3 +17,6 @@
 - The gallery is a horizontal scroll-snap row (prev/next buttons, swipe on a phone), one option per card.
 - A gallery is never taller or wider than the screen: size it from the real viewport
   (`100svh` / `visualViewport`, minus the section header), so on a phone a whole card, demo included, fits on one screen.
+- If an option has motion or behaviour to watch, its demo **plays by itself** when its card comes to rest in view
+  (and when its section is opened), and every card has a **"▶ הצג שוב"** button to play it again.
+  A tap of the viewer's own inside a demo stops the automatic run.
