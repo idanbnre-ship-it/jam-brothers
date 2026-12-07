@@ -20,7 +20,9 @@
 - If an option has motion or behaviour to watch, its demo **plays by itself** when its card comes to rest in view
   (and when its section is opened). A tap of the viewer's own inside a demo stops the automatic run.
 - Card controls sit **at the top of the card, as icons only**: the primary action is a raised, pressable
-  **yellow ▶ play** button; the secondary is a **↻ reset** icon button.
+  **yellow ▶ play** button; the secondary is a **↻ reset** icon button; plus a **⛶ full screen** icon
+  that lifts the card over the whole screen (the demo grows with it; ⛶ again or Esc returns). They sit on the
+  row under the title, next to the tag, so the title never wraps around them.
 - At the **bottom of every card**: a **"בחר והטמע פתרון"** button that sends the pick to Claude
   (`room.sendToClaudeSession`, deliver "send"; falls back to copying the request text).
   Once a choice for that decision is implemented, the chosen card shows **"✓ פתרון כבר נבחר והוטמע"**
