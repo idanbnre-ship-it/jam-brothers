@@ -1,5 +1,5 @@
 // The two big moments of a jam:
-//   jamShow() – after "התחל ג׳אם": intro, stage lights, the screen fades, 3, 2, 1, "יאללה!" + confetti (tap to skip).
+//   jamShow() – after "התחל ג׳אם": intro, stage lights, the screen fades, 3, 2, 1, "מ-ת-ח-י-ל-י-ם!" + confetti (tap to skip).
 //   wrapped(id) – after closing a jam: the evening in colorful cards with running numbers,
 //                 savable as an image to send to the group.
 // Neither blocks anything: the screen underneath is already updated while they play.
@@ -18,10 +18,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
  *   intro (high five, or song covers flying from the chip into the queue)
  *   → stage lights start moving, slowly, from where the background beams rest (1s before the screen is empty)
  *   → the brothers fade out, then the rest of the screen
- *   → 3, 2, 1 → "יאללה!" + a confetti burst from the middle of the screen
+ *   → 3, 2, 1 → "מ-ת-ח-י-ל-י-ם!" (spelled, then joined) + a confetti burst from the middle of the screen
  * Resolves when the caller should draw the live jam screen; then call showIn(view).
  * The lights then glide back to rest and fade into the static background by themselves. Tap to skip.
- *   opts: { view, from: element the covers fly from, count, sub: line under "יאללה!" }
+ *   opts: { view, from: element the covers fly from, count, sub: line under "מתחילים!" }
  */
 export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) {
   if (reduce()) return Promise.resolve();
@@ -30,7 +30,7 @@ export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) 
     o.className = 'jshow'; // not "show": #toast uses that class
     o.setAttribute('role', 'status');
     o.innerHTML = `<span class="show-beam a"></span><span class="show-beam b"></span><span class="show-beam c"></span>
-      <canvas class="show-conf"></canvas><div class="show-cd"><b class="show-num" aria-live="assertive"></b><small class="show-sub"></small></div><div class="cd-skip">הקישו לדילוג</div>`;
+      <canvas class="show-conf"></canvas><div class="show-cd"><b class="show-num" aria-live="assertive"></b><b class="show-word" aria-label="מתחילים!"></b><small class="show-sub"></small></div><div class="cd-skip">הקישו לדילוג</div>`;
     document.body.appendChild(o);
     const num = o.querySelector('.show-num'), subEl = o.querySelector('.show-sub'), beams = [...o.querySelectorAll('.show-beam')];
     const start = view?.querySelector('.jam-start');
@@ -66,7 +66,16 @@ export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) 
     at(t, () => { show('3'); navigator.vibrate?.(10); });
     at(t += 750, () => { show('2'); navigator.vibrate?.(10); });
     at(t += 750, () => { show('1'); navigator.vibrate?.(10); });
-    at(t += 750, () => { show('יאללה!', true); if (sub) { subEl.textContent = sub; subEl.classList.add('on'); } navigator.vibrate?.([20, 40, 60]); raf = confetti(o.querySelector('.show-conf')); });
+    // "מ-ת-ח-י-ל-י-ם!": letters rise in from the right with dashes between, then the dashes close up and the word grows
+    const word = o.querySelector('.show-word');
+    at(t += 750, () => {
+      num.className = 'show-num'; num.textContent = '';
+      const L = [...'מתחילים!'];
+      word.innerHTML = L.map((c, i) => `<span style="animation-delay:${i * 110}ms">${c}</span>` + (i < L.length - 2 ? `<span class="d" style="animation-delay:${i * 110 + 55}ms">-</span>` : '')).join('');
+      word.classList.add('go');
+    });
+    at(t += 780, () => { word.classList.add('join'); navigator.vibrate?.(10); });
+    at(t += 450, () => { word.classList.add('beat'); if (sub) { subEl.textContent = sub; subEl.classList.add('on'); } navigator.vibrate?.([20, 40, 60]); raf = confetti(o.querySelector('.show-conf')); });
     at(t + 1000, finish);
   });
 }
