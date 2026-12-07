@@ -30,3 +30,7 @@
   (`room.sendToClaudeSession`, deliver "send"; falls back to copying the request text).
   Once a choice for that decision is implemented, the chosen card shows **"✓ פתרון כבר נבחר והוטמע"**
   and every other card shows **"החלף לזה"** instead.
+- "החלף לזה" first asks **"בטוח שרוצים להחליף?"** (naming what is implemented now and what replaces it) with
+  **"הטמע עכשיו"** (sends to Claude now) or **"הכנס לתור החלפות"**. The swap queue lives in the artifact's db
+  (collection `swaps`, one doc per decision), shows as a bar at the top of the page with ✕ per item, and
+  **"הטמע את התור עכשיו"** sends all queued swaps to Claude at once. A queued card reads "✓ בתור ההחלפות · הסר".
