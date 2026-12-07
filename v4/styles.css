@@ -1450,3 +1450,18 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .sm-back-ar { color: var(--accent); font-weight: 700; font-size: 1.05rem; line-height: 1; }
 .sm-back-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sm-back-t b { unicode-bidi: isolate; }
+
+/* ===== Card over card: the page behind a bottom sheet shrinks and steps back (phones) ===== */
+#stage-card { position: fixed; inset: 0; z-index: -2; background: var(--bg); pointer-events: none; }
+.modal-backdrop.closing { pointer-events: none; }
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  html { transition: background-color .42s; }
+  .topbar, #view, .tabbar, #stage-card, .rec-strip, body::before { transition: transform .42s cubic-bezier(.2,.9,.3,1), border-radius .42s; }
+  html.sheet-stack { background: #000; }
+  html.sheet-stack .topbar, html.sheet-stack #view, html.sheet-stack .tabbar, html.sheet-stack #stage-card, html.sheet-stack .rec-strip, html.sheet-stack body::before { transform: translateY(14px) scale(.92); }
+  html.sheet-stack #stage-card, html.sheet-stack body::before { border-radius: 22px; }
+  html.sheet-stack .topbar { border-radius: 22px 22px 0 0; }
+  html.sheet-stack .tabbar { border-radius: 0 0 22px 22px; }
+  .modal { animation: sheetUp .42s cubic-bezier(.2,.9,.3,1); }
+  @keyframes sheetUp { from { transform: translateY(100%); } }
+}

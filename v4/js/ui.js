@@ -26,11 +26,51 @@ export function modal(html, onMount, onClose) {
   wrap.className = 'modal-backdrop';
   wrap.innerHTML = `<div class="modal"><button class="modal-close" aria-label="סגור">✕</button>${html}</div>`;
   $('#modal-root').appendChild(wrap);
-  const close = () => { if (!wrap.isConnected) return; wrap.remove(); onClose?.(); };
+  // phones: the sheet slides back down while the page behind grows back (see setupSheetStack)
+  const close = () => {
+    if (!wrap.isConnected || wrap.classList.contains('closing')) return;
+    wrap.classList.add('closing');
+    const sheet = wrap.querySelector('.modal');
+    if (!sheetMotion()) { wrap.remove(); onClose?.(); return; }
+    sheet.style.animation = 'none';
+    sheet.style.transition = 'transform .26s cubic-bezier(.4,0,1,1)';
+    sheet.style.transform = 'translateY(105%)';
+    wrap.style.transition = 'background .26s'; wrap.style.background = 'rgba(5,2,10,0)';
+    setTimeout(() => { wrap.remove(); onClose?.(); }, 260);
+  };
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.modal-close')) close(); });
   onMount?.(wrap.querySelector('.modal'), close);
   swipeToClose(wrap, close);
   return close;
+}
+
+const sheetMotion = () => matchMedia('(max-width: 639px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** "card over card": while a bottom sheet is open on a phone, the page behind shrinks a little and moves down,
+ *  like iOS sheets. Every layer (top bar, view, tab bar, background) scales around the middle of the screen,
+ *  so together they read as one card. */
+export function setupSheetStack() {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  const card = document.createElement('div');
+  card.id = 'stage-card';
+  document.body.prepend(card);
+  const layers = () => [document.querySelector('.topbar'), document.getElementById('view'), document.querySelector('.tabbar'), card, document.querySelector('.rec-strip')].filter(Boolean);
+  let on = false, t = 0;
+  const sync = () => {
+    const want = sheetMotion() && !!root.querySelector(':scope > .modal-backdrop:not(.closing)');
+    if (want === on) return;
+    on = want;
+    clearTimeout(t);
+    if (on) {
+      for (const el of layers()) { const r = el.getBoundingClientRect(); el.style.transformOrigin = `${innerWidth / 2 - r.left}px ${innerHeight / 2 - r.top}px`; }
+      document.documentElement.classList.add('sheet-stack');
+    } else {
+      document.documentElement.classList.remove('sheet-stack');
+      t = setTimeout(() => layers().forEach((el) => { el.style.transformOrigin = ''; }), 500);
+    }
+  };
+  new MutationObserver(sync).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 }
 
 /** pull a bottom sheet down from the top to close it (only when it's scrolled to the top, so normal scrolling still works) */

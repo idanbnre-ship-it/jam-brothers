@@ -1,5 +1,5 @@
 import * as spotify from './spotify.js';
-import { $, $$, esc, setRefresher, toast, setTopSlot } from './ui.js';
+import { $, $$, esc, setRefresher, toast, setTopSlot, setupSheetStack } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderSessions, renderSession } from './views/sessions.js';
 import { renderMashup } from './views/mashup.js';
@@ -52,6 +52,10 @@ async function route(keepModal = false) {
     window.scrollTo(0, 0);
     try { cleanup = (await fn(view, m[1], query)) || null; }
     catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
+    // a new screen fades in with a slight grow (not on a refresh of the same screen)
+    if (keepModal !== true && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      view.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 0, transform: 'scale(.98)', offset: 0.3 }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    }
     return;
   }
   location.replace('#/');
@@ -99,5 +103,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip();
+  setupRecStrip(); setupSheetStack();
 })();
