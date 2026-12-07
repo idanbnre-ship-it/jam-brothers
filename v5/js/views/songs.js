@@ -218,6 +218,7 @@ export async function renderSongs(el, _p, query) {
     if (!(await deleteSong(r.song))) return false;
     await collapseRow(wrap);
     st.rows = st.rows.filter((x) => x.song.id !== id); st.songs = st.songs.filter((x) => x.id !== id); st.per.delete(id);
+    if (!st.songs.length) { refresh(); return true; } // that was the last song: back to the empty page with the yellow button
     drawList();
     return true;
   };
