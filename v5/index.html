@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ג׳אם אחים</title>
+<meta name="description" content="אפליקציה למפגשי נגינה משותפים">
+<meta name="theme-color" content="#140c1f">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ג׳אם אחים">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" as="image" href="assets/splash-logo.jpg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="splash" aria-label="טוען">
+  <div class="sp-bg"></div>
+  <img class="sp-logo" src="assets/splash-logo.jpg" alt="Jam Brothers">
+  <div class="sp-loader">
+    <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="sp-bar"><span></span></div>
+    <div class="sp-text" dir="ltr">Loading…</div>
+  </div>
+</div>
+<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove();},8000);</script>
+<header class="topbar">
+  <button id="btn-back" class="icon-btn" aria-label="חזרה" hidden>→</button>
+  <h1 id="page-title">ג׳אם אחים</h1>
+  <div id="top-slot"></div>
+  <div class="tb-end"><button id="btn-settings" class="icon-btn" aria-label="הגדרות">⚙️</button></div>
+</header>
+<main id="view"></main>
+<nav class="tabbar">
+  <a href="#/" data-tab="home"><span><svg class="hi" viewBox="0 0 24 24" aria-hidden="true" data-hi="home-01"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 11.99v2.51c0 3.3 0 4.95 1.025 5.975S6.7 21.5 10 21.5h4c3.3 0 4.95 0 5.975-1.025S21 17.8 21 14.5v-2.51c0-1.682 0-2.522-.356-3.25s-1.02-1.244-2.346-2.276l-2-1.555C14.233 3.303 13.2 2.5 12 2.5s-2.233.803-4.298 2.409l-2 1.555C4.375 7.496 3.712 8.012 3.356 8.74S3 10.308 3 11.99"/></svg></span>בית</a>
+  <a href="#/songs" data-tab="songs"><span><svg class="hi" viewBox="0 0 24 24" aria-hidden="true" data-hi="music-note-01"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 9.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0m0 0V2c.333.5.6 2.6 3 3"/><circle cx="10.5" cy="19.5" r="2.5"/><circle cx="20" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 19.5V11c0-.91 0-1.365.247-1.648c.246-.282.747-.35 1.748-.487c3.014-.411 5.206-1.667 6.375-2.436c.28-.184.42-.276.525-.22s.105.223.105.554v11.163"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 13c4.8 0 8-2.333 9-3"/></g></svg></span>שירים</a>
+  <a href="#/jam" data-tab="jam" class="tab-jam"><span class="jam-disc"><svg class="ic jam-ic" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="m249.66 46.34l-40-40a8 8 0 0 0-11.32 11.32l2.35 2.34l-60.17 60.16c-22.79-11.86-48.31-10.87-63.77 4.58a42.3 42.3 0 0 0-9.39 14.37a8.24 8.24 0 0 1-7.55 4.89c-14.59.49-27.26 5.72-36.65 15.11C11.08 131.22 6 148.6 8.74 168.07C11.4 186.7 21.07 205.15 36 220s33.34 24.56 52 27.22a71 71 0 0 0 10.1.78c15.32 0 28.83-5.23 38.76-15.16c9.39-9.39 14.62-22.06 15.11-36.65a8.24 8.24 0 0 1 4.92-7.55a42.2 42.2 0 0 0 14.37-9.39c15.45-15.46 16.44-41 4.58-63.77L236 55.31l2.34 2.35a8 8 0 0 0 11.32-11.32m-156 159.31a8 8 0 0 1-11.31 0l-32-32a8 8 0 0 1 11.32-11.31l32 32a8 8 0 0 1-.01 11.31m42.14-45.86a28 28 0 1 1 0-39.59a28 28 0 0 1 0 39.59m31.06-58a87 87 0 0 0-6-6.68a85 85 0 0 0-6.69-6L176 67.31L188.69 80ZM200 68.68L187.32 56L212 31.31L224.69 44Z"/></svg></span>ג׳אם</a>
+  <a href="#/mashup" data-tab="mashup"><span><svg class="hi" viewBox="0 0 24 24" aria-hidden="true" data-hi="headphones"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M20.085 17c.5-1.5.915-3.563.915-5a9 9 0 1 0-18 0c0 1.437.415 3.5.915 5"/><path d="m8.977 19.604l-1.738-4.991c-.186-.466-.777-.7-1.264-.583a2.9 2.9 0 0 0-1.828 3.66l.438 1.326a2.88 2.88 0 0 0 3.643 1.836c.461-.196.876-.762.749-1.248m6.047 0l1.737-4.991c.186-.466.777-.7 1.264-.583a2.9 2.9 0 0 1 1.828 3.66l-.438 1.326a2.88 2.88 0 0 1-3.643 1.836c-.461-.196-.876-.762-.748-1.248"/></g></svg></span>מאשאפ</a>
+  <a href="#/more" data-tab="more"><span><svg class="hi" viewBox="0 0 24 24" aria-hidden="true" data-hi="more-horizontal"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6.004 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0a1 1 0 0 0 2 0m12 0a1 1 0 1 0-2 0a1 1 0 0 0 2 0m-6 0a1 1 0 1 0-2 0a1 1 0 0 0 2 0"/></svg></span>עוד</a>
+</nav>
+<div id="modal-root"></div>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

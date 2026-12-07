@@ -1,0 +1,552 @@
+// 🎸 ג׳אם – the main page. Two tabs: "ג׳אם עכשיו" (live) and "ג׳אמים קודמים" (archive).
+// Live: now playing (quick buttons + "סיים ועבור לשיר הבא"), what to play (random / search), the queue (drag to reorder,
+// who suggested, share link), already played, and documentation. One button at the end saves everything.
+import * as db from '../db.js';
+import { computeStats } from '../store.js';
+import { jamShow, showIn, wrapped } from '../celebrate.js';
+import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
+import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
+import { streakWeeks } from '../celebrate.js';
+import { pickNextSet } from './playlists.js';
+import { spinPick } from './spin.js';
+import { hanukkahBanner, hideHanukkah, saveHanukkahPlaylist, hanukkahSongIds } from '../hanukkah.js';
+
+// "מי הציע" (אני / אסף / אורח) – hidden for now; comes back in stage 2 when the jam is shared live.
+const SHOW_BY = false;
+import { openSong, playMode } from './song.js';
+import { renderPastJams } from './sessions.js';
+
+const BY = ['', 'me', 'partner', 'guest'];
+
+
+/** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
+function spin(card, on) {
+  const rot = card.querySelector('.now-rot');
+  if (on) { rot.style.transition = ''; rot.style.transform = ''; card.classList.add('playing'); return; }
+  const m = getComputedStyle(rot).transform.match(/matrix\(([^)]+)\)/);
+  const a = m ? ((Math.atan2(+m[1].split(',')[1], +m[1].split(',')[0]) * 180) / Math.PI + 360) % 360 : 0;
+  card.classList.remove('playing');
+  rot.style.animation = 'none'; rot.style.transition = 'none'; rot.style.transform = `rotate(${a}deg)`; void rot.offsetWidth;
+  rot.style.transition = ''; rot.style.transform = 'rotate(360deg)';
+  setTimeout(() => { if (!card.classList.contains('playing')) { rot.style.transition = 'none'; rot.style.transform = ''; void rot.offsetWidth; rot.style.transition = ''; } rot.style.animation = ''; }, 650);
+}
+
+export async function renderJam(el, _p, query) {
+  const tabs = (past) => `<div class="seg"><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
+  if (query.get('tab') === 'past') {
+    el.innerHTML = tabs(true) + '<div data-past></div>';
+    await renderPastJams(el.querySelector('[data-past]'), query.get('saved'));
+    return;
+  }
+
+  const d = await loadDraft();
+  const ses = d.ses;
+  const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
+  const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
+  let alive = true, tick = null, closed = false, moreOpen = false, swapping = false, busy = false;
+  const rec = { mr: null, stream: null, t0: 0 };
+  const urls = [];
+
+  const elapsed = () => {
+    if (!ses.startedAt) return '';
+    const m = Math.floor((Date.now() - new Date(ses.startedAt)) / 60000);
+    return m < 60 ? `${m} דק׳` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} שע׳`;
+  };
+  const fmtSaved = (iso) => {
+    const t = iso ? new Date(iso) : null;
+    if (!t || isNaN(t)) return 'עוד לא';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(t.getDate())}/${p(t.getMonth() + 1)}/${t.getFullYear()}, ${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}`;
+  };
+  const save = async () => {
+    if (closed) return;
+    d.savedAt = new Date().toISOString();
+    await saveDraft(d);
+    const ls = el.querySelector('[data-lastsave]');
+    if (ls) ls.textContent = fmtSaved(d.savedAt);
+  };
+
+  async function draw() {
+    if (!alive) return;
+    urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+    const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
+
+    // ---------- not started yet
+    if (!hasContent(d)) {
+      const planned = await listPlanned();
+      const st0 = await computeStats();
+      const last = st0.sessions[0];
+      const dates = st0.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
+      const streak = Math.max(streakWeeks(dates, new Date().toISOString().slice(0, 10)), streakWeeks(dates, wk.toISOString().slice(0, 10)));
+      const sub = last ? `ג׳אם אחרון ${agoText(daysAgo(last.date))}${streak > 1 ? ` · <b>🔥 ${streak} שבועות ברצף</b>` : ` · ${(last.entries || []).length} שירים`}` : 'הג׳אם הראשון שלכם';
+      el.innerHTML = tabs(false) + `
+        <div class="jam-start">
+          <div class="jam-start-logo-wrap"><img class="jam-start-logo" src="icons/icon-512.png" alt="Jam Brothers">
+            <span class="hf-hand l" aria-hidden="true">✋</span><span class="hf-hand r" aria-hidden="true">✋</span><span class="hf-boom" aria-hidden="true">💥</span><span class="hf-kif" aria-hidden="true">כיף!</span></div>
+          <h2 class="jam-start-title">יאללה מתחילים?</h2>
+          <p class="jam-start-sub">${sub}</p>
+          <button class="btn primary jam-go" data-start>🎸 התחל ג׳אם</button>
+          ${st0.rows.length ? `<div class="jam-quick-t">או להתחיל עם תור מוכן:</div>
+          <div class="jam-quick"><button class="jq" data-quick="fav">❤️ מהמועדפים</button><button class="jq" data-quick="set">✨ סט מוכן</button><button class="jq" data-quick="rnd">🎲 אקראי</button></div>` : ''}
+        </div>
+        ${await hanukkahBanner()}
+        ${planned.length ? `<div class="card"><h2>📅 ג׳אמים מתוכננים</h2><div class="list">${planned.map((p) => `<div class="item"><span class="art">📅</span>
+          <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span>
+          <button class="btn small primary" data-fromplan="${p.id}">▶ התחל מזה</button></div>`).join('')}</div></div>` : ''}`;
+      return;
+    }
+
+    const st = await computeStats();
+    const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
+    const now = ses.now && songs.get(ses.now.songId);
+    const recorded = new Set(d.media.filter((m) => m.songId).map((m) => m.songId));
+    const queue = ses.queue.map((q, i) => ({ ...q, i, s: songs.get(q.songId) })).filter((x) => x.s);
+    const played = ses.entries.map((e, i) => ({ ...e, i, s: songs.get(e.songId) })).filter((x) => x.s).reverse();
+    const prevSearch = el.querySelector('[data-search]');
+    const people = ses.people || [];
+    const knownPeople = [...new Set([names.partner, ...st.sessions.flatMap((x) => x.people || [])].filter(Boolean))].filter((n) => !people.includes(n)).slice(0, 8);
+    const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', d.media.length ? `📎 ${d.media.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
+
+    el.innerHTML = tabs(false) + `
+    <div class="jam-head">
+      <div><span class="live-dot"></span><b>ג׳אם בעיצומו</b>
+        <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
+    </div>
+
+    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
+      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
+      <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
+        <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
+          <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
+        <button class="fav ${now.favorite ? 'on' : ''}" data-fav="${now.id}" aria-label="מועדף" style="font-size:1.6rem">❤️</button>
+      </div>
+      <div class="jam-actions3">
+        <button class="btn" data-lyrics="${now.id}">📜 מילים</button>
+        <a class="btn" href="#/mashup?song=${now.id}">🎧 מאשאפ</a>
+        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלט'}</button>
+      </div>
+      <div class="row nowrap" style="margin-top:10px">
+        <button class="btn big" data-open="${now.id}" aria-label="פרטי השיר" title="פרטי השיר">ℹ️</button>
+        <button class="btn primary big grow" data-next>✅ לשיר הבא</button>
+      </div>
+      ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
+    </div>
+
+    ${queue.length ? '' : `<div class="card"><h2>🎶 מה מנגנים אחר כך?</h2>
+      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+      <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
+    </div>`}` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
+      ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
+          <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
+          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button></div>
+        <div class="or-sep"><span>או</span></div>`
+        : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מפלייליסט או חפשו שיר למטה ⬇️</div>'}
+      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+    </div>`}
+
+    <div class="card"><h2>⏭️ הבאים בתור (${queue.length})<span class="spacer"></span>${queue.length ? '<button class="btn small" data-share>🔗 שיתוף</button>' : ''}</h2>
+      <div data-search style="margin-bottom:10px"></div>
+      ${now && queue.length ? '<div class="queue-tools"><button class="btn small" data-random>🎲 הגרל לתור</button><button class="btn small" data-frompl>📜 מפלייליסט</button></div>' : ''}
+      ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}">
+        <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
+        <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
+          <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
+          ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
+        <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
+        <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
+        <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
+        : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
+    </div>
+
+    ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
+      <div class="list">${played.map((p) => `<div class="item">${songArt(p.s)}
+        <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
+        <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
+
+    <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
+      <div class="field-block"><div class="lbl">📍 איפה מנגנים?</div>
+        <div class="row nowrap"><input class="input grow" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"><button class="btn" data-geo>📍 מיקום נוכחי</button></div></div>
+      <div class="field-block"><div class="lbl">👥 מי הגיע?</div>
+        <div class="people">${(ses.people || []).map((n, i) => `<span class="pchip">${esc(n)}<button data-rmperson="${i}" aria-label="הסר">✕</button></span>`).join('')}
+          <input class="input pinput" data-person placeholder="שם ואז Enter" enterkeyhint="done"></div>
+        ${knownPeople.length ? `<div class="psugg">${knownPeople.map((n) => `<button class="fchip" data-sugg="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}</div>
+      <div class="field-block"><div class="lbl">📎 תמונות, סרטונים והקלטות</div>
+        <label class="btn"><span class="plus">+</span> הוספת קובץ<input type="file" accept="image/*,video/*,audio/*" multiple data-file hidden></label>
+        ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
+          ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
+          <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}</div>
+      <div class="field-block"><div class="lbl">📝 הערות</div>
+        <textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></div>
+    </details>
+
+    <div class="jam-close">
+      <button class="btn primary big" data-finish>🏁 סגור ג׳אם</button>
+      <p class="jam-close-note">💾 כל המידע של ה-JAM נשמר באופן אוטומטי ברקע.<br>(שמירה אחרונה: <b data-lastsave>${fmtSaved(d.savedAt)}</b>)</p>
+    </div>`;
+
+    if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
+    else songSearch(el.querySelector('[data-search]'), async (song) => {
+      if (!enqueue(d, song.id, 'me')) { toast(ses.now?.songId === song.id ? 'זה השיר שמנגנים עכשיו' : 'השיר כבר בתור'); return; }
+      await save(); await draw();
+    }, 'חפשו שיר והוסיפו לתור…', {
+      multi: true,
+      onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
+    });
+    el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
+    setupDrag(el.querySelector('[data-queue]'));
+  }
+
+  // Drag to reorder: the row lifts and follows the finger, the others glide aside to open a gap,
+  // and on release the row settles into its new slot.
+  function setupDrag(list) {
+    if (!list) return;
+    list.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest('[data-drag]'); if (!h) return;
+      e.preventDefault();
+      const item = h.closest('[data-qi]');
+      const rows = [...list.querySelectorAll('[data-qi]')];
+      const from = rows.indexOf(item);
+      const rects = rows.map((r) => r.getBoundingClientRect());
+      const step = rows.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+      const centers = rects.map((r) => r.top + r.height / 2);
+      const startY = e.clientY, startScroll = window.scrollY;
+      let y = e.clientY, target = from, raf = 0, done = false;
+      list.classList.add('is-dragging');
+      item.classList.add('dragging');
+      navigator.vibrate?.(12);
+      const layout = () => {
+        const dy = y - startY + (window.scrollY - startScroll);
+        const minDy = rects[0].top - rects[from].top, maxDy = rects[rows.length - 1].top - rects[from].top;
+        const cdy = Math.max(minDy - 12, Math.min(maxDy + 12, dy));
+        item.style.transform = `translateY(${cdy}px) scale(1.04) rotate(-.6deg)`;
+        const c = centers[from] + cdy;
+        let t = 0;
+        rows.forEach((r, j) => { if (j !== from && centers[j] < c) t++; });
+        if (t !== target) { target = t; navigator.vibrate?.(8); }
+        rows.forEach((r, j) => {
+          if (j === from) return;
+          const shift = from < target && j > from && j <= target ? -step : target < from && j >= target && j < from ? step : 0;
+          r.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+      };
+      const autoScroll = () => {
+        if (done) return;
+        const bottomEdge = window.innerHeight - 150, v = y < 90 ? -(90 - y) / 6 : y > bottomEdge ? (y - bottomEdge) / 6 : 0;
+        if (v) { window.scrollBy(0, v); layout(); }
+        raf = requestAnimationFrame(autoScroll);
+      };
+      raf = requestAnimationFrame(autoScroll);
+      const move = (ev) => { ev.preventDefault(); y = ev.clientY; layout(); };
+      const up = () => {
+        done = true; cancelAnimationFrame(raf);
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        // settle into the slot
+        item.classList.remove('dragging'); item.classList.add('settling');
+        item.style.transform = `translateY(${(target - from) * step}px)`;
+        setTimeout(async () => {
+          list.classList.remove('is-dragging');
+          if (target !== from) {
+            const order = rows.filter((r) => r !== item); order.splice(target, 0, item);
+            const old = ses.queue.slice(), shown = new Set(rows.map((r) => +r.dataset.qi));
+            ses.queue = [...order.map((r) => old[+r.dataset.qi]), ...old.filter((x, i) => !shown.has(i))];
+            navigator.vibrate?.(20);
+            await save();
+          }
+          await draw();
+          if (target !== from) el.querySelector(`[data-queue] [data-qi="${target}"]`)?.classList.add('dropped');
+        }, 220);
+      };
+      window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+  }
+
+  async function addPerson(name) {
+    name = (name || '').trim().replace(/,$/, '').trim();
+    if (!name) return;
+    ses.people = ses.people || [];
+    if (!ses.people.includes(name)) ses.people.push(name);
+    await save(); await draw();
+    el.querySelector('[data-person]')?.focus({ preventScroll: true });
+  }
+  async function addLocation(btn) {
+    if (!navigator.geolocation) { toast('אין גישה למיקום במכשיר הזה'); return; }
+    btn.disabled = true; btn.textContent = '⏳ מאתר…';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude: lat, longitude: lon } = pos.coords;
+      ses.geo = { lat, lon };
+      let place = '';
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=he&lat=${lat}&lon=${lon}`);
+        const j = await r.json();
+        const a = j.address || {};
+        place = [a.road || a.neighbourhood || a.suburb, a.city || a.town || a.village].filter(Boolean).join(', ') || j.name || '';
+      } catch { /* offline – keep coordinates */ }
+      ses.location = place || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+      await save(); toast('📍 המיקום נוסף'); draw();
+    }, () => { btn.disabled = false; btn.textContent = '📍 מיקום נוכחי'; toast('לא הצלחנו לאתר מיקום – אפשר לכתוב ידנית'); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  }
+
+  el.onkeydown = (e) => {
+    if (e.target.matches('[data-person]') && (e.key === 'Enter' || e.key === ',')) { e.preventDefault(); addPerson(e.target.value); }
+  };
+  el.onfocusout = (e) => { if (e.target.matches?.('[data-person]') && e.target.value.trim()) addPerson(e.target.value); };
+  el.oninput = (e) => { const f = e.target.dataset.f; if (f) { ses[f] = e.target.value; clearTimeout(el._t); el._t = setTimeout(() => { el._t = null; save(); }, 400); } };
+  el.onchange = async (e) => {
+    if (!e.target.matches('[data-file]')) return;
+    for (const f of e.target.files) {
+      const type = f.type.split('/')[0];
+      d.media.push({ id: db.uid(), sessionId: ses.id, type: ['image', 'video', 'audio'].includes(type) ? type : 'file', name: f.name, mime: f.type, size: f.size, blob: f, createdAt: new Date().toISOString() });
+    }
+    await save(); toast('נוסף לתיעוד 📎'); draw();
+  };
+  el.onclick = async (e) => {
+    const t = e.target;
+    const q = (sel) => t.closest(sel);
+    const star = q('[data-star]');
+    if (star && star.closest('[data-rate]')) {
+      const id = star.closest('[data-rate]').dataset.rate, v = +star.dataset.star;
+      const s = await db.get('songs', id);
+      s.rating = s.rating === v ? 0 : v;
+      await db.put('songs', s);
+      el.querySelectorAll(`[data-rate="${id}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= s.rating));
+      return;
+    }
+    if (q('[data-start]')) {
+      if (busy) return; busy = true;
+      startJam(d); await save();
+      await jamShow({ view: el });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false;
+      if (!ses.queue.length && !ses.now) el.querySelector('[data-search]')?.classList.add('glow3');
+      return;
+    }
+    if (q('[data-hk-x]')) { const b = q('.hk'); b.classList.add('bye'); await hideHanukkah(); setTimeout(() => b.remove(), 300); return; }
+    if (q('[data-hk-add]')) {
+      const b = q('[data-hk-add]'); b.disabled = true;
+      await saveHanukkahPlaylist();
+      const a = document.createElement('a'); a.className = 'btn hk-add done'; a.href = '#/songs?tab=pl'; a.textContent = '✓ בפלייליסטים';
+      b.replaceWith(a); toast('פלייליסט החנוכה נוסף לפלייליסטים שלך 🕎'); return;
+    }
+    if (q('[data-hk-jam]')) {
+      if (busy) return; busy = true;
+      const ids = await hanukkahSongIds();
+      startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
+      await jamShow({ view: el, from: q('[data-hk-jam]'), count: ids.length, sub: `ג׳אם חנוכה · ${ids.length} שירים בתור 🕎` });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
+    }
+    if (q('[data-quick]')) {
+      const kind = q('[data-quick]').dataset.quick, st = await computeStats();
+      const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+      const ids = kind === 'set' ? pickNextSet(st, 8)
+        : shuffle(st.rows.filter((r) => kind === 'rnd' || r.song.favorite)).slice(0, 8).map((r) => r.song.id);
+      if (!ids.length) { toast(kind === 'fav' ? 'עוד אין מועדפים. סמנו ❤️ על שירים שאתם אוהבים' : 'הוסיפו קודם כמה שירים'); return; }
+      if (busy) return; busy = true;
+      startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
+      const label = { fav: 'מהמועדפים', set: 'מהסט המוכן', rnd: 'אקראיים' }[kind];
+      await jamShow({ view: el, from: q('[data-quick]'), count: ids.length, sub: `${ids.length} שירים ${label} בתור` });
+      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
+    }
+    if (q('[data-geo]')) return addLocation(q('[data-geo]'));
+    if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
+    if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);
+    if (q('[data-fromplan]')) {
+      if (busy) return; busy = true;
+      const b = q('[data-fromplan]'), plan = (await listPlanned()).find((x) => x.id === b.dataset.fromplan);
+      await startFromPlanned(b.dataset.fromplan);
+      await jamShow({ view: el, from: b, count: plan?.songIds.length || 1, sub: plan ? `${plan.name} · ${plan.songIds.length} שירים` : '' });
+      busy = false; await refresh(); showIn(el); return;
+    }
+    if (q('[data-next]')) {
+      if (swapping) return;
+      swapping = true;
+      if (rec.mr) stopRec();
+      navigator.vibrate?.(30);
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      // fade the current song out (the equalizer freezes for a beat) …
+      const oldCard = el.querySelector('.now-card');
+      if (oldCard && !reduce) { oldCard.classList.add('eq-hold', 'swap-out'); await new Promise((r) => setTimeout(r, 220)); }
+      finishCurrent(d); await save();
+      await draw();
+      // … and the next one in, then let the equalizer play again
+      const card = el.querySelector('.now-card');
+      if (card && !reduce) {
+        card.classList.add('eq-hold', 'swap-in', 'cg-in');
+        setTimeout(() => card.classList.remove('swap-in'), 400);
+        setTimeout(() => card.classList.remove('cg-in'), 750);
+        setTimeout(() => card.classList.remove('eq-hold'), 650);
+      }
+      swapping = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+    }
+    if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else openSong(s.id, { focus: 'lyrics' }); return; }
+    if (q('[data-by]')) {
+      const i = +q('[data-by]').dataset.by;
+      ses.queue[i].by = BY[(BY.indexOf(ses.queue[i].by || '') + 1) % BY.length];
+      await save(); q('[data-by]').textContent = '🙋 ' + byLabel(ses.queue[i].by); q('[data-by]').classList.toggle('set', !!ses.queue[i].by); return;
+    }
+    if (q('[data-spin]') && ses.now) {
+      const card = q('[data-spin]').closest('.now-card'), on = !card.classList.contains('playing');
+      spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
+    }
+    if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
+    if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
+    if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (q('[data-unplay]')) {
+      if (!ses.now) return;
+      if (rec.mr) stopRec();
+      const t = (await db.get('songs', ses.now.songId))?.title || 'השיר';
+      ses.queue.unshift({ songId: ses.now.songId, by: ses.now.by || '' });
+      ses.now = null;
+      await save(); await draw(); toast(`"${t}" חזר לראש התור`); return;
+    }
+    if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
+    if (q('[data-pmore]')) { e.stopPropagation(); return playedMenu(q('[data-pmore]')); }
+    if (q('[data-rmmedia]')) { const id = q('[data-rmmedia]').dataset.rmmedia; if (await confirmDialog('למחוק את הקובץ?')) { d.media = d.media.filter((m) => m.id !== id); await save(); draw(); } return; }
+    if (q('[data-random]')) return randomPick();
+    if (q('[data-frompl]')) return fromPlaylist();
+    if (q('[data-share]')) return shareQueue();
+    if (q('[data-rec]')) return rec.mr ? stopRec() : startRec();
+    if (q('[data-finish]')) {
+      if (rec.mr) { toast('עצרו קודם את ההקלטה 🎙️'); return; }
+      const nothing = !ses.now && !ses.entries.length && !d.media.length;
+      const n = ses.entries.length + (ses.now ? 1 : 0);
+      if (nothing) {
+        if (!(await confirmDialog('עוד לא ניגנתם אף שיר, אז אין מה לשמור. לסגור את הג׳אם?', 'כן, לסגור'))) return;
+        clearTimeout(el._t); closed = true; await discardDraft(); toast('הג׳אם נסגר'); refresh();
+        return;
+      }
+      if (!(await confirmDialog(`לסגור את הג׳אם? ${n === 1 ? 'השיר שניגנתם יישמר' : `כל ${n} השירים שניגנתם יישמרו`} ב"ג׳אמים קודמים".`, '🏁 כן, לסגור'))) return;
+      clearTimeout(el._t); el._t = null;
+      const expected = n;
+      closed = true;
+      let id;
+      try {
+        id = await commitDraft(d);
+      } catch (err) {
+        // something went wrong: keep the draft so nothing is lost
+        closed = false; await saveDraft(d);
+        toast('⚠️ השמירה לא הושלמה. הג׳אם עדיין פתוח, נסו שוב');
+        draw(); return;
+      }
+      toast(`הג׳אם נשמר ✅ (${expected} שירים)`); location.hash = '#/jam?tab=past&saved=' + id;
+      setTimeout(() => wrapped(id), 150);
+      return;
+    }
+  };
+
+  // "⋮" on a played song: back to the queue, or delete
+  let menu = null;
+  const closeMenu = () => { menu?.remove(); menu = null; document.removeEventListener('pointerdown', outside, true); };
+  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore]')) closeMenu(); };
+  function playedMenu(btn) {
+    const i = +btn.dataset.pmore;
+    const wasOpen = menu?.dataset.i === String(i);
+    closeMenu();
+    if (wasOpen) return;
+    menu = document.createElement('div');
+    menu.className = 'pop-menu'; menu.setAttribute('role', 'menu'); menu.dataset.i = i;
+    menu.innerHTML = `<button role="menuitem" data-pact="requeue">↩️ תחזיר לרשימת הבאים בתור</button><button role="menuitem" class="danger" data-pact="del">🗑️ למחוק</button>`;
+    document.body.appendChild(menu);
+    const r = btn.getBoundingClientRect(), mh = menu.offsetHeight;
+    const top = r.bottom + 6 + mh > window.innerHeight - 80 ? r.top - mh - 6 : r.bottom + 6;
+    menu.style.top = `${Math.max(8, top) + window.scrollY}px`; // absolute: scrolls along with the page
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8))}px`;
+    document.addEventListener('pointerdown', outside, true);
+    menu.onclick = async (ev) => {
+      const b = ev.target.closest('[data-pact]'); if (!b) return;
+      const entry = ses.entries[i]; closeMenu();
+      if (!entry) return;
+      ses.entries.splice(i, 1);
+      if (b.dataset.pact === 'requeue') {
+        if (!ses.queue.some((x) => x.songId === entry.songId) && ses.now?.songId !== entry.songId) ses.queue.unshift({ songId: entry.songId, by: entry.by || '' });
+        toast('חזר לראש התור ↩️');
+      } else toast('נמחק מהרשימה');
+      await save(); draw();
+    };
+  }
+
+  async function randomPick() {
+    const st = await computeStats();
+    const busy = new Set([...ses.entries.map((e) => e.songId), ...ses.queue.map((x) => x.songId), ses.now?.songId]);
+    const pool = st.rows.filter((r) => !busy.has(r.song.id));
+    spinPick(pool, {
+      empty: 'אין עוד שירים להגריל – הוסיפו שירים לרפרטואר',
+      note: 'שירים עם יותר כוכבים מקבלים עדיפות, וגם מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם. מה שכבר ניגנתם הערב או שנמצא בתור לא יוגרל.',
+      actions: () => '<button class="btn primary big" data-go="now" style="flex-basis:100%">▶ מנגנים עכשיו</button><button class="btn grow" data-go="queue"><span class="plus">+</span> לראש התור</button><button class="btn grow" data-go="again">🎲 הגרל שוב</button>',
+      onAction: async (go, r, close) => {
+        if (go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
+        else if (!ses.queue.some((x) => x.songId === r.song.id)) ses.queue.unshift({ songId: r.song.id, by: '' }); // a drawn song goes to the top of the queue
+        await save(); close(); toast(go === 'now' ? 'מנגנים! 🎶' : 'נוסף לראש התור ⬆️'); draw();
+        if (go === 'now') window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    });
+  }
+
+  async function fromPlaylist() {
+    const pls = await db.getAll('playlists');
+    if (!pls.length) { toast('אין עדיין פלייליסטים'); return; }
+    modal(`<h2>📜 הוספת פלייליסט לתור</h2><div class="list">${pls.map((p) => `<button class="item" data-pl="${p.id}" style="width:100%;text-align:start"><span class="art">${p.forNext ? '📌' : '📜'}</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.songIds.length} שירים</span></span></button>`).join('')}</div>`, (m, close) => {
+      m.onclick = async (e) => {
+        const b = e.target.closest('[data-pl]'); if (!b) return;
+        const p = pls.find((x) => x.id === b.dataset.pl);
+        const played = new Set(ses.entries.map((x) => x.songId));
+        let n = 0;
+        for (const id of p.songIds) if (!played.has(id) && enqueue(d, id, '', true)) n++;
+        await save(); close(); toast(`${n} שירים נוספו לתור`); draw();
+      };
+    });
+  }
+
+  async function shareQueue() {
+    const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
+    const pick = (x) => { const s = songs.get(x.songId); return s ? [s.title, s.artist || ''] : null; };
+    const data = { d: ses.date, n: ses.now ? pick(ses.now) : null, q: ses.queue.map(pick).filter(Boolean) };
+    const enc = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const link = `${location.origin}${location.pathname}#/shared?d=${enc}`;
+    const text = `🎸 התור של הג׳אם:\n${data.q.map((x, i) => `${i + 1}. ${x[0]}${x[1] ? ' – ' + x[1] : ''}`).join('\n')}`;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'התור של הג׳אם', text, url: link }); return; }
+      await navigator.clipboard.writeText(link); toast('הקישור הועתק 🔗');
+    } catch (err) { if (err?.name !== 'AbortError') modal(`<h2>🔗 קישור לתור</h2><textarea class="input" rows="4" readonly style="direction:ltr">${esc(link)}</textarea>`); }
+  }
+
+  async function startRec() {
+    try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
+    const mime = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+    const chunks = [];
+    const songId = ses.now?.songId || null;
+    const mr = new MediaRecorder(rec.stream, mime ? { mimeType: mime } : undefined);
+    rec.mr = mr;
+    mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+    mr.onstop = async () => {
+      const type = mr.mimeType || 'audio/webm';
+      const blob = new Blob(chunks, { type });
+      const title = songId ? (await db.get('songs', songId))?.title : '';
+      d.media.push({ id: db.uid(), sessionId: ses.id, songId, type: 'audio', name: `${title || 'הקלטה'} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() });
+      await save(); toast('ההקלטה נשמרה עם השיר 🎙️');
+      if (alive) draw();
+    };
+    mr.start(1000);
+    rec.t0 = Date.now();
+    await draw();
+  }
+  function stopRec() { const mr = rec.mr; rec.mr = null; mr?.stop(); rec.stream?.getTracks().forEach((t) => t.stop()); }
+
+  await draw();
+  tick = setInterval(() => {
+    const t = el.querySelector('[data-rectime]');
+    if (t && rec.mr) { const s = Math.floor((Date.now() - rec.t0) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  }, 500);
+  return () => { alive = false; closeMenu(); clearInterval(tick); if (rec.mr) stopRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
+}
+
+/** Read-only view of a shared queue link (#/shared?d=...). */
+export async function renderShared(el, _p, query) {
+  let data;
+  try {
+    const b = (query.get('d') || '').replace(/-/g, '+').replace(/_/g, '/');
+    data = JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch { el.innerHTML = '<div class="card empty"><span class="big">🔗</span>הקישור לא תקין</div>'; return; }
+  el.innerHTML = `<div class="card center"><span class="big">🎸</span><h2 style="justify-content:center">התור של הג׳אם</h2><div class="muted small">${data.d ? fmtDate(data.d) : ''} · תמונת מצב לצפייה</div></div>
+    ${data.n ? `<div class="card now-card"><div class="muted small">🎶 מנגנים עכשיו</div><div class="now-title">${esc(data.n[0])}</div><div class="muted">${esc(data.n[1])}</div></div>` : ''}
+    <div class="card"><h2>⏭️ הבאים בתור (${data.q.length})</h2><div class="list">${data.q.map((x, i) => `<div class="item"><span class="art">${i + 1}</span><span class="grow"><span class="t">${esc(x[0])}</span><span class="s">${esc(x[1])}</span></span></div>`).join('') || '<p class="muted">התור ריק</p>'}</div></div>`;
+}
