@@ -4,6 +4,7 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { jamShow, showIn, wrapped } from '../celebrate.js';
+import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
 import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
@@ -111,6 +112,7 @@ export async function renderJam(el, _p, query) {
     <div class="jam-head">
       <div><span class="live-dot"></span><b>ג׳אם בעיצומו</b>
         <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
+      <button class="btn small${ses.liveCode ? ' live-on' : ''}" data-live>📲 מילים לכולם</button>
     </div>
 
     ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
@@ -404,6 +406,7 @@ export async function renderJam(el, _p, query) {
     if (q('[data-random]')) return randomPick();
     if (q('[data-frompl]')) return fromPlaylist();
     if (q('[data-share]')) return shareQueue();
+    if (q('[data-live]')) return openLive();
     if (q('[data-rec]')) return rec.mr ? stopRec() : startRec();
     if (q('[data-finish]')) {
       if (rec.mr) { toast('עצרו קודם את ההקלטה 🎙️'); return; }
@@ -492,6 +495,29 @@ export async function renderJam(el, _p, query) {
         let n = 0;
         for (const id of p.songIds) if (!played.has(id) && enqueue(d, id, '', true)) n++;
         await save(); close(); toast(`${n} שירים נוספו לתור`); draw();
+      };
+    });
+  }
+
+  // "מילים לכולם": a QR + link; whoever opens it sees the lyrics of the song being played, live
+  async function openLive() {
+    let link;
+    try { link = await startLive(d, save); } catch { toast('אין חיבור לאינטרנט כרגע'); return; }
+    draw();
+    modal(`<h2>📲 מילים לכולם</h2>
+      <p class="small" style="margin-top:0">כל מי שסורק רואה בטלפון שלו את המילים והאקורדים של השיר שמנגנים עכשיו, ועובר לבד לשיר הבא. בלי התקנה.</p>
+      <div class="live-qr">${qrSvg(link)}</div>
+      <div class="live-link">${esc(link)}</div>
+      <div class="row nowrap"><button class="btn primary grow" data-lshare>🔗 שליחת הקישור</button><button class="btn" data-lresend aria-label="שלח שוב את השיר הנוכחי" title="שלח שוב">↻</button></div>
+      <p class="muted small" style="margin-bottom:0">הקישור פעיל עד שסוגרים את הג׳אם. השירים עוברים דרך שירות ציבורי חינמי (ntfy.sh) עם קוד אקראי, כך שרק מי שקיבל את הקישור רואה אותם.</p>
+      <button class="btn block" data-close style="margin-top:12px">סגור</button>`, (m, close) => {
+      m.querySelector('[data-close]').onclick = close;
+      m.querySelector('[data-lresend]').onclick = async () => { await resendLive(); toast('נשלח שוב ✓'); };
+      m.querySelector('[data-lshare]').onclick = async () => {
+        try {
+          if (navigator.share) { await navigator.share({ title: 'מילים לג׳אם', text: '🎸 המילים של מה שמנגנים עכשיו:', url: link }); return; }
+          await navigator.clipboard.writeText(link); toast('הקישור הועתק 🔗');
+        } catch (err) { if (err?.name !== 'AbortError') toast('סמנו את הקישור והעתיקו'); }
       };
     });
   }
