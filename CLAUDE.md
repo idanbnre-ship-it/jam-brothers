@@ -9,3 +9,11 @@
 - Menus must stay inside the screen (`max-width: calc(100vw - 32px)`); a menu for a control at the far left
   of a row (like ⋯) may align to that control's left edge instead.
 - Text, lists and progress read right to left; English words and chords keep their own direction inside.
+
+## Sketches and examples (artifacts)
+- When a sketch has several decisions, give each decision its own **collapse/expand section** (`<details>`),
+  each holding a **card gallery** of the options.
+- My recommendation is always the **first card** and is marked as the recommendation.
+- The gallery is a horizontal scroll-snap row (prev/next buttons, swipe on a phone), one option per card.
+- A gallery is never taller or wider than the screen: size it from the real viewport
+  (`100svh` / `visualViewport`, minus the section header), so on a phone a whole card, demo included, fits on one screen.
