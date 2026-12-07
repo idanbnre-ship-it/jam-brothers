@@ -1,8 +1,8 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
 import * as db from '../db.js';
-import { computeStats, mashupPool, songKey, ensureSong } from '../store.js';
-import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo } from '../ui.js';
+import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
+import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
@@ -89,7 +89,8 @@ function searchLinks(song) {
 const GHOST = `<div class="sm-ghost" aria-hidden="true">${[['בית', ['Am        F', 'C         G']], ['פזמון', ['F    G    Am', 'F    G    C']], ['בית 2', ['Am        F']]]
   .map(([h, rows]) => `<div class="gh">${h}</div>${rows.map((c, i) => `<div class="gc">${c}</div><div class="gl" style="width:${[78, 62, 84, 58, 70][i + h.length % 3]}%"></div>`).join('')}`).join('')}</div>`;
 
-/** opts.focus === 'lyrics': open straight at the lyrics & chords card (e.g. tapping מילים when there are none yet) */
+/** opts.trail: songs we came from through mashup picks ([{id, title}], last = the one to go back to); opts.tab opens a tab ('ma')
+ *  opts.focus === 'lyrics': open straight at the lyrics & chords card (e.g. tapping מילים when there are none yet) */
 export async function openSong(id, opts = {}) {
   const song = await db.get('songs', id);
   if (!song) return;
@@ -113,11 +114,14 @@ export async function openSong(id, opts = {}) {
   let transpose = 0;
   let matches = matchesFor(loopOf());
   const cover = song.artwork ? `style="--cov:url('${esc(song.artwork)}')"` : '';
+  const trail = opts.trail || [];
+  const back = trail[trail.length - 1];
   const recDate = (m) => fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false);
 
   modal(`
     <div class="sm-hd ${song.artwork ? 'has-cov' : ''}" ${cover}>
       <div class="sm-grip" aria-hidden="true"></div>
+      ${back ? `<button class="sm-back" data-back><span class="sm-back-ar" aria-hidden="true">→</span><span class="sm-back-t">חזרה ל-<b>${esc(back.title)}</b></span></button>` : ''}
       <div class="sm-id">${songArt(song, 'lg')}
         <div class="grow sm-tt"><h2>${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
           <div class="sm-rate">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div></div>
@@ -366,11 +370,16 @@ export async function openSong(id, opts = {}) {
           <div class="sm-emsg"><b>המלצות למאשאפ יופיעו כאן</b><small>ברגע שיהיו לשיר אקורדים, נמצא שירים עם אותו לופ ונראה כמה הם מתאימים.</small>
           <small class="sm-q">לא רוצים לחכות? הוסיפו תבנית אקורדים ידנית וקבלו המלצות מיד.</small>
           <button class="btn primary" data-addloop>✏️ הוספת תבנית אקורדים</button></div></div>`;
+      const ml = $('[data-ml]');
+      if (ml) hydrateArt([...ml.children], matches.map((x) => x.song));
     }
     $('[data-mashup]').onclick = async (e) => {
       if (e.target.closest('[data-addloop]')) { showLoopEdit(true); return; }
       const it = e.target.closest('[data-m]');
-      if (it) openSong((await ensureSong(matches[+it.dataset.m].song)).id);
+      if (!it) return;
+      const next = await ensureSong(matches[+it.dataset.m].song);
+      close();
+      openSong(next.id, { trail: [...trail, { id: song.id, title: song.title }] });
     };
     $('[data-editloop]').onclick = () => { showTab('ma'); showLoopEdit(true); };
     $('[data-cancelloop]').onclick = () => showLoopEdit(false);
@@ -522,6 +531,17 @@ export async function openSong(id, opts = {}) {
     }).observe(document.body, { childList: true, subtree: true });
 
     drawLyrics(); drawMashup(); drawRecs(); showBig();
+    if (opts.tab) showTab(opts.tab);
+    if (back) $('[data-back]').onclick = () => { close(); openSong(back.id, { trail: trail.slice(0, -1), tab: 'ma' }); };
+    // no cover yet: look it up and put it in the header
+    if (!song.artwork) artworkFor(song).then((url) => {
+      if (!url || !m.isConnected) return;
+      song.artwork = url;
+      const ph = m.querySelector('.sm-id > span.art'), hd = m.querySelector('.sm-hd');
+      const im = new Image(); im.className = 'art lg art-in'; im.alt = '';
+      im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); };
+      im.src = url;
+    });
     if (opts.focus === 'lyrics') {
       const card = $('[data-lyricscard]');
       setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
