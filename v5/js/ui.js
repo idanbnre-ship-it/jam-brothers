@@ -370,3 +370,16 @@ export function setTopSlot(html) {
 
 /** 0 → היום, 1 → אתמול, then days / weeks / months. */
 export const agoText = (n) => (n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n < 14 ? `לפני ${n} ימים` : n < 60 ? `לפני ${Math.round(n / 7)} שבועות` : `לפני ${Math.round(n / 30)} חודשים`);
+
+/** An empty-state block fills the space between where it starts and the tab bar, so its content sits in the middle.
+ *  Measured, not guessed (the iPhone home-screen app can change height a moment after launch). */
+export function fillToBottom(box) {
+  const fit = () => {
+    if (!box.isConnected) { removeEventListener('resize', fit); return; }
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    const tab = document.querySelector('.tabbar')?.offsetHeight || 0;
+    box.style.minHeight = Math.max(260, Math.round(window.innerHeight - top - tab - 16)) + 'px';
+  };
+  fit(); requestAnimationFrame(fit); setTimeout(fit, 300);
+  addEventListener('resize', fit);
+}

@@ -1501,7 +1501,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) { .lv-in, .lv-state.on i, .btn.live-on::before { animation: none; } }
 
 /* ── songs page with nothing in it yet: an invitation and a yellow button that becomes the search field ── */
-.first-song { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 14vh 16px 24px; }
+.first-song { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 16px 8px; }
+.fs-note .hi { width: 52px; height: 52px; vertical-align: 0; color: #c4b5fd; }
+.fs-alt { margin-top: 2px; }
 .first-song[hidden] { display: none; }
 .fs-note { font-size: 3rem; line-height: 1; opacity: .85; }
 .fs-text { margin: 0; font-size: 1.2rem; font-weight: 500; line-height: 1.4; max-width: 18em; }
