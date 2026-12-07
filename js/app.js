@@ -16,6 +16,7 @@ import { setupMotion } from './motion.js';
 import { setupIcons } from './icons.js';
 import { setupRecStrip } from './bgrec.js';
 import { setupWake } from './wake.js';
+import { setupCloud } from './cloud.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],
@@ -104,5 +105,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip(); setupSheetStack(); setupWake();
+  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud();
 })();

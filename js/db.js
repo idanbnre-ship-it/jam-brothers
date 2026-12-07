@@ -77,9 +77,18 @@ async function store(name, mode = 'readonly') { return (await open()).transactio
 export async function getAll(name) { return req((await store(name)).getAll()); }
 export async function get(name, id) { return req((await store(name)).get(id)); }
 // remember when real data changed, so the app can remind you to back up (see backup.js)
-const touched = (name) => { if (name !== 'kv') { try { localStorage.setItem(K('lastChange'), String(Date.now())); } catch { /* */ } } };
-export async function put(name, obj) { await req((await store(name, 'readwrite')).put(obj)); touched(name); return obj; }
-export async function del(name, id) { const r = await req((await store(name, 'readwrite')).delete(id)); touched(name); return r; }
+// what the backups care about: every store but kv, plus a few kv keys that are real data
+const KV_DATA = new Set(['names', 'plannedJams', 'mashupHistory']);
+const touched = (name, key) => {
+  if (name === 'kv' && !KV_DATA.has(key)) return;
+  try {
+    localStorage.setItem(K('lastChange'), String(Date.now()));
+    if (name === 'media') localStorage.setItem(K('lastMediaChange'), String(Date.now()));
+  } catch { /* */ }
+  window.dispatchEvent(new CustomEvent('data:changed', { detail: { store: name } }));
+};
+export async function put(name, obj) { await req((await store(name, 'readwrite')).put(obj)); touched(name, obj?.key); return obj; }
+export async function del(name, id) { const r = await req((await store(name, 'readwrite')).delete(id)); touched(name, id); return r; }
 export async function clear(name) { return req((await store(name, 'readwrite')).clear()); }
 export async function byIndex(name, index, value) { return req((await store(name)).index(index).getAll(value)); }
 

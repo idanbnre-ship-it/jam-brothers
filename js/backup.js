@@ -10,8 +10,16 @@ const ls = { get: (k) => { try { return +localStorage.getItem(k) || 0; } catch {
 
 export const markChanged = () => ls.set(CHANGE_KEY, Date.now());
 export const lastBackupAt = () => ls.get(BACKUP_KEY);
-/** true if something changed since the last backup */
-export const needsBackup = () => ls.get(CHANGE_KEY) > ls.get(BACKUP_KEY);
+/** true if something isn't safe yet. With the GitHub cloud backup on, the data itself is taken care of,
+ *  so only new photos/videos/recordings (not in the cloud copy) call for a backup file –
+ *  or a cloud copy that has been failing for more than a day. */
+export const needsBackup = () => {
+  const change = ls.get(CHANGE_KEY), file = ls.get(BACKUP_KEY);
+  let on = false; try { on = !!localStorage.getItem(K('cloud')); } catch { /* */ }
+  if (!on) return change > file;
+  const cloudAt = ls.get(K('cloudAt'));
+  return ls.get(K('lastMediaChange')) > file || (change > cloudAt && Date.now() - change > 864e5);
+};
 
 // ---------- minimal ZIP (store, no compression – media is already compressed) ----------
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -70,7 +78,7 @@ async function readZip(blob) {
 }
 
 // ---------- backup / restore ----------
-async function collect() {
+export async function collect() {
   const [songs, sessions, playlists] = await Promise.all([db.getAll('songs'), db.getAll('sessions'), db.getAll('playlists')]);
   return {
     app: 'jam-brothers', version: 2, exportedAt: new Date().toISOString(),
@@ -129,7 +137,21 @@ export async function restoreBackup(file) {
     } else data = JSON.parse(await file.text());
   } catch { throw new Error('זה לא קובץ גיבוי של האפליקציה. בחרו את הקובץ jam-brothers-….zip'); }
   if (data?.app !== 'jam-brothers') throw new Error('זה לא קובץ גיבוי של האפליקציה');
+  const r = await restoreData(data);
+  let media = 0;
+  if (zip) for (const m of data.media || []) {
+    const blob = zip.get(m.file);
+    if (!blob) continue;
+    const { file: _f, ...rest } = m;
+    await db.put('media', { ...rest, blob: new Blob([blob], { type: m.mime || '' }) });
+    media++;
+  }
+  ls.set(BACKUP_KEY, Date.now()); // what we have now equals a backup
+  return { ...r, media };
+}
 
+/** Merges backup data (songs, jams, playlists, names, planned jams, mashup history) into what's here. Deletes nothing. */
+export async function restoreData(data) {
   let n = 0;
   for (const s of data.songs || []) { await db.put('songs', s); n++; }
   for (const s of data.sessions || []) { await db.put('sessions', s); n++; }
@@ -145,14 +167,5 @@ export async function restoreBackup(file) {
     const ids = new Set(cur.map((x) => x.id));
     await db.kvSet('mashupHistory', [...cur, ...data.mashupHistory.filter((x) => !ids.has(x.id))].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 100));
   }
-  let media = 0;
-  if (zip) for (const m of data.media || []) {
-    const blob = zip.get(m.file);
-    if (!blob) continue;
-    const { file: _f, ...rest } = m;
-    await db.put('media', { ...rest, blob: new Blob([blob], { type: m.mime || '' }) });
-    media++;
-  }
-  ls.set(BACKUP_KEY, Date.now()); // what we have now equals a backup
-  return { items: n, media, songs: data.songs?.length || 0, sessions: data.sessions?.length || 0, playlists: data.playlists?.length || 0 };
+  return { items: n, songs: data.songs?.length || 0, sessions: data.sessions?.length || 0, playlists: data.playlists?.length || 0 };
 }
