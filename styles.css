@@ -173,7 +173,7 @@ label.field > span { display: block; font-size: .85rem; color: var(--muted); mar
 .chroma { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 54px; align-items: end; direction: ltr; }
 .chroma div { background: var(--accent2); border-radius: 4px 4px 0 0; min-height: 2px; transition: height .1s; }
 .chroma-labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; direction: ltr; font-size: .75rem; color: var(--muted); text-align: center; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; direction: ltr; justify-content: flex-start; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; direction: ltr; justify-content: flex-end; /* RTL: the row hangs from the right; chords keep their own left-to-right order */ }
 .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; font-weight: 700; }
 .chip.hl { background: rgba(245,158,11,.2); border-color: var(--accent); }
 .chords-ltr { direction: ltr; unicode-bidi: isolate; font-weight: 700; letter-spacing: .3px; }
