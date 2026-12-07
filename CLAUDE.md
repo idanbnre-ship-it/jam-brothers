@@ -18,5 +18,10 @@
 - A gallery is never taller or wider than the screen: size it from the real viewport
   (`100svh` / `visualViewport`, minus the section header), so on a phone a whole card, demo included, fits on one screen.
 - If an option has motion or behaviour to watch, its demo **plays by itself** when its card comes to rest in view
-  (and when its section is opened), and every card has a **"▶ הצג שוב"** button to play it again.
-  A tap of the viewer's own inside a demo stops the automatic run.
+  (and when its section is opened). A tap of the viewer's own inside a demo stops the automatic run.
+- Card controls sit **at the top of the card, as icons only**: the primary action is a raised, pressable
+  **yellow ▶ play** button; the secondary is a **↻ reset** icon button.
+- At the **bottom of every card**: a **"בחר והטמע פתרון"** button that sends the pick to Claude
+  (`room.sendToClaudeSession`, deliver "send"; falls back to copying the request text).
+  Once a choice for that decision is implemented, the chosen card shows **"✓ פתרון כבר נבחר והוטמע"**
+  and every other card shows **"החלף לזה"** instead.
