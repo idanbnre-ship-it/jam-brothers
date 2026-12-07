@@ -24,9 +24,11 @@ export async function loadDraft() {
 }
 export async function saveDraft(d) {
   window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: hasContent(d) ? d.ses.queue.length : 0 } }));
-  return hasContent(d) ? db.kvSet(DRAFT_KEY, d) : db.del('kv', DRAFT_KEY);
+  const r = await (hasContent(d) ? db.kvSet(DRAFT_KEY, d) : db.del('kv', DRAFT_KEY));
+  window.dispatchEvent(new CustomEvent('jam:stored'));
+  return r;
 }
-export const discardDraft = () => { window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: 0 } })); return db.del('kv', DRAFT_KEY); };
+export const discardDraft = async () => { window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: 0 } })); await db.del('kv', DRAFT_KEY); window.dispatchEvent(new CustomEvent('jam:stored')); };
 
 export function startJam(d) { if (!d.ses.startedAt) d.ses.startedAt = new Date().toISOString(); d.ses.date = todayISO(); }
 
@@ -76,6 +78,7 @@ export async function commitDraft(d) {
   if (!back || (back.entries || []).length !== entries.length) throw new Error('session not saved');
   await db.del('kv', DRAFT_KEY);
   window.dispatchEvent(new CustomEvent('jam:saved', { detail: { count: 0 } }));
+  window.dispatchEvent(new CustomEvent('jam:stored'));
   return s.id;
 }
 

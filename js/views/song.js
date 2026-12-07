@@ -5,6 +5,7 @@ import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../st
 import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
+import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
@@ -111,7 +112,9 @@ export async function openSong(id, opts = {}) {
   const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.sheet && guessLoop(song.sheet); return g ? parseProgression(g) : null; };
   const pool = await mashupPool();
   const matchesFor = (loop) => (loop ? findMatches(loop, pool).filter((m) => songKey(m.song.title, m.song.artist) !== songKey(song.title, song.artist)).slice(0, 12) : []);
-  let transpose = 0;
+  // the key you play it in is remembered per song (song.transpose), here and in the full-screen view
+  let transpose = song.transpose || 0;
+  const keepTranspose = () => { if ((song.transpose || 0) === transpose) return; song.transpose = transpose || undefined; if (!transpose) delete song.transpose; db.put('songs', song); };
   let matches = matchesFor(loopOf());
   const cover = song.artwork ? `style="--cov:url('${esc(song.artwork)}')"` : '';
   const trail = opts.trail || [];
@@ -204,6 +207,7 @@ export async function openSong(id, opts = {}) {
 
     <div class="sm-foot"><button class="btn block" data-close>סגור</button></div>`, (m, close) => {
     m.classList.add('song-modal');
+    holdAwake('song'); // reading the chords – the screen shouldn't go dark mid-song
     // (the cover-morph opening was turned off: the sheet faded over the page instead of sliding up)
     const $ = (s) => m.querySelector(s);
     const urls = [];
@@ -294,8 +298,8 @@ export async function openSong(id, opts = {}) {
       $('[data-strip]').hidden = !loop;
       $('[data-strip]').innerHTML = loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '';
     };
-    $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); };
-    $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); };
+    $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); };
+    $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); };
     const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };
     const saveSheet = async (text) => {
       song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
@@ -317,7 +321,7 @@ export async function openSong(id, opts = {}) {
       if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
       song.sheet = ''; $('[data-sheet]').value = '';
       await db.put('songs', song);
-      transpose = 0; showEdit(false);
+      transpose = 0; delete song.transpose; await db.put('songs', song); showEdit(false);
       toast('המילים נמחקו. אפשר לחפש ולהדביק מחדש');
     };
     $('[data-write]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
@@ -354,7 +358,7 @@ export async function openSong(id, opts = {}) {
       ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
       toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
     });
-    $('[data-play]').onclick = () => playMode(song);
+    $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); });
 
     // ── mashup
     const showLoopEdit = (on) => { $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on; if (on) $('[data-chords]').focus(); };
@@ -546,16 +550,16 @@ export async function openSong(id, opts = {}) {
       const card = $('[data-lyricscard]');
       setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
     }
-  });
+  }, () => releaseAwake('song'));
 }
 
 /** Full-screen performance view with auto-scroll, font size, transpose and screen wake-lock. */
-export function playMode(song) {
+export function playMode(song, onClose) {
   const he = song.lang === 'he';
   const text = song.sheet || (song.sections || []).map((s) => `${s.name ? s.name + ':' : ''}\n${s.chords}`).join('\n\n');
   let speed = song.scrollSpeed ?? 20; // px per second
   let font = song.fontSize ?? 22;
-  let transpose = 0, playing = false, raf = 0, lastT = 0, acc = 0, wake = null;
+  let transpose = song.transpose || 0, playing = false, raf = 0, lastT = 0, acc = 0;
 
   const ov = document.createElement('div');
   ov.className = 'play-mode';
@@ -582,7 +586,7 @@ export function playMode(song) {
     $('[data-sheet]').style.fontSize = font + 'px';
     $('[data-tval]').textContent = transpose > 0 ? '+' + transpose : transpose;
   };
-  const persist = () => { song.scrollSpeed = speed; song.fontSize = font; db.put('songs', song); };
+  const persist = () => { song.scrollSpeed = speed; song.fontSize = font; if (transpose) song.transpose = transpose; else delete song.transpose; db.put('songs', song); };
   const step = (t) => {
     if (!playing) return;
     if (lastT) {
@@ -598,12 +602,10 @@ export function playMode(song) {
     $('[data-toggle]').textContent = on ? '❚❚' : '▶';
     cancelAnimationFrame(raf);
     lastT = 0;
-    if (on) { raf = requestAnimationFrame(step); try { wake = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
+    if (on) raf = requestAnimationFrame(step);
   }
-  const onVis = async () => { if (document.visibilityState === 'visible' && playing) { try { wake = await navigator.wakeLock?.request('screen'); } catch { /* */ } } };
-  document.addEventListener('visibilitychange', onVis);
-  // keep the screen awake even before pressing play
-  navigator.wakeLock?.request('screen').then((w) => { wake = w; }).catch(() => {});
+  // keep the screen awake the whole time this view is open (even before pressing play)
+  holdAwake('play');
 
   // recording from the chords screen: it keeps going after leaving (see bgrec.js)
   const paintRec = () => {
@@ -623,8 +625,8 @@ export function playMode(song) {
   const close = () => {
     offRec();
     setPlaying(false); persist();
-    wake?.release?.().catch(() => {});
-    document.removeEventListener('visibilitychange', onVis);
+    releaseAwake('play');
+    onClose?.();
     document.body.style.overflow = '';
     ov.remove();
   };
@@ -634,8 +636,8 @@ export function playMode(song) {
   $('[data-speed]').onchange = persist;
   $('[data-fup]').onclick = () => { font = Math.min(44, font + 2); draw(); persist(); };
   $('[data-fdown]').onclick = () => { font = Math.max(14, font - 2); draw(); persist(); };
-  $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; draw(); };
-  $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; draw(); };
+  $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; draw(); persist(); };
+  $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; draw(); persist(); };
   // tap on the lyrics = pause / resume (handy while playing)
   scroller.addEventListener('click', () => setPlaying(!playing));
   // manual dragging pauses auto-scroll briefly
