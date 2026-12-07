@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { assignToJam } from './assign.js';
-import { esc, songArt, songSearch, toast, stars, setTopSlot } from '../ui.js';
+import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
 import { openSong, playMode, deleteSong } from './song.js';
@@ -113,18 +113,27 @@ export async function renderSongs(el, _p, query) {
           <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}">${avatar(a, list)}<span class="grow">${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
           ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
     };
-    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : `<div class="empty"><span class="big">🎵</span>${st.songs.length ? 'אין שירים שמתאימים לסינון.' : 'עוד אין שירים ברפרטואר. הוסיפו שיר ראשון עם <span class="plus">+</span>'}</div>`;
+    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? '<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.</div>' : '';
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
     if (view.group) loadArtistPics();
   }
 
   setTopSlot(TABS(false));
-  el.innerHTML = TABS(false, true) + `
-    <div class="card add-song hb-add" data-sticky><div class="hb-fold"><div>
+  // nothing in the library yet: no purple card and no tools, just an invitation and a yellow button
+  // that turns into the search field (and the search opens full screen, keyboard up)
+  const empty = !st.songs.length;
+  el.innerHTML = TABS(false, true) + (empty ? `
+    <div class="first-song" data-first>
+      <span class="fs-note" aria-hidden="true">🎵</span>
+      <p class="fs-text">בוא נוסיף יחד את השיר הראשון🙂</p>
+      <button class="fs-cta" data-firstbtn type="button"><span aria-hidden="true">＋</span> הוסף שיר ראשון</button>
+      <div class="fs-search" data-firstsearch></div>
+    </div>` : '') + `
+    <div class="card add-song hb-add" data-sticky ${empty ? 'hidden' : ''}><div class="hb-fold"><div>
       <div class="hb-top"><span class="hb-kicker">הספרייה שלנו · ${st.songs.length} שירים</span>${st.songs.some((s) => s.favorite) ? `<span class="hb-streak">${st.songs.filter((s) => s.favorite).length} מועדפים ❤️</span>` : ''}</div>
       <b class="hb-title">מה מוסיפים היום?</b><small>חפשו בשם, או לחצו על המיקרופון ואמרו את השם בקול</small></div></div>
       <div data-addsong></div></div>
-    <div class="row nowrap list-tools">
+    <div class="row nowrap list-tools" ${empty ? 'hidden' : ''}>
       <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
       <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
     </div>
@@ -159,7 +168,7 @@ export async function renderSongs(el, _p, query) {
     drawList();
   };
   // Quick add: pick a song → it goes straight into the list (edit it later by tapping it).
-  const addInput = songSearch(el.querySelector('[data-addsong]'), async (song) => {
+  const addInput = songSearch(el.querySelector(empty ? '[data-firstsearch]' : '[data-addsong]'), async (song) => {
     const existed = !!st.per.get(song.id) && !st.per.get(song.id).song.removed;
     if (fresh.includes(song.id)) fresh.splice(fresh.indexOf(song.id), 1);
     fresh.push(song.id);
@@ -175,6 +184,30 @@ export async function renderSongs(el, _p, query) {
     addInput.focus();
   }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
   el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
+  if (empty) setupFirstSong();
+  function setupFirstSong() {
+    const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');
+    const search = holder.querySelector('.search');
+    btn.onclick = () => {
+      const from = btn.getBoundingClientRect();
+      box.classList.add('searching');
+      // focus right inside the tap, or iPhone won't open the keyboard
+      addInput.focus();
+      const row = holder.querySelector('.search-row'), to = row.getBoundingClientRect();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && to.width) {
+        // the yellow button stretches into the search field (FLIP: start where the button was)
+        row.animate([
+          { transform: `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top - to.top}px) scaleX(${from.width / to.width})`, opacity: 0.4 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: 340, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      }
+    };
+    // search closed: with songs now → the regular page; still empty → the button comes back
+    new MutationObserver(() => {
+      if (search.classList.contains('full') || !box.isConnected) return;
+      if (st.songs.length) refresh(); else box.classList.remove('searching');
+    }).observe(search, { attributes: true, attributeFilter: ['class'] });
+  }
   const removeSong = async (id, wrap) => {
     const r = st.per.get(id); if (!r) return false;
     if (!(await deleteSong(r.song))) return false;
