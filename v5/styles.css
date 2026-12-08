@@ -1593,3 +1593,8 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 
 /* mic and language live only in the full-screen search; the compact field on the page stays clean */
 .search:not(.full) .voice-btn, .search:not(.full) .voice-lang { display: none; }
+
+/* "יאללה מתחילים?": the two of us, full figure, instead of the round logo */
+.jam-start .jam-start-logo-wrap:has(.duo) { width: auto; height: min(36vh, 300px); aspect-ratio: 597 / 720; margin: 18px auto 10px; }
+.jam-start .jam-start-logo-wrap:has(.duo)::before { inset: 4% -18% -6%; }
+.jam-start .jam-start-logo.duo { border-radius: 0; object-fit: contain; box-shadow: none; filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
