@@ -1561,3 +1561,11 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 /* the add search's own field stays out of sight until + opens it full screen */
 .sb-search:not(:has(.search.full)) { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .sb-count { margin: 2px 2px 8px; }
+
+/* lyrics card with nothing yet: the watermark of a song's layout fills the whole card (same faintness), message on top */
+.sm-card:has(> .sm-empty:not([hidden])) { display: flex; flex-direction: column; }
+.sm-card > .sm-empty { flex: 1 0 auto; overflow: hidden; }
+.sm-empty .sm-ghost { position: absolute; inset: 0; overflow: hidden; }
+.sm-empty .sm-ghost .gc { font-size: 13px; height: 17px; }
+.sm-empty .sm-ghost .gh { font-size: .8rem; margin: 12px 0 5px; }
+.sm-empty .sm-ghost .gl { height: 9px; margin-bottom: 12px; }
