@@ -209,7 +209,7 @@ export function attachVoice(input, holder) {
 // iPhone/iPad (newer iPads say they are a Mac): their prev/next/done bar floats over the page above the keyboard
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-export function songSearch(container, onPick, placeholder = 'חפשו שיר – עברית או לועזית…', opts = {}) {
+export function songSearch(container, onPick, placeholder = 'חפש שיר או אמן', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
   container.innerHTML = `<div class="search${opts.multi ? ' multi' : ''}"><div class="row nowrap search-row"><button type="button" class="search-back" aria-label="סגירת החיפוש">→</button><div class="search-field grow"><input type="search" class="input" placeholder="${esc(placeholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="search-clear" aria-label="ניקוי" hidden>✕</button></div></div><div class="search-results"></div><div class="search-foot">${opts.multi ? '<button type="button" class="btn primary big search-done" hidden>הוסף שיר</button>' : ''}</div></div>`;
@@ -230,7 +230,7 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     doneBtn.hidden = !n;
     doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
-  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>זמן טוב להתחיל לחפש 🙂</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
+  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>איזה שיר להוסיף?</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
