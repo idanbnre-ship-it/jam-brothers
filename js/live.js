@@ -38,15 +38,20 @@ const sheetOf = (s) => s.sheet || (s.sections || []).map((x) => `${x.name ? x.na
 async function payload(d) {
   const ses = d.ses, now = ses.now && await db.get('songs', ses.now.songId);
   const next = ses.queue[0] && await db.get('songs', ses.queue[0].songId);
+  // the whole queue too (titles and artists), so guests can see what's coming
+  const q = [];
+  for (const x of ses.queue.slice(0, 15)) { const s = await db.get('songs', x.songId); if (s) q.push([s.title, s.artist || '']); }
   return {
     v: 1, at: Date.now(),
     ...(now ? { id: now.id, t: now.title, a: now.artist || '', he: now.lang === 'he', s: sheetOf(now), tr: now.transpose || 0 } : { idle: 1 }),
     ...(next ? { n: next.title } : {}),
+    q, ql: ses.queue.length,
   };
 }
 async function publish(code, obj) {
   let msg = await pack(obj);
   if (msg.length > MAX && obj.s) msg = await pack({ ...obj, s: '', long: 1 });
+  if (msg.length > MAX && obj.q?.length > 5) msg = await pack({ ...obj, s: '', long: obj.s ? 1 : undefined, q: obj.q.slice(0, 5) });
   // a plain text POST (no custom headers) so the browser doesn't need a preflight
   const r = await fetch(RELAY + topic(code), { method: 'POST', body: msg });
   if (!r.ok) throw new Error('relay ' + r.status);
@@ -63,7 +68,7 @@ async function onStored(force = false) {
   }
   lastCode = code;
   const p = await payload(d);
-  const sig = JSON.stringify([p.id, p.s, p.tr, p.n, p.idle]);
+  const sig = JSON.stringify([p.id, p.s, p.tr, p.n, p.idle, p.q, p.ql]);
   if (!force && sig === lastSig) return;
   lastSig = sig;
   try { await publish(code, p); } catch { lastSig = ''; /* offline: the next save tries again */ }
