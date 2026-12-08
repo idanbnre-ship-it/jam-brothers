@@ -1569,3 +1569,6 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .sm-empty .sm-ghost .gc { font-size: 13px; height: 17px; }
 .sm-empty .sm-ghost .gh { font-size: .8rem; margin: 12px 0 5px; }
 .sm-empty .sm-ghost .gl { height: 9px; margin-bottom: 12px; }
+
+/* mic and language live only in the full-screen search; the compact field on the page stays clean */
+.search:not(.full) .voice-btn, .search:not(.full) .voice-lang { display: none; }
