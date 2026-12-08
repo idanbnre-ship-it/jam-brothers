@@ -82,7 +82,7 @@ export async function renderJam(el, _p, query) {
       const sub = last ? `ג׳אם אחרון ${agoText(daysAgo(last.date))}${streak > 1 ? ` · <b>🔥 ${streak} שבועות ברצף</b>` : ` · ${(last.entries || []).length} שירים`}` : 'הג׳אם הראשון שלכם';
       el.innerHTML = tabs(false) + `
         <div class="jam-start">
-          <div class="jam-start-logo-wrap"><img class="jam-start-logo duo" src="assets/jam-duo.webp" alt="Jam Brothers – שנינו, עם מיקרופון וגיטרה" width="597" height="720">
+          <div class="jam-start-logo-wrap"><img class="jam-start-logo" src="icons/icon-512.png" alt="Jam Brothers">
             <span class="hf-hand l" aria-hidden="true">✋</span><span class="hf-hand r" aria-hidden="true">✋</span><span class="hf-boom" aria-hidden="true">💥</span><span class="hf-kif" aria-hidden="true">כיף!</span></div>
           <h2 class="jam-start-title">יאללה מתחילים?</h2>
           <p class="jam-start-sub">${sub}</p>
