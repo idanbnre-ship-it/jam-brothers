@@ -87,7 +87,7 @@ function searchLinks(song) {
   const first = song.lang === 'he' ? 'tab4u' : 'ug';
   return { first: all[first], rest: Object.entries(all).map(([k, v]) => ({ k, label: v[0], href: v[1] })) };
 }
-const GHOST = `<div class="sm-ghost" aria-hidden="true">${[['בית', ['Am        F', 'C         G']], ['פזמון', ['F    G    Am', 'F    G    C']], ['בית 2', ['Am        F']]]
+const GHOST = `<div class="sm-ghost" aria-hidden="true">${[['בית', ['Am        F', 'C         G']], ['פזמון', ['F    G    Am', 'F    G    C']], ['בית 2', ['Am        F', 'C         G']], ['פזמון', ['F    G    Am', 'F    G    C']], ['גשר', ['Dm   G', 'Em   Am']], ['פזמון', ['F    G    Am', 'F    G    C']]]
   .map(([h, rows]) => `<div class="gh">${h}</div>${rows.map((c, i) => `<div class="gc">${c}</div><div class="gl" style="width:${[78, 62, 84, 58, 70][i + h.length % 3]}%"></div>`).join('')}`).join('')}</div>`;
 
 /** opts.trail: songs we came from through mashup picks ([{id, title}], last = the one to go back to); opts.tab opens a tab ('ma')
@@ -181,10 +181,10 @@ export async function openSong(id, opts = {}) {
       </div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
-        <div class="sm-emsg"><b>עוד אין מילים ואקורדים</b><small>מוצאים את השיר באתר, מעתיקים את הכל וחוזרים. כפתור ההדבקה יחכה לכם כאן.</small>
+        <div class="sm-emsg"><b>אין מילים / אקורדים להצגה</b><small>מאתרים את השיר, מעתיקים וחוזרים להדביק כאן.</small>
           <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
             <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
-          <span class="row sm-erow"><button class="btn" data-paste>📋 הדבק</button><button class="btn" data-write>✏️ כתיבה ידנית</button></span>
+          <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
           <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div data-sheetedit hidden style="margin-top:10px">
