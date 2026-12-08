@@ -287,6 +287,8 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
     }, 280);
   });
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.result')) e.target.click(); });
+  // tapping ＋ must not touch the keyboard: no focus leaves the field (so it doesn't drop), and none is forced back (so it doesn't pop up)
+  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-add]')) e.preventDefault(); });
   box.addEventListener('click', async (e) => {
     const plus = e.target.closest('[data-add]');
     if (plus) {
@@ -300,7 +302,6 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
         navigator.vibrate?.(15);
         syncDone();
         await opts.onRemove?.(song);
-        input.focus({ preventScroll: true });
         return;
       }
       plus.textContent = '✓'; plus.classList.add('done');
@@ -309,7 +310,6 @@ export function songSearch(container, onPick, placeholder = 'חפשו שיר –
       added.set(k, song);
       syncDone();
       await onPick(song, { keep: true });
-      input.focus({ preventScroll: true });
       return;
     }
     const b = e.target.closest('.result');
