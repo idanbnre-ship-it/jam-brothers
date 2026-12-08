@@ -184,7 +184,7 @@ export async function renderSongs(el, _p, query) {
     toast(existed ? `"${song.title}" כבר ברפרטואר` : `"${song.title}" נוסף ✓`);
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
-  }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
+  }, 'חפש שיר או אמן', { multi: true });
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');
