@@ -51,7 +51,7 @@ export async function renderJam(el, _p, query) {
   const elapsed = () => {
     if (!ses.startedAt) return '';
     const m = Math.floor((Date.now() - new Date(ses.startedAt)) / 60000);
-    return m < 60 ? `${m} דק׳` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} שע׳`;
+    return m < 60 ? `${m} דק׳` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
   };
   const fmtSaved = (iso) => {
     const t = iso ? new Date(iso) : null;
