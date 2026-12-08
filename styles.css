@@ -1598,3 +1598,7 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .jam-start .jam-start-logo-wrap:has(.duo) { width: auto; height: min(36vh, 300px); aspect-ratio: 597 / 720; margin: 18px auto 10px; }
 .jam-start .jam-start-logo-wrap:has(.duo)::before { inset: 4% -18% -6%; }
 .jam-start .jam-start-logo.duo { border-radius: 0; object-fit: contain; box-shadow: none; filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
+/* no floating up and down: the two of us just breathe, gently, standing on the floor */
+.jam-start .jam-start-logo-wrap:has(.duo) { animation: duoBreath 4.2s ease-in-out 1.1s infinite; transform-origin: 50% 100%; }
+@keyframes duoBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018, 1.026); } }
+@media (prefers-reduced-motion: reduce) { .jam-start .jam-start-logo-wrap:has(.duo) { animation: none; } }
