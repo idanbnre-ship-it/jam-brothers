@@ -146,7 +146,7 @@ export async function renderJam(el, _p, query) {
       <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
     </div>`}
 
-    <div class="card"><h2>⏭️ הבאים בתור (${queue.length})<span class="spacer"></span>${queue.length ? '<button class="btn small" data-share>🔗 שיתוף</button>' : ''}</h2>
+    <div class="card"><h2>⏭️ הבאים בתור (${queue.length})</h2>
       <div data-search style="margin-bottom:10px"></div>
       ${now && queue.length ? '<div class="queue-tools"><button class="btn small" data-random>🎲 הגרל לתור</button><button class="btn small" data-frompl>📜 מפלייליסט</button></div>' : ''}
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}">
@@ -405,7 +405,6 @@ export async function renderJam(el, _p, query) {
     if (q('[data-rmmedia]')) { const id = q('[data-rmmedia]').dataset.rmmedia; if (await confirmDialog('למחוק את הקובץ?')) { d.media = d.media.filter((m) => m.id !== id); await save(); draw(); } return; }
     if (q('[data-random]')) return randomPick();
     if (q('[data-frompl]')) return fromPlaylist();
-    if (q('[data-share]')) return shareQueue();
     if (q('[data-live]')) return openLive();
     if (q('[data-rec]')) return rec.mr ? stopRec() : startRec();
     if (q('[data-finish]')) {
@@ -505,7 +504,7 @@ export async function renderJam(el, _p, query) {
     try { link = await startLive(d, save); } catch { toast('אין חיבור לאינטרנט כרגע'); return; }
     draw();
     modal(`<h2>📲 מילים לכולם</h2>
-      <p class="small" style="margin-top:0">כל מי שסורק רואה בטלפון שלו את המילים והאקורדים של השיר שמנגנים עכשיו, ועובר לבד לשיר הבא. בלי התקנה.</p>
+      <p class="small" style="margin-top:0">כל מי שסורק רואה בטלפון שלו את המילים והאקורדים של השיר שמנגנים עכשיו ואת הבאים בתור, ועובר לבד לשיר הבא. בלי התקנה.</p>
       <div class="live-qr">${qrSvg(link)}</div>
       <div class="live-link">${esc(link)}</div>
       <div class="row nowrap"><button class="btn primary grow" data-lshare>🔗 שליחת הקישור</button><button class="btn" data-lresend aria-label="שלח שוב את השיר הנוכחי" title="שלח שוב">↻</button></div>
@@ -520,19 +519,6 @@ export async function renderJam(el, _p, query) {
         } catch (err) { if (err?.name !== 'AbortError') toast('סמנו את הקישור והעתיקו'); }
       };
     });
-  }
-
-  async function shareQueue() {
-    const songs = new Map((await db.getAll('songs')).map((s) => [s.id, s]));
-    const pick = (x) => { const s = songs.get(x.songId); return s ? [s.title, s.artist || ''] : null; };
-    const data = { d: ses.date, n: ses.now ? pick(ses.now) : null, q: ses.queue.map(pick).filter(Boolean) };
-    const enc = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    const link = `${location.origin}${location.pathname}#/shared?d=${enc}`;
-    const text = `🎸 התור של הג׳אם:\n${data.q.map((x, i) => `${i + 1}. ${x[0]}${x[1] ? ' – ' + x[1] : ''}`).join('\n')}`;
-    try {
-      if (navigator.share) { await navigator.share({ title: 'התור של הג׳אם', text, url: link }); return; }
-      await navigator.clipboard.writeText(link); toast('הקישור הועתק 🔗');
-    } catch (err) { if (err?.name !== 'AbortError') modal(`<h2>🔗 קישור לתור</h2><textarea class="input" rows="4" readonly style="direction:ltr">${esc(link)}</textarea>`); }
   }
 
   async function startRec() {
