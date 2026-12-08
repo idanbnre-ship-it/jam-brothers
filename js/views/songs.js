@@ -10,6 +10,7 @@ import { swipeHint } from '../motion.js';
 import { setupSwipe, collapseRow } from '../swipe.js';
 import { artistPic } from '../artists.js';
 import { spinPick } from './spin.js';
+import { ic } from '../icons.js';
 
 const FILTERS = [
   ['all', 'הכל'], ['fav', '❤️ מועדפים'], ['r5', '★★★★★'], ['r4', '★4+'], ['r3', '★3+'], ['rec', '🎙️ הוקלטו'],
@@ -78,8 +79,8 @@ export async function renderSongs(el, _p, query) {
   function drawList() {
     const rows = visible();
     const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
-    const active = !!(fl || view.q.trim() || view.sort !== 'plays' || view.group);
-    el.querySelector('[data-summary]').textContent = `· ${rows.length} שירים${view.group ? ' · לפי אמן' : ''}${fl ? ' · ' + fl : ''}${view.q.trim() ? ' · "' + view.q.trim() + '"' : ''}`;
+    const active = !!(fl || view.sort !== 'plays' || view.group);
+    el.querySelector('[data-summary]').textContent = `${rows.length === st.songs.length ? rows.length : `${rows.length} מתוך ${st.songs.length}`} שירים${view.group ? ' · לפי אמן' : ''}${fl ? ' · ' + fl : ''}`;
     el.querySelector('[data-tools]').classList.toggle('active', active);
     const rowHtml = (r) => {
       const s = r.song;
@@ -129,28 +130,30 @@ export async function renderSongs(el, _p, query) {
       <button class="fs-cta" data-firstbtn type="button"><span aria-hidden="true">＋</span> הוסף שיר</button>
       <div class="fs-search" data-firstsearch></div>
     </div>` : '') + `
-    <div class="card add-song hb-add" data-sticky ${empty ? 'hidden' : ''}><div class="hb-fold"><div>
-      <div class="hb-top"><span class="hb-kicker">הספרייה שלנו · ${st.songs.length} שירים</span>${st.songs.some((s) => s.favorite) ? `<span class="hb-streak">${st.songs.filter((s) => s.favorite).length} מועדפים ❤️</span>` : ''}</div>
-      <b class="hb-title">מה מוסיפים היום?</b><small>חפשו בשם, או לחצו על המיקרופון ואמרו את השם בקול</small></div></div>
-      <div data-addsong></div></div>
-    <div class="row nowrap list-tools" ${empty ? 'hidden' : ''}>
-      <button class="btn grow tools-toggle" data-tools aria-expanded="${view.open}"><span>🔎 חיפוש וסינון <span class="muted small" data-summary></span></span><span class="caret">▾</span></button>
-      <button class="btn" data-random aria-label="הגרלה מהרשימה">🎲</button>
+    <div class="song-bar" data-sticky ${empty ? 'hidden' : ''}>
+      <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש בשירים שלנו" aria-label="חיפוש בשירים שלנו"></label>
+      <button class="sb-btn" data-tools type="button" aria-label="סינון ומיון" aria-expanded="false"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i class="sb-dot"></i></button>
+      <button class="sb-btn sb-add" data-add type="button" aria-label="הוסף שיר">${ic('add-01')}</button>
+      <button class="sb-btn" data-random type="button" aria-label="הגרלה מהרשימה">${ic('dice-faces-03')}</button>
+      <div class="sb-menu" data-toolsbox hidden>
+        <div class="sb-label">הצג</div>
+        <div class="chip-scroll wrap" data-filters>${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+        <div class="sb-label">מיון</div>
+        <select class="input" data-sort style="width:100%">${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <div class="seg group-seg" data-group style="margin-top:10px"><button class="${view.group ? '' : 'on'}" data-g="0">📃 רשימה</button><button class="${view.group ? 'on' : ''}" data-g="1">🎤 לפי אמן</button></div>
+      </div>
+      <div class="sb-search" data-addsong></div>
     </div>
-    <div class="card tools-box" data-toolsbox ${view.open ? '' : 'hidden'}>
-      <input class="input" type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש ברפרטואר שלנו…" style="width:100%">
-      <div class="chip-scroll" data-filters style="margin:10px 0">${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-      <select class="input" data-sort style="width:100%">${SORTS.map(([k, l]) => `<option value="${k}" ${view.sort === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select>
-      <div class="seg group-seg" data-group style="margin-top:10px"><button class="${view.group ? '' : 'on'}" data-g="0">📃 רשימה</button><button class="${view.group ? 'on' : ''}" data-g="1">🎤 לפי אמן</button></div>
-    </div>
+    <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
     <div class="list" data-list></div>`;
-  el.querySelector('[data-tools]').onclick = () => {
-    view.open = !view.open;
-    el.querySelector('[data-toolsbox]').hidden = !view.open;
-    el.querySelector('[data-tools]').setAttribute('aria-expanded', view.open);
-    if (view.open) el.querySelector('[data-q]').focus({ preventScroll: true });
-    drawList();
-  };
+  // filter & sort: a small menu hanging from the bar; tapping outside closes it
+  const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');
+  const setTools = (open) => { toolsBox.hidden = !open; toolsBtn.setAttribute('aria-expanded', open); };
+  toolsBtn.onclick = (e) => { e.stopPropagation(); setTools(toolsBox.hidden); };
+  const outside = (e) => { if (!el.isConnected) { document.removeEventListener('pointerdown', outside); return; } if (!toolsBox.hidden && !e.target.closest('[data-toolsbox], [data-tools]')) setTools(false); };
+  document.addEventListener('pointerdown', outside);
+  // the yellow + opens the full-screen add search (its own field stays out of sight in the bar)
+  el.querySelector('[data-add]').onclick = () => { setTools(false); addInput.focus({ preventScroll: true }); };
 
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };

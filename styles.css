@@ -1522,3 +1522,42 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 @keyframes fsBack { from { opacity: 0; transform: scale(.94); } }
 .hb-add[hidden], .list-tools[hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .first-song .fs-cta { animation: none; transition: none; } }
+
+/* ===== songs page: one slim action bar, stuck under the top bar while the list scrolls =====
+   search in our list · filter menu · yellow add · dice */
+.song-bar { position: sticky; top: var(--tbh, 60px); z-index: 15; display: flex; align-items: center; gap: 8px;
+  margin: 0 -16px; padding: 8px 16px; transition: box-shadow .2s ease; }
+/* frosted, like the top bar; on a pseudo element so the full-screen add search (position: fixed) isn't trapped */
+.song-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .15s;
+  background: rgba(20,12,31,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.06); }
+.song-bar.stuck::before { opacity: 1; }
+.song-bar.stuck { box-shadow: 0 10px 18px -12px rgba(0,0,0,.7); }
+.song-bar[hidden], .sb-count[hidden] { display: none !important; }
+.song-bar:has(.search.full) { z-index: 60; }
+.sb-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 46px; padding-inline: 12px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); color: var(--muted); cursor: text; transition: border-color .15s; }
+.sb-field:focus-within { border-color: rgba(245,158,11,.7); }
+.sb-field .hi { width: 18px; height: 18px; flex: none; }
+.sb-field input { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 16px; }
+.sb-field input::placeholder { color: var(--muted); }
+.sb-btn { position: relative; flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); cursor: pointer; transition: transform .1s, box-shadow .1s; }
+.sb-btn .hi { width: 21px; height: 21px; }
+.sb-btn:active { transform: translateY(2px); }
+.sb-btn.active { border-color: rgba(245,158,11,.6); }
+.sb-dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber, #f59e0b); display: none; }
+.sb-btn.active .sb-dot { display: block; }
+.sb-btn.sb-add { background: #f59e0b; border-color: #b45309; color: #1b1200; box-shadow: 0 3px 0 #b45309, 0 6px 14px rgba(245,158,11,.28); }
+.sb-btn.sb-add .hi { width: 24px; height: 24px; stroke-width: 2.2; }
+.sb-btn.sb-add:active { box-shadow: 0 1px 0 #b45309; }
+/* the filter menu: under the bar, from the bar's far (left) edge since its buttons sit at that end */
+.sb-menu { position: absolute; top: calc(100% - 2px); inset-inline-end: 16px; width: min(320px, calc(100vw - 32px)); z-index: 5;
+  padding: 12px; border-radius: 16px; background: #2a1d48; border: 1px solid var(--line); box-shadow: 0 16px 32px rgba(0,0,0,.55);
+  animation: sbMenu .16s ease-out; }
+@keyframes sbMenu { from { opacity: 0; transform: translateY(-4px); } }
+.sb-label { color: var(--muted); font-size: .8rem; margin: 0 2px 6px; }
+.sb-label + .chip-scroll { margin-bottom: 12px; }
+.sb-menu .chip-scroll.wrap { flex-wrap: wrap; overflow: visible; }
+/* the add search's own field stays out of sight until + opens it full screen */
+.sb-search:not(:has(.search.full)) { position: absolute; top: 0; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.sb-count { margin: 2px 2px 8px; }
