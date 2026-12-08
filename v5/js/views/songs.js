@@ -1,4 +1,4 @@
-// "השירים שלנו" – the whole repertoire in one place: filter, sort, playlists, random pick.
+// "השירים שלנו" – the whole repertoire in one place: filter, sort, playlists.
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { assignToJam } from './assign.js';
@@ -9,7 +9,6 @@ import { openSong, playMode, deleteSong } from './song.js';
 import { swipeHint } from '../motion.js';
 import { setupSwipe, collapseRow } from '../swipe.js';
 import { artistPic } from '../artists.js';
-import { spinPick } from './spin.js';
 import { ic } from '../icons.js';
 
 const FILTERS = [
@@ -134,7 +133,6 @@ export async function renderSongs(el, _p, query) {
       <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש בשירים שלנו" aria-label="חיפוש בשירים שלנו"></label>
       <button class="sb-btn" data-tools type="button" aria-label="סינון ומיון" aria-expanded="false"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i class="sb-dot"></i></button>
       <button class="sb-btn sb-add" data-add type="button" aria-label="הוסף שיר">${ic('add-01')}</button>
-      <button class="sb-btn" data-random type="button" aria-label="הגרלה מהרשימה">${ic('dice-faces-03')}</button>
       <div class="sb-menu" data-toolsbox hidden>
         <div class="sb-label">הצג</div>
         <div class="chip-scroll wrap" data-filters>${FILTERS.map(([k, l]) => `<button class="fchip ${view.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
@@ -187,7 +185,6 @@ export async function renderSongs(el, _p, query) {
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
   }, 'חפשו שיר או אמן – עברית או לועזית…', { multi: true });
-  el.querySelector('[data-random]').onclick = () => randomFrom(visible(), view);
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');
@@ -266,9 +263,4 @@ export async function renderSongs(el, _p, query) {
     if (it) openSong(it.dataset.song);
   };
   return () => swipe.destroy();
-}
-
-/** Random pick from the CURRENT filtered list – slot-machine spin through song names, then gentle confetti. */
-function randomFrom(rows) {
-  spinPick(rows, { empty: 'אין שירים ברשימה הזו', note: `מגריל מתוך ${rows.length} השירים שברשימה המסוננת, עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.` });
 }
