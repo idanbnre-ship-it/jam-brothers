@@ -334,7 +334,8 @@ export async function renderJam(el, _p, query) {
       startJam(d); await save();
       await jamShow({ view: el });
       await draw(); window.scrollTo(0, 0); showIn(el); busy = false;
-      if (!ses.queue.length && !ses.now) el.querySelector('[data-search]')?.classList.add('glow3');
+      // right after the fireworks: the usual draw picks the first song of the night
+      if (!ses.queue.length && !ses.now) setTimeout(() => { if (el.isConnected && !ses.now) randomPick(true); }, 650);
       return;
     }
     if (q('[data-hk-x]')) { const b = q('.hk'); b.classList.add('bye'); await hideHanukkah(); setTimeout(() => b.remove(), 300); return; }
@@ -482,10 +483,25 @@ export async function renderJam(el, _p, query) {
     };
   }
 
-  async function randomPick() {
+  async function randomPick(first = false) {
     const st = await computeStats();
     const busy = new Set([...ses.entries.map((e) => e.songId), ...ses.queue.map((x) => x.songId), ses.now?.songId]);
     const pool = st.rows.filter((r) => !busy.has(r.song.id));
+    const hintSearch = () => el.querySelector('[data-search]')?.classList.add('glow3');
+    if (first) {
+      if (!pool.length) { hintSearch(); return; }
+      spinPick(pool, {
+        title: '🎸 השיר הראשון של הערב',
+        note: 'מגרילים עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.',
+        actions: () => '<button class="btn primary big" data-go="now" style="flex-basis:100%">▶ מתחילים בזה</button><button class="btn grow" data-go="again">🎲 הגרל שוב</button><button class="btn ghost grow" data-go="self">אבחר בעצמי</button>',
+        onAction: async (go, r, close) => {
+          if (go === 'self') { close(); hintSearch(); return; }
+          playNow(d, r.song.id, ''); await save(); close(); toast('מנגנים! 🎶'); draw();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+      });
+      return;
+    }
     spinPick(pool, {
       empty: 'אין עוד שירים להגריל – הוסיפו שירים לרפרטואר',
       note: 'שירים עם יותר כוכבים מקבלים עדיפות, וגם מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם. מה שכבר ניגנתם הערב או שנמצא בתור לא יוגרל.',

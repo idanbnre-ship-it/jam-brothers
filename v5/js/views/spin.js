@@ -23,13 +23,13 @@ async function defaultAction(go, r, close) {
 
 /**
  * rows: stats rows ({ song, plays, last, ... }).
- * opts.note: small explanation under the slot. opts.actions(r): buttons HTML (data-go="…"; "again" is built in).
+ * opts.title: the heading. opts.note: small explanation under the slot. opts.actions(r): buttons HTML (data-go="…"; "again" is built in).
  * opts.onAction(go, r, close): handles the other buttons.
  */
 export function spinPick(rows, opts = {}) {
   if (!rows.length) { toast(opts.empty || 'אין שירים להגריל'); return; }
   const actions = opts.actions || defaultActions, onAction = opts.onAction || defaultAction;
-  modal(`<h2>🎲 מה ננגן?</h2>
+  modal(`<h2>${esc(opts.title || '🎲 מה ננגן?')}</h2>
     <div class="slot cf" data-slot style="margin-bottom:12px"><div class="cf-stage" data-stage></div><div class="cf-cap" data-cap></div></div>
     <div class="row" data-after hidden></div>
     <p class="muted small" style="margin-bottom:0">${esc(opts.note || `מגריל מתוך ${rows.length} שירים, עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.`)}</p>`, (m, close) => {
