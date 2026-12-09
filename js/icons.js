@@ -34,6 +34,7 @@ const MAP = {
   '☁️': ['cloud'], '❚❚': ['pause', 'fill'], '▶': ['play', 'fill'], '⏺': ['record', 'fill red'],
   '🐢': ['snail'], '🐇': ['rabbit'], '🧪': ['test-tube'], '🥁': ['drum'],
   '🎹': ['music-note-square-01'], '🎻': ['music-note-03'], '🎺': ['music-note-01'], '🪕': ['guitar'],
+  '📲': ['smartphone-wifi'], '📱': ['smart-phone-01'], '🖼️': ['album-02'], '🖼': ['album-02'],
   'ℹ️': ['information-circle'], 'ℹ': ['information-circle'],
   '→': ['arrow-right-01'], '←': ['arrow-left-01'],
 };

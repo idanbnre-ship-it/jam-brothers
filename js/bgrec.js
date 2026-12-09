@@ -147,7 +147,7 @@ export function openRecSheet(saved = null, savedSong = null) {
             <button class="rsh-stop" data-rstop aria-label="עצור ושמור"></button>
             <button class="btn" data-rchords>🎸 לאקורדים</button></div>
           <p class="rsh-note">ההקלטה ממשיכה גם כשסוגרים את החלון ועוברים מסך. המסך יישאר דלוק עד שעוצרים.</p>
-          <button class="rsh-vm" data-rvm>📲 צריך להקליט עם מסך נעול? הקלט ברשמקול</button>`;
+          <button class="rsh-vm" data-rvm>📱 צריך להקליט עם מסך נעול? הקלט ברשמקול</button>`;
         wake();
         return;
       }
