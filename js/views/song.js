@@ -414,6 +414,7 @@ export async function openSong(id, opts = {}) {
       if (!m.isConnected) return;
       paintRec();
       if (ev.type === 'saved' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); showTab('rc'); }
+      if (ev.type === 'deleted' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); }
     });
     recBtn.onclick = async () => {
       if (isRecording(id)) { stopRec(); return; }

@@ -1760,3 +1760,6 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .home-recs { overflow-x: clip; }
 .rsw { z-index: 0; }
 .rsw:has(.sm-dd.open) { z-index: 5; }
+.rsh-del { justify-self: center; background: none; border: 0; color: #ff8a7a; font: 600 .88rem Rubik, sans-serif; cursor: pointer; padding: 8px 10px; display: inline-flex; align-items: center; gap: 6px; }
+.rsh-del .hi { width: 16px; height: 16px; }
+#toast.has-act span { white-space: nowrap; }

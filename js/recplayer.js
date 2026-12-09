@@ -40,6 +40,9 @@ async function store(r, op) {
   else await db.put('media', plain);
 }
 
+export const removeRec = (r) => store(r, 'del');
+export const restoreRec = (r) => store(r, 'add');
+
 const ICON_DL = '📥', ICON_DEL = '🗑️';
 
 /** HTML for one row. o: { url, sub, lead (html for the start: art), big } */
