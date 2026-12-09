@@ -40,8 +40,8 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     <div class="gal-chips" data-chips>${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
     <div class="gal-stage"><div class="gal-stack" data-stack></div>
       <div class="gal-pill" data-pill><i class="gp-g l" data-gl></i><i class="gp-g r" data-gr></i>
-        <button class="gp-end l" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
-        <button class="gp-end r" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
+        <button class="gp-end r" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
+        <button class="gp-end l" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
         <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
     <div class="gal-tray"><small>התור:</small><span class="gal-mini" data-mini></span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
@@ -100,15 +100,15 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
     $('[data-mini]').scrollLeft = -9999;
   };
-  // the pill follows the drag: dx < 0 = toward the V (add), dx > 0 = toward the X (skip)
+  // the pill follows the drag: dx > 0 = toward the V (add, right), dx < 0 = toward the X (skip, left)
   const TH = 90, pill = $('[data-pill]'), knob = $('[data-knob]'), yesB = $('[data-yes]'), noB = $('[data-no]');
   let locked = 0;
   const gauge = (dx) => {
     const p = Math.max(-1, Math.min(1, dx / TH)), half = pill.clientWidth / 2 - 27;
-    const yp = Math.max(0, -p), np = Math.max(0, p);
+    const yp = Math.max(0, p), np = Math.max(0, -p);
     knob.style.transform = `translateX(${p * half}px)`;
     yesB.style.setProperty('--p', yp); noB.style.setProperty('--p', np);
-    $('[data-gl]').style.width = `${yp * 50}%`; $('[data-gr]').style.width = `${np * 50}%`;
+    $('[data-gr]').style.width = `${yp * 50}%`; $('[data-gl]').style.width = `${np * 50}%`;
     const now = yp >= 1 ? 1 : np >= 1 ? -1 : 0;
     knob.dataset.st = now > 0 ? 'yes' : now < 0 ? 'no' : '';
     yesB.classList.toggle('full', now > 0); noB.classList.toggle('full', now < 0);
@@ -125,7 +125,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     c.style.transition = 'none';
     c.style.transform = `translateX(${dx}px) rotate(${dx / 16}deg)`;
     const sy = c.querySelector('.gal-stamp.yes'), sn = c.querySelector('.gal-stamp.no');
-    const oy = Math.max(0, Math.min(1, -dx / 70)), on = Math.max(0, Math.min(1, dx / 70));
+    const oy = Math.max(0, Math.min(1, dx / 70)), on = Math.max(0, Math.min(1, -dx / 70));
     sy.style.opacity = oy; sy.style.scale = .8 + oy * .2; sn.style.opacity = on; sn.style.scale = .8 + on * .2;
     gauge(dx);
   };
@@ -143,7 +143,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       if (yes && !(await onAdd(r.song))) { busy = false; settle(); lay(); return; }
       hist.push([top, yes]); if (yes) added.push(r.song);
     }
-    const dir = yes ? -1 : 1; // V is on the left
+    const dir = yes ? 1 : -1; // V is on the right
     if (!locked) { pill.classList.remove('dragging'); gauge(dir * TH); }
     c.style.transition = 'transform .35s cubic-bezier(.3,.7,.4,1), opacity .35s';
     c.style.transform = `translateX(${dir * Math.round(innerWidth * 1.2)}px) rotate(${dir * 22}deg)`;
@@ -181,7 +181,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     if (x0 === null || e.pointerId !== pid) return;
     const dx = (e.clientX - x0) * gain, dy = e.clientY - y0, wasKnob = gain > 1; x0 = null;
     if (wasKnob && Math.abs(dx) < 6) { settle(); lay(); undo(); return; }
-    if (Math.abs(dx) >= TH && Math.abs(dx) > Math.abs(dy)) fly(dx < 0);
+    if (Math.abs(dx) >= TH && Math.abs(dx) > Math.abs(dy)) fly(dx > 0);
     else { settle(); lay(); }
   };
   const cancel = (e) => { if (e.pointerId !== pid) return; x0 = null; settle(); lay(); };
@@ -200,8 +200,8 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   };
   const onKey = (e) => {
     if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowLeft') fly(true);
-    else if (e.key === 'ArrowRight') fly(false);
+    else if (e.key === 'ArrowRight') fly(true);
+    else if (e.key === 'ArrowLeft') fly(false);
     else if ((e.metaKey || e.ctrlKey) && e.key === 'z') undo();
   };
   document.addEventListener('keydown', onKey);
