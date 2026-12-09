@@ -6,6 +6,7 @@
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
 import { esc, toast, refresh, modal } from './ui.js';
+import { removeRec, restoreRec, toastUndo } from './recplayer.js';
 
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
 const subs = new Set();
@@ -156,7 +157,8 @@ export function openRecSheet(saved = null, savedSong = null) {
       box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song?.title || '')}</b><small>הקלטה חדשה · נשמרה בהקלטות של השיר</small></div></div>
         <div class="rsh-saved">✓ נשמר</div>
         <audio class="rsh-audio" controls preload="metadata" src="${url}"></audio>
-        <div class="rsh-acts two"><button class="btn" data-rchords>🎸 לאקורדים</button><button class="btn primary" data-ropen>פתח בשיר</button></div>`;
+        <div class="rsh-acts two"><button class="btn" data-rchords>🎸 לאקורדים</button><button class="btn primary" data-ropen>פתח בשיר</button></div>
+        <button class="rsh-del" data-rdel>🗑️ לא יצא טוב? מחק את ההקלטה</button>`;
     };
     const off = onRec((ev) => {
       if (ev.type === 'saved' && !item) { item = ev.item; song = ev.song; }
@@ -164,6 +166,15 @@ export function openRecSheet(saved = null, savedSong = null) {
     });
     box.addEventListener('click', async (e) => {
       if (e.target.closest('[data-rvm]')) { close(); recordInVoiceMemos(); return; }
+      if (e.target.closest('[data-rdel]') && item) {
+        // a take in a running jam lives in the jam's draft until the jam is saved
+        const r = { ...item, inDraft: !!item.sessionId }, s = song;
+        box.querySelector('audio')?.pause();
+        await removeRec(r); close();
+        emit({ type: 'deleted', item }); refresh();
+        toastUndo('ההקלטה נמחקה', async () => { await restoreRec(r); emit({ type: 'saved', item, song: s }); refresh(); toast('ההקלטה חזרה ✅'); });
+        return;
+      }
       if (e.target.closest('[data-rp]')) togglePause();
       if (e.target.closest('[data-rstop]')) { if (!(await stopRec())) close(); }
       if (e.target.closest('[data-rchords]')) { const s = song; close(); if (document.querySelector('.play-mode')) return; const { playMode } = await import('./views/song.js'); playMode(s); }
