@@ -51,7 +51,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
 
   // the stamps sit on the cover, bottom centre
   const STAMPS = '<span class="gal-stamp yes">לתור ✓</span><span class="gal-stamp no">דלג ✕</span>';
-  const cardHtml = (r, i) => `<div class="gal-card" data-i="${i}">${cover(r.song).replace(/<\/span>$/, STAMPS + '</span>')}
+  // a song brought back from the tray is still in the queue: V keeps it, X takes it out
+  const STAMPS_Q = '<span class="gal-stamp yes">נשאר בתור ✓</span><span class="gal-stamp no">הוצא מהתור ✕</span><span class="gal-inq">✓ בתור</span>';
+  const cardHtml = (r, i) => `<div class="gal-card${r.inQ ? ' inq' : ''}" data-i="${i}">${cover(r.song).replace(/<\/span>$/, (r.inQ ? STAMPS_Q : STAMPS) + '</span>')}
       <div class="gal-meta"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small>
       <span class="gal-sub"><span class="gal-st">${r.song.rating ? '★'.repeat(r.song.rating) : ''}</span><span>${lastText(r)}</span>${r.plays ? `<span>· ${r.plays} פעמים</span>` : ''}</span></div>
       </div>`;
@@ -92,7 +94,8 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   };
   const cur = () => stack.querySelector(`.gal-card[data-i="${top}"]`);
   const paintTray = () => {
-    $('[data-mini]').innerHTML = added.map((s) => cover(s, 'mini')).join('');
+    const look = list[top]?.inQ ? list[top].song.id : '';
+    $('[data-mini]').innerHTML = added.map((s) => `<button class="gal-mb${s.id === look ? ' look' : ''}" data-mid="${s.id}" aria-label="להציג שוב: ${esc(s.title)}">${cover(s, 'mini')}</button>`).join('');
     const q = $('[data-qc]'); q.textContent = `בתור · ${added.length}`;
     q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
     $('[data-mini]').scrollLeft = -9999;
@@ -131,23 +134,35 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     const c = cur(); if (!c || busy) return;
     busy = true;
     const r = list[top];
-    if (yes && !(await onAdd(r.song))) { busy = false; settle(); lay(); return; }
+    if (r.inQ) {
+      // back from the tray: V leaves it in the queue, X takes it out
+      r.inQ = false;
+      if (!yes) { added = added.filter((x) => x.id !== r.song.id); await onUndo?.(r.song); }
+      hist.push([top, yes ? 'keep' : 'out']);
+    } else {
+      if (yes && !(await onAdd(r.song))) { busy = false; settle(); lay(); return; }
+      hist.push([top, yes]); if (yes) added.push(r.song);
+    }
     const dir = yes ? -1 : 1; // V is on the left
     if (!locked) { pill.classList.remove('dragging'); gauge(dir * TH); }
     c.style.transition = 'transform .35s cubic-bezier(.3,.7,.4,1), opacity .35s';
     c.style.transform = `translateX(${dir * Math.round(innerWidth * 1.2)}px) rotate(${dir * 22}deg)`;
     c.style.opacity = 0;
     navigator.vibrate?.(yes ? 12 : 0);
-    hist.push([top, yes]);
-    if (yes) { added.push(r.song); paintTray(); }
     top++;
+    paintTray();
     setTimeout(() => { lay(); fetchArt(); }, 60);
     setTimeout(() => { settle(); busy = false; }, 320);
   };
   const undo = async () => {
     const h = hist.pop(); if (!h || busy) return;
     top = h[0];
-    if (h[1]) { const s = list[top].song; added = added.filter((x) => x.id !== s.id); await onUndo?.(s); paintTray(); }
+    const s = list[top].song;
+    if (h[1] === true) { added = added.filter((x) => x.id !== s.id); await onUndo?.(s); }
+    else if (h[1] === 'out') { if (await onAdd(s)) added.push(s); list[top].inQ = true; }
+    else if (h[1] === 'keep') list[top].inQ = true;
+    if (h[1] === 'out' || h[1] === 'keep') draw();
+    paintTray();
     knob.animate?.([{ rotate: '0deg' }, { rotate: '-360deg' }], { duration: 450, easing: 'cubic-bezier(.3,1.2,.5,1)' });
     lay();
   };
@@ -195,6 +210,16 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     if (t.closest('[data-x]')) return close();
     if (t.closest('[data-yes]')) return fly(true);
     if (t.closest('[data-no]')) return fly(false);
+    const mb = t.closest('[data-mid]');
+    if (mb && !busy) {
+      const s = added.find((x) => x.id === mb.dataset.mid);
+      if (!s || (list[top]?.inQ && list[top].song.id === s.id)) return;
+      const row = st.rows.find((r) => r.song.id === s.id) || { song: s, plays: 0 };
+      list.splice(top, 0, { ...row, inQ: true });
+      draw(); paintTray();
+      const c = cur(); c?.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+      return;
+    }
     const f = t.closest('[data-f]');
     if (f) { filter = f.dataset.f; ov.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b === f)); build(); draw(); }
   });

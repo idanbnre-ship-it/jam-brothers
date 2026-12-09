@@ -1767,3 +1767,7 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .gal-stage::before { content: ''; position: absolute; inset: 4% 6% 22%; z-index: -1; background: var(--amb, none) center / cover no-repeat; filter: blur(48px) saturate(140%); opacity: .45; border-radius: 40px; transition: background .4s; pointer-events: none; }
 .gal-card .gc-cov { box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
 .gal-meta small, .gal-sub { color: rgba(236,228,255,.72); }
+.gal-mb { all: unset; cursor: pointer; flex: none; border-radius: 9px; display: grid; transition: transform .15s, box-shadow .2s; }
+.gal-mb:active { transform: scale(.9); }
+.gal-mb.look { box-shadow: 0 0 0 2px var(--accent); }
+.gal-inq { position: absolute; top: 10px; inset-inline-start: 10px; padding: 3px 10px; border-radius: 99px; background: rgba(16,10,30,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(52,211,153,.6); color: #a7f3d0; font-weight: 700; font-size: .8rem; }
