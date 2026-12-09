@@ -1629,3 +1629,39 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .home-rp .sm-wave.sm { height: 18px; }
 .home-rp .hr-art { display: contents; cursor: pointer; }
 .home-rp.on { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.07); }
+
+/* ===== quick fill: lyrics for every song that has none (quickfill.js) ===== */
+.qf-ban { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.1); color: var(--text); font: inherit; font-size: .9rem; text-align: start; cursor: pointer; }
+.qf-ban b { color: var(--accent); white-space: nowrap; }
+.qf { position: fixed; inset: 0; z-index: 100; background: #0b0614; display: flex; flex-direction: column; }
+.qf-top { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+.qf-top b { display: block; font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 1.15rem; }
+.qf-top small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.qf-prog { height: 4px; background: rgba(255,255,255,.08); margin-inline: 12px; border-radius: 2px; overflow: hidden; }
+.qf-prog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width .4s; margin-inline-start: 0; }
+.qf-body { flex: 1; overflow-y: auto; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-direction: column; gap: 14px; max-width: 520px; width: 100%; margin-inline: auto; }
+.qf-saved { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.4); color: #a7f3d0; font-size: .88rem; }
+.qf-saved span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linkish { background: none; border: 0; padding: 4px; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.qf-song { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.qf-song > div { display: grid; min-width: 0; line-height: 1.3; }
+.qf-song b { font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 1.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qf-song small { color: var(--muted); }
+.qf-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: qf; }
+.qf-steps li { counter-increment: qf; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .95rem; }
+.qf-steps li::before { content: counter(qf); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); font-weight: 700; font-size: .85rem; }
+.qf-steps li.on { color: var(--text); font-weight: 600; }
+.qf-steps li.on::before { background: var(--accent); border-color: var(--accent); color: #1b1200; }
+.qf-steps li.done::before { content: '✓'; background: rgba(52,211,153,.18); border-color: rgba(52,211,153,.5); color: var(--good); }
+.qf-open, .qf-paste { min-height: 54px; font-size: 1.05rem; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.qf-paste[hidden], .qf-ta[hidden] { display: none; }
+.qf-alt { text-align: center; color: var(--muted); font-size: .85rem; margin-top: -6px; }
+.qf-paste.pop { animation: pastePop .45s cubic-bezier(.34,1.56,.64,1), pastePulse 2s ease-in-out .5s 3; }
+.qf-ta { width: 100%; }
+.qf-foot { margin-top: auto; display: flex; justify-content: center; }
+.qf-end { margin: auto 0; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.qf-end b { font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 1.4rem; }
+.qf-end small { color: var(--muted); }
+.qf-end .btn { margin-top: 10px; }
+.qf-big { font-size: 3.4rem; }
+@media (prefers-reduced-motion: reduce) { .qf-paste.pop { animation: none; } }

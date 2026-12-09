@@ -122,6 +122,7 @@ export async function renderSongs(el, _p, query) {
   // nothing in the library yet: no purple card and no tools, just an invitation and a yellow button
   // that turns into the search field (and the search opens full screen, keyboard up)
   const empty = !st.songs.length;
+  const noLyr = st.rows.filter((r) => !String(r.song.sheet || '').trim()).length;
   el.innerHTML = TABS(false, true) + (empty ? `
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
@@ -143,6 +144,7 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
+    ${noLyr ? `<button class="qf-ban" data-qf type="button"><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>` : ''}
     <div class="list" data-list></div>`;
   // filter & sort: a small menu hanging from the bar; tapping outside closes it
   const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');
@@ -153,6 +155,11 @@ export async function renderSongs(el, _p, query) {
   // the yellow + opens the full-screen add search (its own field stays out of sight in the bar)
   el.querySelector('[data-add]').onclick = () => { setTools(false); addInput.focus({ preventScroll: true }); };
 
+  el.querySelector('[data-qf]')?.addEventListener('click', async () => {
+    const { quickFill, needsLyrics } = await import('./quickfill.js');
+    // every song without lyrics, most played first
+    quickFill([...st.rows].sort((a, b) => (b.plays || 0) - (a.plays || 0)).map((r) => r.song).filter(needsLyrics), (n) => { if (n) refresh(); });
+  });
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
   el.querySelector('[data-sort]').onchange = (e) => { view.sort = e.target.value; drawList(); };
