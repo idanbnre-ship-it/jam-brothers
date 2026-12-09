@@ -41,8 +41,18 @@ async function store(r, op) {
   else await db.put('media', plain);
 }
 
-export const removeRec = (r) => store(r, 'del');
-export const restoreRec = (r) => store(r, 'add');
+/** delete a recording and hand back a copy that can be put back ("בטל").
+ *  On iPhone a Blob read from IndexedDB points at the stored file, which goes away with the record,
+ *  so the audio is copied into memory before the delete. */
+export async function removeRec(r) {
+  let snap = r;
+  try { snap = { ...r, blob: new Blob([await r.blob.arrayBuffer()], { type: r.blob.type || r.mime || 'audio/webm' }) }; } catch (e) { console.warn(e); }
+  await store(r, 'del');
+  return snap;
+}
+export async function restoreRec(snap) {
+  try { await store(snap, 'add'); return true; } catch (e) { console.warn(e); toast('לא הצלחתי להחזיר את ההקלטה'); return false; }
+}
 
 /** HTML for one row. o: { url, sub, lead (html for the start: art), big } */
 export function recRow(r, i, o) {
@@ -106,9 +116,9 @@ export function mountRecs(root, o) {
   const remove = async (r, wrap) => {
     audios().forEach((a) => a.pause());
     if (wrap) await collapseRow(wrap);
-    await store(r, 'del');
+    const snap = await removeRec(r);
     await o.changed();
-    toastUndo(`"${baseName(r)}" נמחקה`, async () => { await store(r, 'add'); await o.changed(); showBack(r.id); toast('ההקלטה חזרה ✅'); });
+    toastUndo(`"${baseName(r)}" נמחקה`, async () => { if (!(await restoreRec(snap))) return; await o.changed(); showBack(r.id); toast('ההקלטה חזרה ✅'); });
   };
   const closeMenus = (except) => root.querySelectorAll('.sm-racts .sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
   root.onclick = async (e) => {

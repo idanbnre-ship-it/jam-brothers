@@ -170,9 +170,9 @@ export function openRecSheet(saved = null, savedSong = null) {
         // a take in a running jam lives in the jam's draft until the jam is saved
         const r = { ...item, inDraft: !!item.sessionId }, s = song;
         box.querySelector('audio')?.pause();
-        await removeRec(r); close();
+        const snap = await removeRec(r); close();
         emit({ type: 'deleted', item }); refresh();
-        toastUndo('ההקלטה נמחקה', async () => { await restoreRec(r); emit({ type: 'saved', item, song: s }); const y = scrollY; await refresh(); scrollTo(0, y); setTimeout(() => showBack(item.id), 120); toast('ההקלטה חזרה ✅'); });
+        toastUndo('ההקלטה נמחקה', async () => { if (!(await restoreRec(snap))) return; emit({ type: 'saved', item, song: s }); const y = scrollY; await refresh(); scrollTo(0, y); setTimeout(() => showBack(item.id), 120); toast('ההקלטה חזרה ✅'); });
         return;
       }
       if (e.target.closest('[data-rp]')) togglePause();
