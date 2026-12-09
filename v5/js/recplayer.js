@@ -65,7 +65,7 @@ export function recRow(r, i, o) {
         <span class="grow sm-rmid"><b>${esc(o.title || baseName(r))}</b><small class="muted">${esc(o.sub)} · <span data-cur dir="ltr">–:––</span></small><span class="sm-wave sm" data-wave>${bars}</span></span>
         ${play}${acts}</div>`;
   // the same swipe row as the songs list (swipe.js): left reveals מחק (all the way = delete), right reveals הורדה · שיתוף
-  return `<div class="swipe rsw" data-swipe="${i}" data-ri="${i}">
+  return `<div class="swipe rsw" data-swipe="${i}" data-ri="${i}" data-rid="${esc(r.id)}">
     <div class="sw-act sw-start"><button class="sw-btn sw-dl" data-swdl>📥<small>הורדה</small></button><button class="sw-btn sw-share" data-share>📤<small>שיתוף</small></button></div>
     <div class="sw-act sw-end"><button class="sw-btn sw-del" data-delrec>🗑️<small>מחק</small></button></div>${inner.replace('class="sm-rp', 'class="sw-row sm-rp')}</div>`;
 }
@@ -108,7 +108,7 @@ export function mountRecs(root, o) {
     if (wrap) await collapseRow(wrap);
     await store(r, 'del');
     await o.changed();
-    toastUndo(`"${baseName(r)}" נמחקה`, async () => { await store(r, 'add'); await o.changed(); toast('ההקלטה חזרה ✅'); });
+    toastUndo(`"${baseName(r)}" נמחקה`, async () => { await store(r, 'add'); await o.changed(); showBack(r.id); toast('ההקלטה חזרה ✅'); });
   };
   const closeMenus = (except) => root.querySelectorAll('.sm-racts .sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
   root.onclick = async (e) => {
@@ -153,6 +153,15 @@ export function mountRecs(root, o) {
   // ── swipe: the app's list swipe (as in the songs list)
   const sw = setupSwipe(root, { onFullLeft: async (i, wrap) => { await remove(o.recs()[+i], wrap); return true; } });
   return () => { sw.destroy(); document.removeEventListener('pointerdown', outside, true); };
+}
+
+/** after "בטל": bring the restored row into view and light it up for a moment */
+export function showBack(id) {
+  const row = [...document.querySelectorAll('.rsw[data-rid]')].reverse().find((x) => x.dataset.rid === String(id));
+  if (!row) return;
+  row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  row.classList.remove('back'); void row.offsetWidth; row.classList.add('back');
+  setTimeout(() => row.classList.remove('back'), 1600);
 }
 
 /** a toast with a "בטל" button that stays a little longer */

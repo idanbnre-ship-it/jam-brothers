@@ -6,7 +6,7 @@
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
 import { esc, toast, refresh, modal } from './ui.js';
-import { removeRec, restoreRec, toastUndo } from './recplayer.js';
+import { removeRec, restoreRec, toastUndo, showBack } from './recplayer.js';
 
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
 const subs = new Set();
@@ -172,7 +172,7 @@ export function openRecSheet(saved = null, savedSong = null) {
         box.querySelector('audio')?.pause();
         await removeRec(r); close();
         emit({ type: 'deleted', item }); refresh();
-        toastUndo('ההקלטה נמחקה', async () => { await restoreRec(r); emit({ type: 'saved', item, song: s }); refresh(); toast('ההקלטה חזרה ✅'); });
+        toastUndo('ההקלטה נמחקה', async () => { await restoreRec(r); emit({ type: 'saved', item, song: s }); const y = scrollY; await refresh(); scrollTo(0, y); setTimeout(() => showBack(item.id), 120); toast('ההקלטה חזרה ✅'); });
         return;
       }
       if (e.target.closest('[data-rp]')) togglePause();
