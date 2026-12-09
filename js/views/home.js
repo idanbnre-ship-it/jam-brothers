@@ -61,7 +61,7 @@ export async function renderHome(el) {
   // recordings: the shared player; swipe left deletes, right downloads
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
-  if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => refresh() });
+  if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = scrollY; await refresh(); scrollTo(0, y); } });
   const sc = el.querySelector('.top-scroll');
   if (sc) { const end = () => sc.classList.toggle('at-end', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2); sc.addEventListener('scroll', end, { passive: true }); end(); }
   el.querySelector('[data-topcard]').addEventListener('toggle', (e) => { try { localStorage.setItem(K('homeTopOpen'), e.target.open ? '1' : '0'); } catch {} });
