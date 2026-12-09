@@ -1816,3 +1816,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) { .mv { animation: none; } .mt:active { transform: none; } }
 body:has(.mv) #toast { z-index: 410; }
 body:has(.mv) .modal-backdrop { z-index: 405; }
+.doc-card h2 .top-all { margin-inline-start: auto; }
+.doc-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.doc-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.mg-jam { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mg-jam b { flex: 1; font-family: 'Fredoka', 'Rubik', sans-serif; font-size: 1.05rem; }
+.mg-jam a { color: var(--accent); font-weight: 700; font-size: .85rem; text-decoration: none; }

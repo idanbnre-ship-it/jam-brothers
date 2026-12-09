@@ -10,7 +10,9 @@ const monthLabel = (ym) => { const [y, mo] = ym.split('-').map(Number); if (!y) 
 
 export async function renderMedia(el, _p, query) {
   let filter = FILTERS.some(([k]) => k === query.get('f')) ? query.get('f') : 'all';
-  let all = await loadAllMedia();
+  const sid = query.get('s') || '';
+  const load = () => loadAllMedia(sid ? (m) => m.sessionId === sid : undefined);
+  let all = await load();
   const labels = await jamLabels();
   let urls = [], unRecs = () => {};
 
@@ -22,7 +24,7 @@ export async function renderMedia(el, _p, query) {
     for (const m of list) { const k = monthOf(m); let g = groups.find((x) => x.k === k); if (!g) groups.push(g = { k, items: [] }); g.items.push(m); }
     const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
     const n = (t) => all.filter((m) => m.type === t).length;
-    el.innerHTML = `<div class="media-chips">${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}${k !== 'all' && n(k) ? ` <small>${n(k)}</small>` : ''}</button>`).join('')}</div>
+    el.innerHTML = `${sid ? `<div class="mg-jam"><b>📎 תיעוד · ${esc(labels.get(sid) || 'ג׳אם')}</b><a href="#/media">לכל המדיה ←</a></div>` : ''}<div class="media-chips">${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}${k !== 'all' && n(k) ? ` <small>${n(k)}</small>` : ''}</button>`).join('')}</div>
       ${!all.length ? '<div class="card empty"><span class="big">📸</span>עוד אין כאן תמונות, סרטונים או הקלטות.<br>בזמן ג׳אם מוסיפים אותם בסקשן "📎 תיעוד".</div>'
       : !list.length ? '<div class="card empty"><span class="big">🔍</span>אין כאן פריטים מהסוג הזה</div>'
       : groups.map((g) => `<section class="mg"><div class="mg-h"><b>${esc(monthLabel(g.k))}</b><small>${g.items.length} פריטים</small></div>
@@ -36,11 +38,11 @@ export async function renderMedia(el, _p, query) {
     }
     el._list = list;
   };
-  const reload = async () => { const y = scrollY; all = await loadAllMedia(); draw(); scrollTo(0, y); };
+  const reload = async () => { const y = scrollY; all = await load(); draw(); scrollTo(0, y); };
 
   el.onclick = (e) => {
     const f = e.target.closest('[data-f]');
-    if (f) { filter = f.dataset.f; history.replaceState(null, '', `#/media${filter === 'all' ? '' : '?f=' + filter}`); draw(); return; }
+    if (f) { filter = f.dataset.f; const qs = new URLSearchParams(); if (sid) qs.set('s', sid); if (filter !== 'all') qs.set('f', filter); history.replaceState(null, '', `#/media${qs.toString() ? '?' + qs : ''}`); draw(); return; }
     const t = e.target.closest('[data-mi]');
     if (t) openViewer([...el._list], +t.dataset.mi, { labels, changed: reload });
   };
