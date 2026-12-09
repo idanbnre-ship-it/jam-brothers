@@ -36,7 +36,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   ov.innerHTML = `<div class="gal-top"><button class="pm-btn" data-x aria-label="סגור">✕</button><b class="grow">בנה מגלריה</b><span class="gal-qc" data-qc>בתור · 0</span></div>
     <div class="gal-chips" data-chips>${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
     <div class="gal-stage"><div class="gal-stack" data-stack></div>
-      <div class="gal-btns"><button class="gal-b no" data-no aria-label="דלג">✕</button><button class="gal-b" data-undo aria-label="בטל את האחרון">↶</button><button class="gal-b yes" data-yes aria-label="הוסף לתור">✓</button></div></div>
+      <div class="gal-btns"><button class="gal-b no" data-no aria-label="דלג">✕</button><button class="gal-b" data-undo aria-label="בטל את האחרון">↩</button><button class="gal-b yes" data-yes aria-label="הוסף לתור">✓</button></div></div>
     <div class="gal-tray"><small>התור:</small><span class="gal-mini" data-mini></span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -52,7 +52,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       stack.innerHTML = `<div class="gal-empty"><span aria-hidden="true">🎶</span><b>${filter === 'all' ? 'כל השירים כבר בתור' : 'אין כאן שירים'}</b>${filter !== 'all' ? '<small>נסו את "הכול"</small>' : ''}</div>`;
       return;
     }
-    stack.innerHTML = list.map(cardHtml).reverse().join('') + `<div class="gal-empty end"><span aria-hidden="true">🎉</span><b>עברתם על כל השירים</b><small>↶ מחזיר את האחרון</small></div>`;
+    stack.innerHTML = list.map(cardHtml).reverse().join('') + `<div class="gal-empty end"><span aria-hidden="true">🎉</span><b>עברתם על כל השירים</b><small>↩ מחזיר את האחרון</small></div>`;
     lay(); fetchArt();
   };
   const cards = () => [...stack.querySelectorAll('.gal-card')];

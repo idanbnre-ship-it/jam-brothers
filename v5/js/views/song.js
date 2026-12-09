@@ -146,7 +146,7 @@ export async function openSong(id, opts = {}) {
             <span class="sm-newpl" data-newplrow hidden><input class="input" data-newpl placeholder="שם הפלייליסט…"><button class="btn small" data-addpl>הוסף</button></span>
             <button role="menuitem" class="sm-new" data-shownewpl>＋ פלייליסט חדש…</button>
             <span class="sm-mh">הקלטה</span>
-            <button role="menuitem" data-vm>📲 הקלט ברשמקול</button>
+            <button role="menuitem" data-vm>📱 הקלט ברשמקול</button>
             <button role="menuitem" data-recimport>📥 ייבוא הקלטה לשיר</button>
             <hr>
             <button role="menuitem" data-editloop>✏️ עריכת לופ למאשאפ</button>
