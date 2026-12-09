@@ -3,7 +3,7 @@
 import * as db from '../db.js';
 import { weightedPick } from '../store.js';
 import { addToCurrentJam } from '../jamdraft.js';
-import { esc, modal, toast, confetti } from '../ui.js';
+import { artSize, esc, modal, toast, confetti } from '../ui.js';
 import { openSong, playMode } from './song.js';
 
 const defaultActions = (r) => `${r.song.sheet ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
@@ -38,7 +38,7 @@ export function spinPick(rows, opts = {}) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     // a cover tile: the artwork, or a colored tile with the title's first letter
     const cover = (song) => {
-      if (song.artwork) return `<img src="${esc(song.artwork)}" alt="">`;
+      if (song.artwork) return `<img src="${esc(artSize(song.artwork, 600))}" alt="">`;
       const hue = [...(song.title || 'x')].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
       return `<b style="--h:${hue}">${esc([...(song.title || '?').trim()][0] || '?')}</b>`;
     };
@@ -74,7 +74,7 @@ export function spinPick(rows, opts = {}) {
       }
       stage.innerHTML = strip.map((s) => `<div class="cf-item">${cover(s)}</div>`).join('');
       const els = [...stage.children];
-      if (pick.song.artwork) { const im = new Image(); im.src = pick.song.artwork; }
+      if (pick.song.artwork) { const im = new Image(); im.src = artSize(pick.song.artwork, 600); }
       const start = -3, dur = reduce ? 0 : 3400, t0 = performance.now();
       let shown = -1;
       const land = () => {

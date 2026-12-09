@@ -137,8 +137,11 @@ export function stars(value, attr = '') {
 }
 
 const EMOJI = ['🎸', '🎤', '🎶', '🥁', '🎹', '🎻', '🎺', '🪕'];
+/** Apple covers come in any size: ask for a bigger one where the picture is big (stored ones are 120×120) */
+export const artSize = (url, px) => (url && /mzstatic\.com/.test(url) ? url.replace(/\/\d+x\d+(bb)?(\.\w+)$/, `/${px}x${px}bb$2`) : url);
+
 export function songArt(s, cls = '') {
-  if (s?.artwork) return `<img class="art ${cls}" src="${esc(s.artwork)}" alt="" loading="lazy">`;
+  if (s?.artwork) return `<img class="art ${cls}" src="${esc(/\blg\b/.test(cls) ? artSize(s.artwork, 300) : s.artwork)}" alt="" loading="lazy">`;
   const e = EMOJI[[...(s?.title || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % EMOJI.length];
   return `<span class="art ${cls}">${e}</span>`;
 }

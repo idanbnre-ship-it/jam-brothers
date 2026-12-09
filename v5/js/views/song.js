@@ -2,7 +2,7 @@
 // mashup / recordings, and the full-screen "play now" mode.
 import * as db from '../db.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
-import { modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
+import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
@@ -116,7 +116,7 @@ export async function openSong(id, opts = {}) {
   let transpose = song.transpose || 0;
   const keepTranspose = () => { if ((song.transpose || 0) === transpose) return; song.transpose = transpose || undefined; if (!transpose) delete song.transpose; db.put('songs', song); };
   let matches = matchesFor(loopOf());
-  const cover = song.artwork ? `style="--cov:url('${esc(song.artwork)}')"` : '';
+  const cover = song.artwork ? `style="--cov:url('${esc(artSize(song.artwork, 300))}')"` : '';
   const trail = opts.trail || [];
   const back = trail[trail.length - 1];
   const recDate = (m) => fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false);
@@ -544,7 +544,7 @@ export async function openSong(id, opts = {}) {
       const ph = m.querySelector('.sm-id > span.art'), hd = m.querySelector('.sm-hd');
       const im = new Image(); im.className = 'art lg art-in'; im.alt = '';
       im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); };
-      im.src = url;
+      im.src = artSize(url, 300);
     });
     if (opts.focus === 'lyrics') {
       const card = $('[data-lyricscard]');

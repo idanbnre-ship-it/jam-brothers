@@ -6,7 +6,7 @@ import { computeStats } from '../store.js';
 import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
-import { esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
+import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
 import { spinPick } from './spin.js';
@@ -115,7 +115,7 @@ export async function renderJam(el, _p, query) {
       <button class="btn small${ses.liveCode ? ' live-on' : ''}" data-live>📲 מילים לכולם</button>
     </div>
 
-    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(now.artwork).replace(/'|&#39;/g, '%27')}')"` : ''}>
+    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(artSize(now.artwork, 300)).replace(/'|&#39;/g, '%27')}')"` : ''}>
       <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>

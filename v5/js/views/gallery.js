@@ -1,7 +1,7 @@
 // 🖼 Build from the gallery: a stack of song cards on the Jam screen, the other way to fill the queue (next to the search).
 // Swipe toward the start side (right, in Hebrew) = into the queue, toward the end (left) = skip; ✓ / ✕ / ↶ do the same.
 import { computeStats, artworkFor } from '../store.js';
-import { esc, daysAgo, agoText } from '../ui.js';
+import { esc, daysAgo, agoText, artSize } from '../ui.js';
 
 const FILTERS = [['old', 'לא נוגנו מזמן'], ['all', 'הכול'], ['fav', '❤️ מועדפים'], ['r5', '★5']];
 const EMOJI = ['🎸', '🎤', '🎹', '🥁', '🎺', '🎻', '🪕', '🎷'];
@@ -9,7 +9,7 @@ const HUES = [['#7c3aed', '#db2777'], ['#0ea5e9', '#1e3a8a'], ['#f59e0b', '#b453
 const hash = (t) => [...String(t || 'x')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const cover = (s, cls = '') => {
   const h = hash(s.title + s.artist);
-  if (s.artwork) return `<span class="gc-cov ${cls}"><img src="${esc(s.artwork)}" alt="" draggable="false"></span>`;
+  if (s.artwork) return `<span class="gc-cov ${cls}"><img src="${esc(cls === 'mini' ? s.artwork : artSize(s.artwork, 600))}" alt="" draggable="false"></span>`;
   const [a, b] = HUES[h % HUES.length];
   return `<span class="gc-cov ${cls}" style="background:linear-gradient(140deg,${a},${b})"><b>${EMOJI[h % EMOJI.length]}</b></span>`;
 };
