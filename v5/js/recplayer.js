@@ -4,6 +4,7 @@
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
 import { esc, toast, modal } from './ui.js';
+import { setupSwipe, collapseRow } from './swipe.js';
 
 export const fmtSec = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–:––');
 export const extOf = (r) => ((r.name || '').match(/\.(\w{2,4})$/)?.[1] || ((r.mime || r.blob?.type || '').includes('mp4') ? 'm4a' : 'webm')).toLowerCase();
@@ -43,8 +44,6 @@ async function store(r, op) {
 export const removeRec = (r) => store(r, 'del');
 export const restoreRec = (r) => store(r, 'add');
 
-const ICON_DL = '📥', ICON_DEL = '🗑️';
-
 /** HTML for one row. o: { url, sub, lead (html for the start: art), big } */
 export function recRow(r, i, o) {
   const bars = waveBars(r.id, o.big ? 46 : 30).map((h) => `<i style="height:${h}%"></i>`).join('');
@@ -65,7 +64,10 @@ export function recRow(r, i, o) {
     : `<div class="sm-rp rp-row" data-rp><audio preload="metadata" src="${u}"></audio>${o.lead || ''}
         <span class="grow sm-rmid"><b>${esc(o.title || baseName(r))}</b><small class="muted">${esc(o.sub)} · <span data-cur dir="ltr">–:––</span></small><span class="sm-wave sm" data-wave>${bars}</span></span>
         ${play}${acts}</div>`;
-  return `<div class="rsw" data-ri="${i}"><div class="rsw-bg del" aria-hidden="true"><span>${ICON_DEL}<b>מחיקה</b></span></div><div class="rsw-bg dl" aria-hidden="true"><span>${ICON_DL}<b>הורדה</b></span></div>${inner}</div>`;
+  // the same swipe row as the songs list (swipe.js): left reveals מחק (all the way = delete), right reveals הורדה · שיתוף
+  return `<div class="swipe rsw" data-swipe="${i}" data-ri="${i}">
+    <div class="sw-act sw-start"><button class="sw-btn sw-dl" data-swdl>📥<small>הורדה</small></button><button class="sw-btn sw-share" data-share>📤<small>שיתוף</small></button></div>
+    <div class="sw-act sw-end"><button class="sw-btn sw-del" data-delrec>🗑️<small>מחק</small></button></div>${inner.replace('class="sm-rp', 'class="sw-row sm-rp')}</div>`;
 }
 
 /** wire every row in root. o: { recs: () => array, changed: async () => void (reload + redraw) } */
@@ -103,7 +105,7 @@ export function mountRecs(root, o) {
   };
   const remove = async (r, wrap) => {
     audios().forEach((a) => a.pause());
-    if (wrap) await collapse(wrap);
+    if (wrap) await collapseRow(wrap);
     await store(r, 'del');
     await o.changed();
     toastUndo(`"${baseName(r)}" נמחקה`, async () => { await store(r, 'add'); await o.changed(); toast('ההקלטה חזרה ✅'); });
@@ -113,12 +115,13 @@ export function mountRecs(root, o) {
     const dd = e.target.closest('[data-rdd]');
     if (dd) { e.stopPropagation(); const box = dd.parentElement; closeMenus(box); box.classList.toggle('open'); return; }
     if (e.target.closest('.sm-racts a')) { closeMenus(); return; }
-    const act = e.target.closest('[data-share], [data-rename], [data-mp3], [data-delrec]');
+    const act = e.target.closest('[data-share], [data-swdl], [data-rename], [data-mp3], [data-delrec]');
     closeMenus();
     if (!act) return;
     e.stopPropagation();
     const r = recOf(act);
-    if (act.matches('[data-share]')) {
+    if (act.matches('[data-swdl]')) download(r);
+    else if (act.matches('[data-share]')) {
       const file = new File([r.blob], `${safeFile(baseName(r))}.${extOf(r)}`, { type: r.mime || r.blob.type });
       try {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: baseName(r) });
@@ -147,52 +150,9 @@ export function mountRecs(root, o) {
   const outside = (e) => { if (!e.target.closest('.sm-racts')) closeMenus(); };
   document.addEventListener('pointerdown', outside, true);
 
-  // ── swipe: left deletes, right downloads
-  root.querySelectorAll('.rsw').forEach((wrap) => {
-    const row = wrap.querySelector('[data-rp]');
-    row.addEventListener('pointerdown', (e) => {
-      if (e.button > 0 || e.target.closest('.sm-racts, [data-spd]')) return;
-      const x0 = e.clientX, y0 = e.clientY, W = wrap.offsetWidth, TH = Math.min(120, W * .32);
-      let axis = null, dx = 0, armed = 0;
-      const set = (x, anim) => {
-        row.style.transition = anim ? 'transform .26s cubic-bezier(.2,.8,.2,1)' : 'none';
-        row.style.transform = x ? `translateX(${x}px)` : '';
-        wrap.classList.toggle('to-del', x < 0); wrap.classList.toggle('to-dl', x > 0);
-        wrap.style.setProperty('--sp', Math.min(1, Math.abs(x) / TH).toFixed(3)); wrap.style.setProperty('--sx', Math.round(Math.abs(x)));
-        const a = x <= -TH ? -1 : x >= TH ? 1 : 0;
-        if (a !== armed) { armed = a; wrap.classList.toggle('armed', !!a); if (a) navigator.vibrate?.(12); }
-      };
-      const move = (ev) => {
-        const mx = ev.clientX - x0, my = ev.clientY - y0;
-        if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y'; if (axis === 'x') wrap.classList.add('dragging'); }
-        if (axis !== 'x') return;
-        ev.preventDefault();
-        dx = mx; if (Math.abs(dx) > TH) dx = Math.sign(dx) * (TH + (Math.abs(dx) - TH) * .45);
-        set(dx, false);
-      };
-      const up = () => {
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-        wrap.classList.remove('dragging');
-        if (axis !== 'x') return;
-        const stop = (ce) => { ce.stopPropagation(); ce.preventDefault(); };
-        wrap.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => wrap.removeEventListener('click', stop, { capture: true }), 60);
-        const r = recOf(wrap);
-        if (armed < 0) { set(-W, true); remove(r, wrap); return; }
-        if (armed > 0) { download(r); }
-        set(0, true); setTimeout(() => wrap.classList.remove('to-del', 'to-dl', 'armed'), 280);
-      };
-      window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-    });
-  });
-  return () => document.removeEventListener('pointerdown', outside, true);
-}
-
-function collapse(wrap) {
-  return new Promise((res) => {
-    wrap.style.height = wrap.offsetHeight + 'px'; void wrap.offsetHeight;
-    wrap.classList.add('gone'); wrap.style.height = '0px';
-    setTimeout(res, 240);
-  });
+  // ── swipe: the app's list swipe (as in the songs list)
+  const sw = setupSwipe(root, { onFullLeft: async (i, wrap) => { await remove(o.recs()[+i], wrap); return true; } });
+  return () => { sw.destroy(); document.removeEventListener('pointerdown', outside, true); };
 }
 
 /** a toast with a "בטל" button that stays a little longer */
