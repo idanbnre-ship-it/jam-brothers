@@ -194,6 +194,22 @@ export async function renderJam(el, _p, query) {
       multi: true,
       onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
     });
+    // the other way to fill the queue: browse the songs as a stack of cards (gallery.js)
+    const srow = el.querySelector('[data-search] .search-row');
+    if (srow && !srow.querySelector('[data-gallery]')) {
+      srow.insertAdjacentHTML('beforeend', '<button type="button" class="sr-gal" data-gallery aria-label="בנה מגלריה"><span aria-hidden="true">🖼</span> גלריה</button>');
+    }
+    const galBtn = srow?.querySelector('[data-gallery]');
+    if (galBtn) galBtn.onclick = async () => {
+      const { openGallery } = await import('./gallery.js');
+      const exclude = new Set([ses.now?.songId, ...ses.queue.map((q) => q.songId)].filter(Boolean));
+      openGallery({
+        exclude,
+        onAdd: async (song) => { const ok = enqueue(d, song.id, 'me', true); if (ok) await save(); return ok; },
+        onUndo: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); },
+        onDone: async (n) => { await draw(); if (n) toast(`${n} ${n === 1 ? 'שיר נוסף' : 'שירים נוספו'} לתור ✅`); },
+      });
+    };
     el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
     setupDrag(el.querySelector('[data-queue]'));
   }
