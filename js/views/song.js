@@ -9,7 +9,7 @@ import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
-import { startRec, stopRec, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
+import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -570,9 +570,15 @@ export function playMode(song, onClose) {
       <button class="pm-btn" data-tdown aria-label="טון למטה">♭</button><span class="pm-val" data-tval>0</span><button class="pm-btn" data-tup aria-label="טון למעלה">♯</button>
     </div>
     <div class="pm-scroll" data-scroll><div class="sheet pm-sheet" dir="${he ? 'rtl' : 'ltr'}" data-sheet></div><div style="height:70vh"></div></div>
+    <div class="pm-shelf" data-shelf hidden>
+      <span class="pm-sdot"></span><span class="pm-stime" data-rectime>0:00</span>${waveHTML(30)}
+      <button class="pm-spause" data-spause aria-label="השהה">❚❚</button>
+      <button class="pm-sstop" data-sstop aria-label="עצור ושמור"></button>
+    </div>
     <div class="pm-bar">
+      <button class="pm-fab" data-pmrec aria-label="החזיקו כדי להקליט"><svg class="pm-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><circle class="pm-ringfill" cx="26" cy="26" r="23"/></svg><span class="pm-fcore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></button>
+      <span class="pm-hint" data-pmhint>החזיקו כדי להקליט</span>
       <button class="pm-btn" data-fdown>A−</button><button class="pm-btn" data-fup>A+</button>
-      <button class="pm-mic" data-pmrec aria-label="הקלט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><i class="sq"></i></button>
       <button class="pm-play" data-toggle>▶</button>
       <div class="pm-speed"><span>🐢</span><input type="range" min="4" max="80" step="1" value="${speed}" data-speed><span>🐇</span></div>
     </div>`;
@@ -610,17 +616,49 @@ export function playMode(song, onClose) {
   // recording from the chords screen: it keeps going after leaving (see bgrec.js)
   const paintRec = () => {
     const mine = isRecording(song.id), other = isRecording() && !mine;
+    const paused = mine && !!recording().pausedAt;
     ov.classList.toggle('pm-recording', mine);
-    $('[data-pmrec]').setAttribute('aria-label', mine ? 'עצור ושמור' : other ? 'מקליט שיר אחר' : 'הקלט');
-    $('[data-recchip]').hidden = !isRecording();
+    ov.classList.toggle('pm-paused', paused);
+    $('[data-shelf]').hidden = !mine;
+    $('[data-spause]').textContent = paused ? '▶' : '❚❚';
+    $('[data-spause]').setAttribute('aria-label', paused ? 'המשך' : 'השהה');
+    $('[data-pmrec]').setAttribute('aria-label', other ? 'מקליט שיר אחר' : 'החזיקו כדי להקליט');
+    // the header chip is for a recording of another song; this song's time is on the shelf
+    $('[data-recchip]').hidden = !other;
   };
   const offRec = onRec(paintRec);
   paintRec();
-  $('[data-pmrec]').onclick = async () => {
-    if (isRecording(song.id)) { const item = await stopRec(); if (item) openRecSheet(item, song); return; }
-    if (isRecording()) { openRecSheet(); return; }
-    await startRec(song);
-  };
+  // the floating mic: hold it until the ring closes, only then recording starts
+  const fab = $('[data-pmrec]'), hint = $('[data-pmhint]');
+  const HOLD = 900;
+  let holdT = 0, downAt = 0, hintT = 0;
+  const ringBack = () => { fab.classList.remove('holding'); clearTimeout(holdT); holdT = 0; };
+  fab.addEventListener('contextmenu', (e) => e.preventDefault());
+  fab.addEventListener('pointerdown', (e) => {
+    if (isRecording()) return; // another song is recording: a tap opens its recorder
+    e.preventDefault();
+    try { fab.setPointerCapture(e.pointerId); } catch { /* */ }
+    downAt = Date.now();
+    hint.classList.remove('on');
+    fab.classList.add('holding');
+    holdT = setTimeout(async () => {
+      holdT = 0; fab.classList.remove('holding'); fab.classList.add('done');
+      navigator.vibrate?.(25);
+      setTimeout(() => fab.classList.remove('done'), 400);
+      await startRec(song);
+    }, HOLD);
+  });
+  fab.addEventListener('pointerup', () => {
+    if (!holdT) return;
+    const short = Date.now() - downAt < 350;
+    ringBack();
+    if (short) { hint.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(() => hint.classList.remove('on'), 1800); }
+  });
+  fab.addEventListener('pointercancel', ringBack);
+  fab.onclick = () => { if (isRecording() && !isRecording(song.id)) openRecSheet(); };
+  fab.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !isRecording()) { e.preventDefault(); startRec(song); } });
+  $('[data-spause]').onclick = () => togglePause();
+  $('[data-sstop]').onclick = async () => { const item = await stopRec(); if (item) openRecSheet(item, song); };
   $('[data-recchip]').onclick = () => openRecSheet();
   const close = () => {
     offRec();
