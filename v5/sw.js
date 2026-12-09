@@ -3,7 +3,7 @@
 // folder and old versions are cleaned up only within that same folder — never another copy's offline files.
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'jam' + SCOPE.replace(/\//g, '_') + '-';
-const CACHE = PREFIX + '100';
+const CACHE = PREFIX + '101';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/hanukkah.js', 'js/bgrec.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js', 'js/motion.js', 'js/icons.js', 'js/celebrate.js', 'js/vendor/huge-static.js', 'js/vendor/huge-anim.js', 'js/vendor/animateicons.js', 'js/vendor/lame.min.js', 'js/mp3.js', 'js/wake.js', 'js/cloud.js', 'js/live.js', 'js/vendor/qrcode.js',
