@@ -1536,9 +1536,10 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .live-qr { width: min(240px, 70vw); margin: 6px auto 10px; border-radius: 14px; overflow: hidden; background: #fff; padding: 8px; }
 .live-qr svg { display: block; width: 100%; height: auto; }
 .live-link { direction: ltr; text-align: center; font-size: .78rem; color: var(--muted); word-break: break-all; user-select: all; margin-bottom: 10px; }
-.btn.live-on { border-color: #ef4444; }
-.btn.live-on::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-inline-end: 6px; vertical-align: middle; animation: lvPulse 1.6s infinite; }
-@media (prefers-reduced-motion: reduce) { .lv-in, .lv-state.on i, .btn.live-on::before { animation: none; } }
+/* the same amber chip as "גלריה" in the search field */
+.amber-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.12); color: #fde68a; font: 700 .88rem Rubik, sans-serif; cursor: pointer; white-space: nowrap; }
+.amber-chip:active { transform: translateY(1px); background: rgba(245,158,11,.2); }
+@media (prefers-reduced-motion: reduce) { .lv-in, .lv-state.on i { animation: none; } }
 
 /* ── songs page with nothing in it yet: an invitation and a yellow button that becomes the search field ── */
 .first-song { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 16px 8px; }

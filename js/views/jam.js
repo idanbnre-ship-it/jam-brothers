@@ -112,7 +112,7 @@ export async function renderJam(el, _p, query) {
     <div class="jam-head">
       <div><span class="live-dot"></span><b>ג׳אם בעיצומו</b>
         <span class="muted small"> · ${fmtDate(ses.date, false)} · ${elapsed()}</span></div>
-      <button class="btn small${ses.liveCode ? ' live-on' : ''}" data-live>📲 מילים לכולם</button>
+      <button class="amber-chip" data-live>📲 מילים לכולם</button>
     </div>
 
     ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(artSize(now.artwork, 300)).replace(/'|&#39;/g, '%27')}')"` : ''}>
