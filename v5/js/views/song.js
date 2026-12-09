@@ -80,7 +80,7 @@ export function waveBars(seed, n) {
   for (let i = 0; i < n; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177); const r = ((h >>> 0) % 1000) / 1000; out.push(Math.round(22 + 78 * Math.abs(Math.sin(i * .45 + r * 2)) * (.55 + r * .45))); }
   return out;
 }
-function searchLinks(song) {
+export function searchLinks(song) {
   const q = `${song.title} ${song.artist || ''}`.trim();
   const g = (site) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`)}`;
   const all = { tab4u: ['Tab4U', g('tab4u.com')], nagnu: ['נגנו', g('nagnu.co.il')], ug: ['Ultimate Guitar', `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`] };
