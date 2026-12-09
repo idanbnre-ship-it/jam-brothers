@@ -16,6 +16,7 @@ import { hanukkahBanner, hideHanukkah, saveHanukkahPlaylist, hanukkahSongIds } f
 const SHOW_BY = false;
 import { openSong, playMode } from './song.js';
 import { renderPastJams } from './sessions.js';
+import { tile, wireTiles, openViewer, jamLabels } from '../media.js';
 
 const BY = ['', 'me', 'partner', 'guest'];
 
@@ -71,6 +72,7 @@ export async function renderJam(el, _p, query) {
     if (!alive) return;
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
+    const docMedia = d.media.filter((m) => m.blob).map((m) => ({ ...m, inDraft: true })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
     // ---------- not started yet
     if (!hasContent(d)) {
@@ -165,17 +167,18 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
-    <div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>
-      <div class="doc-acts">
-        <label class="btn">📷 תמונה<input type="file" accept="image/*" multiple data-file hidden></label>
-        <label class="btn">🎥 וידאו<input type="file" accept="video/*" multiple data-file hidden></label>
-        <label class="btn">🎵 קובץ אודיו<input type="file" accept="audio/*" multiple data-file hidden></label>
+    <div class="card doc-card"><h2>📎 תיעוד${d.media.length ? '<span class="spacer"></span><a class="top-all" href="#/media?s=' + esc(ses.id) + '">לכל התיעוד ←</a>' : ' – תמונות, וידאו והקלטות'}</h2>
+      <input type="file" accept="image/*" multiple data-file data-pick="image" hidden><input type="file" accept="video/*" multiple data-file data-pick="video" hidden><input type="file" accept="audio/*" multiple data-file data-pick="audio" hidden>
+      ${docMedia.length ? `<div class="doc-thumbs">${docMedia.slice(0, 4).map((m, i) => tile(m, url(m), `data-di="${i}" aria-label="פתיחה"`)).join('')}</div>
+      <div class="doc-sum"><span class="muted small">${[['image', '📷'], ['video', '🎥'], ['audio', '🎙️']].map(([t, ic]) => { const n = docMedia.filter((m) => m.type === t).length; return n ? `${ic} ${n}` : ''; }).filter(Boolean).join(' · ')}</span>
+        ${rec.mr ? '<button class="btn small rec-on" data-rec>⏹️ <span data-rectime>0:00</span></button>' : '<button class="btn primary small" data-docadd><span class="plus">+</span> הוספה</button>'}</div>`
+      : `<div class="doc-acts">
+        <button class="btn" data-pickbtn="image">📷 תמונה</button>
+        <button class="btn" data-pickbtn="video">🎥 וידאו</button>
+        <button class="btn" data-pickbtn="audio">🎵 קובץ אודיו</button>
         <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec>${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
       </div>
-      ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
-        ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
-        <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}
-      <p class="muted small" style="margin:8px 0 0">הכל נשמר על הטלפון שלכם.</p>
+      <p class="muted small" style="margin:8px 0 0">הכל נשמר על הטלפון שלכם.</p>`}
     </div>
 
     <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
@@ -194,6 +197,7 @@ export async function renderJam(el, _p, query) {
       <p class="jam-close-note">💾 כל המידע של ה-JAM נשמר באופן אוטומטי ברקע.<br>(שמירה אחרונה: <b data-lastsave>${fmtSaved(d.savedAt)}</b>)</p>
     </div>`;
 
+    wireTiles(el);
     if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
     else songSearch(el.querySelector('[data-search]'), async (song) => {
       if (!enqueue(d, song.id, 'me')) { toast(ses.now?.songId === song.id ? 'זה השיר שמנגנים עכשיו' : 'השיר כבר בתור'); return; }
@@ -427,7 +431,25 @@ export async function renderJam(el, _p, query) {
     }
     if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
     if (q('[data-pmore]')) { e.stopPropagation(); return playedMenu(q('[data-pmore]')); }
-    if (q('[data-rmmedia]')) { const id = q('[data-rmmedia]').dataset.rmmedia; if (await confirmDialog('למחוק את הקובץ?')) { d.media = d.media.filter((m) => m.id !== id); await save(); draw(); } return; }
+    if (q('[data-pickbtn]')) { el.querySelector(`[data-pick="${q('[data-pickbtn]').dataset.pickbtn}"]`)?.click(); return; }
+    if (q('[data-di]')) {
+      const list = d.media.filter((m) => m.blob).map((m) => ({ ...m, inDraft: true })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      openViewer(list, +q('[data-di]').dataset.di, { labels: await jamLabels(), changed: async () => { d.media = (await loadDraft())?.media || []; if (alive) draw(); } });
+      return;
+    }
+    if (q('[data-docadd]')) {
+      // the app's sheet with the same four actions
+      modal(`<h2>הוספה לתיעוד</h2><div class="doc-acts">
+        <button class="btn" data-sp="image">📷 תמונה</button><button class="btn" data-sp="video">🎥 וידאו</button>
+        <button class="btn" data-sp="audio">🎵 קובץ אודיו</button><button class="btn primary" data-sp="rec">🎙️ הקלטה עכשיו</button></div>`, (m, close) => {
+        m.onclick = (ev) => {
+          const b = ev.target.closest('[data-sp]'); if (!b) return;
+          const k = b.dataset.sp; close();
+          if (k === 'rec') startRec(); else el.querySelector(`[data-pick="${k}"]`)?.click();
+        };
+      });
+      return;
+    }
     if (q('[data-random]')) return randomPick();
     if (q('[data-frompl]')) return fromPlaylist();
     if (q('[data-live]')) return openLive();
