@@ -49,10 +49,12 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   const $ = (s) => ov.querySelector(s);
   const stack = $('[data-stack]');
 
-  const cardHtml = (r, i) => `<div class="gal-card" data-i="${i}">${cover(r.song)}
+  // the stamps sit on the cover, bottom centre
+  const STAMPS = '<span class="gal-stamp yes">לתור ✓</span><span class="gal-stamp no">דלג ✕</span>';
+  const cardHtml = (r, i) => `<div class="gal-card" data-i="${i}">${cover(r.song).replace(/<\/span>$/, STAMPS + '</span>')}
       <div class="gal-meta"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small>
       <span class="gal-sub"><span class="gal-st">${r.song.rating ? '★'.repeat(r.song.rating) : ''}</span><span>${lastText(r)}</span>${r.plays ? `<span>· ${r.plays} פעמים</span>` : ''}</span></div>
-      <span class="gal-stamp yes">לתור ✓</span><span class="gal-stamp no">דלג</span></div>`;
+      </div>`;
   const draw = () => {
     if (!list.length) {
       stack.innerHTML = `<div class="gal-empty"><span aria-hidden="true">🎶</span><b>${filter === 'all' ? 'כל השירים כבר בתור' : 'אין כאן שירים'}</b>${filter !== 'all' ? '<small>נסו את "הכול"</small>' : ''}</div>`;
@@ -73,6 +75,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       c.style.transform = `translateY(${k * 12}px) scale(${1 - k * 0.05})`;
       c.querySelectorAll('.gal-stamp').forEach((s) => { s.style.opacity = 0; });
     }
+    // a soft glow of the top cover behind the glass cards
+    const cv = stack.querySelector(`.gal-card[data-i="${top}"] .gc-cov`), img = cv?.querySelector('img');
+    if (cv) $('.gal-stage').style.setProperty('--amb', img ? `url("${img.src}")` : cv.style.background);
     $('[data-knob]').classList.toggle('off', !hist.length);
     $('[data-yes]').disabled = $('[data-no]').disabled = top >= list.length;
   };
@@ -96,7 +101,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   const TH = 90, pill = $('[data-pill]'), knob = $('[data-knob]'), yesB = $('[data-yes]'), noB = $('[data-no]');
   let locked = 0;
   const gauge = (dx) => {
-    const p = Math.max(-1, Math.min(1, dx / TH)), half = pill.clientWidth / 2 - 34;
+    const p = Math.max(-1, Math.min(1, dx / TH)), half = pill.clientWidth / 2 - 27;
     const yp = Math.max(0, -p), np = Math.max(0, p);
     knob.style.transform = `translateX(${p * half}px)`;
     yesB.style.setProperty('--p', yp); noB.style.setProperty('--p', np);
@@ -116,8 +121,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     pill.classList.add('dragging');
     c.style.transition = 'none';
     c.style.transform = `translateX(${dx}px) rotate(${dx / 16}deg)`;
-    c.querySelector('.gal-stamp.yes').style.opacity = Math.max(0, Math.min(1, -dx / 70));
-    c.querySelector('.gal-stamp.no').style.opacity = Math.max(0, Math.min(1, dx / 70));
+    const sy = c.querySelector('.gal-stamp.yes'), sn = c.querySelector('.gal-stamp.no');
+    const oy = Math.max(0, Math.min(1, -dx / 70)), on = Math.max(0, Math.min(1, dx / 70));
+    sy.style.opacity = oy; sy.style.scale = .8 + oy * .2; sn.style.opacity = on; sn.style.scale = .8 + on * .2;
     gauge(dx);
   };
   let busy = false;

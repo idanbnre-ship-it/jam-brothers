@@ -1680,9 +1680,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 @keyframes galBump { 50% { transform: scale(1.25); } }
 .gal-chips { display: flex; gap: 6px; padding: 4px 12px 8px; overflow-x: auto; scrollbar-width: none; }
 .gal-chips .fchip.on { background: var(--accent); border-color: var(--accent); color: #1b1200; font-weight: 700; }
-.gal-stage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; padding: 6px 22px 10px; max-width: 460px; width: 100%; margin-inline: auto; }
+.gal-stage { flex: 1; min-height: 0; position: relative; isolation: isolate; display: flex; flex-direction: column; padding: 6px 22px 10px; max-width: 460px; width: 100%; margin-inline: auto; }
 .gal-stack { flex: 1; min-height: 0; position: relative; margin-bottom: 28px; }
-.gal-card { position: absolute; inset: 0; border-radius: 24px; background: var(--card); border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 30px rgba(0,0,0,.5); transition: transform .35s cubic-bezier(.2,.9,.3,1), opacity .35s; touch-action: none; cursor: grab; }
+.gal-card { position: absolute; inset: 0; border-radius: 24px; background: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.03) 45%, rgba(124,58,237,.10)), rgba(36,24,64,.55); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.25), 0 18px 36px -10px rgba(0,0,0,.6); transition: transform .35s cubic-bezier(.2,.9,.3,1), opacity .35s; touch-action: none; cursor: grab; }
 .gc-cov { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--card2); }
 .gc-cov img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .gc-cov b { font-size: 4.2rem; }
@@ -1692,23 +1692,23 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .gal-meta small { color: var(--muted); font-size: .92rem; }
 .gal-sub { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .82rem; margin-top: 2px; }
 .gal-st { color: var(--accent); letter-spacing: 1px; }
-.gal-stamp { position: absolute; top: 26px; padding: 4px 12px; border: 3px solid; border-radius: 12px; font: 700 1.3rem 'Fredoka', 'Rubik', sans-serif; opacity: 0; pointer-events: none; background: rgba(0,0,0,.25); }
-.gal-stamp.yes { inset-inline-start: 22px; color: var(--good); border-color: var(--good); transform: rotate(12deg); }
-.gal-stamp.no { inset-inline-end: 22px; color: #ff6b7a; border-color: #ff6b7a; transform: rotate(-12deg); }
+.gal-stamp { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; padding: 6px 16px; border-radius: 99px; font: 700 1.15rem 'Fredoka', 'Rubik', sans-serif; white-space: nowrap; opacity: 0; scale: .8; pointer-events: none; box-shadow: 0 8px 20px -6px rgba(0,0,0,.55); }
+.gal-stamp.yes { background: #34d399; color: #052e1c; }
+.gal-stamp.no { background: #ff5a6e; color: #fff; }
 .gal-empty { position: absolute; inset: 0; z-index: 0; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; color: var(--muted); }
 .gal-empty span { font-size: 3rem; }
 .gal-empty b { color: var(--text); font-size: 1.1rem; }
 /* the pill under the stack: V on the left, X on the right, a knob that follows the drag (physical sides on purpose) */
-.gal-pill { --yes: #34d399; --no: #ff5a6e; position: relative; flex: none; height: 64px; border-radius: 32px; background: #1a1130; border: 1px solid var(--line); direction: ltr; overflow: hidden; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+.gal-pill { --yes: #34d399; --no: #ff5a6e; position: relative; flex: none; height: 52px; border-radius: 26px; background: rgba(26,17,48,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.1); direction: ltr; overflow: hidden; box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
 .gp-g { position: absolute; inset-block: 0; left: 50%; width: 0; transition: width .3s cubic-bezier(.2,.9,.3,1); pointer-events: none; }
 .gp-g.l { transform: translateX(-100%); background: linear-gradient(to left, transparent, rgba(52,211,153,.35)); }
 .gp-g.r { background: linear-gradient(to right, transparent, rgba(255,90,110,.35)); }
 .gal-pill.dragging .gp-g, .gal-pill.dragging .gp-knob { transition: background .2s, width 0s, height .2s, margin .2s; }
-.gp-end { --p: 0; position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; transition: transform .2s; }
-.gp-end.l { left: 9px; color: color-mix(in srgb, var(--yes) calc(var(--p) * 100%), var(--muted)); }
-.gp-end.r { right: 9px; color: color-mix(in srgb, var(--no) calc(var(--p) * 100%), var(--muted)); }
-.gp-end .hi { width: 24px; height: 24px; stroke-width: 2.1; }
-.gp-ring { position: absolute; inset: -4px; width: 54px; height: 54px; transform: rotate(-90deg); pointer-events: none; }
+.gp-end { --p: 0; position: absolute; top: 50%; width: 38px; height: 38px; margin-top: -19px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; transition: transform .2s; }
+.gp-end.l { left: 8px; color: color-mix(in srgb, var(--yes) calc(var(--p) * 100%), var(--muted)); }
+.gp-end.r { right: 8px; color: color-mix(in srgb, var(--no) calc(var(--p) * 100%), var(--muted)); }
+.gp-end .hi { width: 20px; height: 20px; stroke-width: 2.1; }
+.gp-ring { position: absolute; inset: -3px; width: 44px; height: 44px; transform: rotate(-90deg); pointer-events: none; }
 .gp-ring circle { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p) * 100); }
 .gp-end.full.l { background: rgba(52,211,153,.16); }
 .gp-end.full.r { background: rgba(255,90,110,.16); }
@@ -1716,11 +1716,11 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .gp-end.lock .gp-burst { animation: gpBurst .5s ease-out; }
 .gp-end.l .gp-burst { --c: rgba(52,211,153,.7); } .gp-end.r .gp-burst { --c: rgba(255,90,110,.7); }
 @keyframes gpBurst { from { box-shadow: 0 0 0 0 var(--c); } to { box-shadow: 0 0 0 18px transparent; } }
-.gp-knob { position: absolute; z-index: 2; top: 50%; left: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,.5); display: grid; place-items: center; cursor: grab; touch-action: none; transition: transform .35s cubic-bezier(.3,1.5,.5,1), background .2s, width .2s, height .2s, margin .2s; }
-.gp-knob .hi { grid-area: 1 / 1; width: 20px; height: 20px; transition: opacity .15s, transform .25s cubic-bezier(.3,1.6,.5,1); }
-.gp-knob .k-yes, .gp-knob .k-no { opacity: 0; transform: scale(.4); width: 26px; height: 26px; stroke-width: 2.4; }
+.gp-knob { position: absolute; z-index: 2; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: var(--card); color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,.5); display: grid; place-items: center; cursor: grab; touch-action: none; transition: transform .35s cubic-bezier(.3,1.5,.5,1), background .2s, width .2s, height .2s, margin .2s; }
+.gp-knob .hi { grid-area: 1 / 1; width: 17px; height: 17px; transition: opacity .15s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.gp-knob .k-yes, .gp-knob .k-no { opacity: 0; transform: scale(.4); width: 22px; height: 22px; stroke-width: 2.4; }
 .gp-knob.off .k-undo { opacity: .3; }
-.gp-knob[data-st=yes], .gp-knob[data-st=no] { width: 54px; height: 54px; margin: -27px 0 0 -27px; border-color: transparent; color: #fff; }
+.gp-knob[data-st=yes], .gp-knob[data-st=no] { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-color: transparent; color: #fff; }
 .gp-knob[data-st=yes] { background: var(--yes); } .gp-knob[data-st=no] { background: var(--no); }
 .gp-knob[data-st=yes] .k-undo, .gp-knob[data-st=no] .k-undo { opacity: 0; }
 .gp-knob[data-st=yes] .k-yes, .gp-knob[data-st=no] .k-no { opacity: 1; transform: none; }
@@ -1763,3 +1763,7 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .rsh-del { justify-self: center; background: none; border: 0; color: #ff8a7a; font: 600 .88rem Rubik, sans-serif; cursor: pointer; padding: 8px 10px; display: inline-flex; align-items: center; gap: 6px; }
 .rsh-del .hi { width: 16px; height: 16px; }
 #toast.has-act span { white-space: nowrap; }
+/* gallery glass: a blurred glow of the top cover behind the cards, so the glass has something to show */
+.gal-stage::before { content: ''; position: absolute; inset: 4% 6% 22%; z-index: -1; background: var(--amb, none) center / cover no-repeat; filter: blur(48px) saturate(140%); opacity: .45; border-radius: 40px; transition: background .4s; pointer-events: none; }
+.gal-card .gc-cov { box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
+.gal-meta small, .gal-sub { color: rgba(236,228,255,.72); }
