@@ -106,7 +106,7 @@ export async function renderJam(el, _p, query) {
     const prevSearch = el.querySelector('[data-search]');
     const people = ses.people || [];
     const knownPeople = [...new Set([names.partner, ...st.sessions.flatMap((x) => x.people || [])].filter(Boolean))].filter((n) => !people.includes(n)).slice(0, 8);
-    const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', d.media.length ? `📎 ${d.media.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
+    const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
 
     el.innerHTML = tabs(false) + `
     <div class="jam-head">
@@ -165,6 +165,19 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
+    <div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>
+      <div class="doc-acts">
+        <label class="btn">📷 תמונה<input type="file" accept="image/*" multiple data-file hidden></label>
+        <label class="btn">🎥 וידאו<input type="file" accept="video/*" multiple data-file hidden></label>
+        <label class="btn">🎵 קובץ אודיו<input type="file" accept="audio/*" multiple data-file hidden></label>
+        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec>${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
+      </div>
+      ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
+        ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
+        <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}
+      <p class="muted small" style="margin:8px 0 0">הכל נשמר על הטלפון שלכם.</p>
+    </div>
+
     <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
       <div class="field-block"><div class="lbl">📍 איפה מנגנים?</div>
         <div class="row nowrap"><input class="input grow" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"><button class="btn" data-geo>📍 מיקום נוכחי</button></div></div>
@@ -172,11 +185,6 @@ export async function renderJam(el, _p, query) {
         <div class="people">${(ses.people || []).map((n, i) => `<span class="pchip">${esc(n)}<button data-rmperson="${i}" aria-label="הסר">✕</button></span>`).join('')}
           <input class="input pinput" data-person placeholder="שם ואז Enter" enterkeyhint="done"></div>
         ${knownPeople.length ? `<div class="psugg">${knownPeople.map((n) => `<button class="fchip" data-sugg="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}</div>
-      <div class="field-block"><div class="lbl">📎 תמונות, סרטונים והקלטות</div>
-        <label class="btn"><span class="plus">+</span> הוספת קובץ<input type="file" accept="image/*,video/*,audio/*" multiple data-file hidden></label>
-        ${d.media.length ? `<div class="media-grid" style="margin-top:10px">${d.media.map((m) => `<div class="media ${m.type}">
-          ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>`}
-          <button class="x" data-rmmedia="${m.id}" aria-label="מחק">✕</button></div>`).join('')}</div>` : ''}</div>
       <div class="field-block"><div class="lbl">📝 הערות</div>
         <textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></div>
     </details>
@@ -566,7 +574,7 @@ export async function renderJam(el, _p, query) {
       const blob = new Blob(chunks, { type });
       const title = songId ? (await db.get('songs', songId))?.title : '';
       d.media.push({ id: db.uid(), sessionId: ses.id, songId, type: 'audio', name: `${title || 'הקלטה'} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() });
-      await save(); toast('ההקלטה נשמרה עם השיר 🎙️');
+      await save(); toast(songId ? 'ההקלטה נשמרה עם השיר 🎙️' : 'ההקלטה נשמרה בתיעוד 🎙️');
       if (alive) draw();
     };
     mr.start(1000);
@@ -577,8 +585,9 @@ export async function renderJam(el, _p, query) {
 
   await draw();
   tick = setInterval(() => {
-    const t = el.querySelector('[data-rectime]');
-    if (t && rec.mr) { const s = Math.floor((Date.now() - rec.t0) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    if (!rec.mr) return;
+    const s = Math.floor((Date.now() - rec.t0) / 1000);
+    el.querySelectorAll('[data-rectime]').forEach((t) => { t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
   }, 500);
   return () => { alive = false; closeMenu(); clearInterval(tick); if (rec.mr) stopRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
 }

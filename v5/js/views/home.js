@@ -8,6 +8,7 @@ import { openSong } from './song.js';
 import { recRow, mountRecs, baseName } from '../recplayer.js';
 import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
+import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 
 
 export async function renderHome(el) {
@@ -26,6 +27,7 @@ export async function renderHome(el) {
 
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
   const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
+  const pics = await loadAllMedia(isVisual), PICS = 8;
   const row = (r, i) => `<div class="top-row" data-song="${r.song.id}"><span class="top-n">${i + 1}</span>${songArt(r.song, 'sm')}
     <span class="grow top-t"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist)}</small></span>
     <span class="top-plays">${r.plays}×${r.recs ? ' 🎙️' : ''}</span></div>`;
@@ -55,9 +57,12 @@ export async function renderHome(el) {
       return recRow(m, i, { url: u, title: s ? s.title : baseName(m), sub: fmtDate(sesDate.get(m.sessionId) || m.createdAt.slice(0, 10), false),
         lead: s ? `<span class="hr-art" data-song="${s.id}">${songArt(s, 'sm')}</span>` : '<span class="art sm">🎙️</span>' });
     }).join('')}</div>` : '<p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
-  </div>`;
+  </div>
+  ${pics.length ? `<div class="card home-pics"><h2>📸 מהג׳אמים<a class="top-all" href="#/media">לכל המדיה ←</a></h2>
+    <div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div></div>` : ''}`;
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
+  wireTiles(el);
   // recordings: the shared player; swipe left deletes, right downloads
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
@@ -68,6 +73,8 @@ export async function renderHome(el) {
   el.onclick = async (e) => {
     const all = e.target.closest('.top-all');
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
+    const pi = e.target.closest('[data-pi]');
+    if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = scrollY; await refresh(); scrollTo(0, y); } }); return; }
     const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song);
   };
   return () => { unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };
