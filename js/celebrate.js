@@ -55,12 +55,13 @@ export function jamShow({ view = null, from = null, count = 8, sub = '' } = {}) 
 
     let t = 0;
     if (from) { flyCovers(o, from, count); t = 1150; }
-    else if (start) { start.classList.add('hf'); navigator.vibrate?.([0, 420, 40]); t = 950; }
+    else if (start) { start.classList.add('hf'); navigator.vibrate?.([0, 180, 30]); t = 650; } // the hop and the notes, then fade
     const fadeEnd = t + 950;
     at(Math.max(0, fadeEnd - 1000), () => o.classList.add('lit'));
     if (view) {
       at(t, () => view.classList.add('show-f1'));
-      at(t + 450, () => { view.classList.add('show-f2'); o.querySelectorAll('.show-fly').forEach((x) => { x.style.opacity = '0'; }); o.querySelector('.show-stack')?.classList.add('out'); });
+      // from the start screen everything fades out together; with flying covers, the rest follows the brothers
+      at(from ? t + 450 : t, () => { view.classList.add('show-f2'); o.querySelectorAll('.show-fly').forEach((x) => { x.style.opacity = '0'; }); o.querySelector('.show-stack')?.classList.add('out'); });
     }
     t = fadeEnd + 250;
     at(t, () => { show('3'); navigator.vibrate?.(10); });
