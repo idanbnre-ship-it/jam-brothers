@@ -9,6 +9,7 @@ import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { assignToJam } from './assign.js';
+import { recRow, mountRecs, loadAllRecs, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
@@ -66,20 +67,8 @@ export async function deleteSong(song) {
 
 const LOVED_MIN = 10; // "שיר אהוב!" only above this many plays
 
-export const fmtSec = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–:––');
-const extOf = (r) => ((r.name || '').match(/\.(\w{2,4})$/)?.[1] || ((r.mime || r.blob?.type || '').includes('mp4') ? 'm4a' : 'webm')).toLowerCase();
-const baseName = (r) => (r.name || 'הקלטה').replace(/\.\w{2,4}$/, '');
-const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(b / 1024))}KB`);
-const safeFile = (n) => n.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'הקלטה';
 const shortKey = (k, t = 0) => (k ? chordName({ root: (k.root + t + 120) % 12, quality: k.mode === 'min' ? 'min' : 'maj' }) : '');
-/** a stable, pretty waveform for a recording (we don't decode the audio just to draw bars) */
-export function waveBars(seed, n) {
-  let h = 2166136261;
-  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const out = [];
-  for (let i = 0; i < n; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177); const r = ((h >>> 0) % 1000) / 1000; out.push(Math.round(22 + 78 * Math.abs(Math.sin(i * .45 + r * 2)) * (.55 + r * .45))); }
-  return out;
-}
+export { fmtSec, waveBars };
 export function searchLinks(song) {
   const q = `${song.title} ${song.artist || ''}`.trim();
   const g = (site) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`)}`;
@@ -104,9 +93,7 @@ export async function openSong(id, opts = {}) {
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const draft = await loadDraft();
   const live = !!draft?.ses?.startedAt;
-  const loadRecs = async () => [...(await db.getAll('media')), ...((await loadDraft())?.media || []).map((x) => ({ ...x, inDraft: true }))]
-    .filter((m) => m.songId === id && m.type === 'audio' && m.blob)
-    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const loadRecs = () => loadAllRecs((m) => m.songId === id);
   let recs = await loadRecs();
   const chordsOf = () => (song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
   const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.sheet && guessLoop(song.sheet); return g ? parseProgression(g) : null; };
@@ -395,111 +382,23 @@ export async function openSong(id, opts = {}) {
       toast('הלופ נשמר 🎸');
     };
 
-    // ── recordings: tab + players
+    // ── recordings: tab + players (the shared player – see recplayer.js)
+    let unRecs = () => {};
     const drawRecs = () => {
       $('[data-rctab]').hidden = !recs.length;
       $('[data-rcn]').textContent = recs.length;
       const rc = $('[data-reccount]'); if (rc) rc.textContent = recs.length || '–';
       urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+      unRecs();
       $('[data-recs]').innerHTML = recs.map((r, i) => {
         const u = URL.createObjectURL(r.blob); urls.push(u);
-        const bars = waveBars(r.id, i ? 30 : 46).map((h) => `<i style="height:${h}%"></i>`).join('');
-        const ext = extOf(r), nm = safeFile(baseName(r));
-        const acts = `<span class="sm-racts"><button class="sm-rb" data-share="${i}" aria-label="שיתוף">📤</button>
-          <span class="sm-dd"><button class="sm-rb" data-dd aria-label="עוד להקלטה"><i class="sm-dots"></i></button><span class="sm-menu end" role="menu">
-            <button role="menuitem" data-rename="${i}">✏️ שינוי שם</button>
-            <a role="menuitem" href="${u}" download="${esc(nm)}.${ext}" data-dl>📥 הורדה (${ext.toUpperCase()})</a>
-            ${ext === 'm4a' ? `<a role="menuitem" href="${u}" download="${esc(nm)}.m4r">🔔 הורדה כרינגטון (M4R)</a>` : ''}
-            ${ext !== 'mp3' ? `<button role="menuitem" data-mp3="${i}">🎵 הורדה כ-MP3</button>` : ''}
-            <hr><button role="menuitem" class="sm-red" data-delrec="${i}">🗑️ מחיקת ההקלטה</button></span></span></span>`;
-        const sub = `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}`;
-        return i === 0
-          ? `<div class="sm-rp big" data-rp="${i}"><audio preload="metadata" src="${u}"></audio>
-              <div class="sm-rtop"><span class="grow"><b>${esc(baseName(r))}</b><small>${esc(sub)}</small></span>${acts}</div>
-              <div class="sm-wave" data-wave>${bars}</div>
-              <div class="sm-rctl"><button class="sm-play" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span><button class="sm-spd" data-spd>1×</button></div></div>`
-          : `<div class="sm-rp" data-rp="${i}"><audio preload="metadata" src="${u}"></audio><button class="sm-play sm" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>
-              <span class="grow sm-rmid"><b>${esc(baseName(r))}</b><small class="muted">${esc(sub)}</small><span class="sm-wave sm" data-wave>${bars}</span></span><span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span>${acts}</div>`;
-      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
-      m.querySelectorAll('[data-rp]').forEach((rp) => {
-        const au = rp.querySelector('audio'), bars = [...rp.querySelectorAll('[data-wave] i')];
-        const paint = () => {
-          const d = au.duration, k = Number.isFinite(d) && d > 0 ? Math.round(bars.length * au.currentTime / d) : 0;
-          bars.forEach((b, j) => b.classList.toggle('on', j < k));
-          rp.querySelector('[data-cur]').textContent = fmtSec(au.currentTime);
-          rp.querySelector('[data-dur]').textContent = fmtSec(au.duration);
-        };
-        ['timeupdate', 'loadedmetadata', 'durationchange'].forEach((ev) => au.addEventListener(ev, paint));
-        au.addEventListener('play', () => { m.querySelectorAll('[data-rp] audio').forEach((o) => o !== au && o.pause()); rp.classList.add('on'); });
-        au.addEventListener('pause', () => rp.classList.remove('on'));
-        au.addEventListener('ended', () => { rp.classList.remove('on'); au.currentTime = 0; paint(); });
-        rp.querySelector('[data-pp]').onclick = () => (au.paused ? au.play() : au.pause());
-        rp.querySelector('[data-wave]').onclick = (e) => { const d = au.duration; if (!Number.isFinite(d)) return; const r = e.currentTarget.getBoundingClientRect(); au.currentTime = d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); paint(); };
-        const spd = rp.querySelector('[data-spd]');
-        if (spd) spd.onclick = () => { const s = [1, 1.25, 1.5, .75]; const n = s[(s.indexOf(au.playbackRate) + 1) % s.length]; au.playbackRate = n; spd.textContent = n + '×'; };
+        return recRow(r, i, { url: u, big: i === 0, sub: `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}` });
+      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. החליקו הקלטה שמאלה למחיקה או ימינה להורדה. ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
+      unRecs = mountRecs($('[data-recs]'), {
+        recs: () => recs,
+        changed: async () => { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); refresh(); },
       });
     };
-    // save a changed recording where it lives: the running jam's draft, or the saved media
-    const storeRec = async (r, remove = false) => {
-      if (r.inDraft) {
-        const d = await loadDraft();
-        d.media = remove ? d.media.filter((x) => x.id !== r.id) : d.media.map((x) => (x.id === r.id ? { ...x, name: r.name } : x));
-        await saveDraft(d);
-      } else if (remove) await db.del('media', r.id);
-      else { const { inDraft, ...plain } = r; await db.put('media', plain); }
-      recs = await loadRecs();
-      drawRecs();
-      if (!recs.length) showTab('ly');
-      refresh();
-    };
-    $('[data-recs]').addEventListener('click', async (e) => {
-      const sh = e.target.closest('[data-share]');
-      if (sh) {
-        const r = recs[+sh.dataset.share];
-        const file = new File([r.blob], `${safeFile(baseName(r))}.${extOf(r)}`, { type: r.mime || r.blob.type });
-        try {
-          if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: baseName(r) });
-          else { sh.closest('[data-rp]').querySelector('[data-dl]').click(); toast('אי אפשר לשתף מכאן, ההקלטה ירדה למכשיר'); }
-        } catch (err) { if (err?.name !== 'AbortError') toast('השיתוף לא הצליח'); }
-        return;
-      }
-      const rn = e.target.closest('[data-rename]');
-      if (rn) {
-        const r = recs[+rn.dataset.rename];
-        modal(`<h2>שם להקלטה</h2><input class="input" data-nm maxlength="80" value="${esc(baseName(r))}" aria-label="שם ההקלטה">
-          <div class="row" style="margin-top:12px"><button class="btn primary" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`, (mm, cl) => {
-          const inp = mm.querySelector('[data-nm]');
-          setTimeout(() => { inp.focus(); inp.select(); }, 60);
-          const ok = async () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } r.name = `${v}.${extOf(r)}`; cl(); await storeRec(r); toast('השם עודכן'); };
-          mm.querySelector('[data-ok]').onclick = ok;
-          inp.onkeydown = (ev) => ev.key === 'Enter' && ok();
-          mm.querySelector('[data-no]').onclick = cl;
-        });
-        return;
-      }
-      const mp = e.target.closest('[data-mp3]');
-      if (mp) {
-        const r = recs[+mp.dataset.mp3];
-        toast('ממיר ל-MP3… זה לוקח כמה שניות');
-        try {
-          const { toMp3 } = await import('../mp3.js');
-          const out = await toMp3(r.blob);
-          const u = URL.createObjectURL(out);
-          const a = document.createElement('a'); a.href = u; a.download = `${safeFile(baseName(r))}.mp3`; document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(u), 60000);
-          toast(`ה-MP3 מוכן (${fmtSize(out.size)}) 🎵`);
-        } catch (err) { console.warn(err); toast('ההמרה ל-MP3 לא הצליחה בטלפון הזה'); }
-        return;
-      }
-      const dl = e.target.closest('[data-delrec]');
-      if (dl) {
-        const r = recs[+dl.dataset.delrec];
-        if (!(await confirmDialog(`למחוק את "${baseName(r)}"? אי אפשר לשחזר את ההקלטה אחרי המחיקה.`, 'כן, למחוק'))) return;
-        m.querySelectorAll('[data-rp] audio').forEach((a) => a.pause());
-        await storeRec(r, true);
-        toast('ההקלטה נמחקה');
-      }
-    });
 
     // ── record button: the app-wide recorder, so the take keeps going after this sheet closes
     const recBtn = $('[data-rec]'), recTxt = $('[data-rect]');
@@ -528,7 +427,7 @@ export async function openSong(id, opts = {}) {
     new MutationObserver((_, obs) => {
       if (m.isConnected) return;
       obs.disconnect();
-      clearInterval(recTick); offRec();
+      clearInterval(recTick); offRec(); unRecs();
       m.querySelectorAll('audio').forEach((a) => a.pause());
       setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);
