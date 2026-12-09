@@ -1,7 +1,9 @@
 // 🖼 Build from the gallery: a stack of song cards on the Jam screen, the other way to fill the queue (next to the search).
-// Swipe toward the start side (right, in Hebrew) = into the queue, toward the end (left) = skip; ✓ / ✕ / ↶ do the same.
+// Under the stack, one pill: V on the left, X on the right. Drag the card (or the knob) left = into the queue,
+// right = skip; the knob follows, the icon fills like a gauge and the knob locks into it with a pop. Tap the knob = back.
 import { computeStats, artworkFor } from '../store.js';
 import { esc, daysAgo, agoText, artSize } from '../ui.js';
+import { ic } from '../icons.js';
 
 const FILTERS = [['old', 'לא נוגנו מזמן'], ['all', 'הכול'], ['fav', '❤️ מועדפים'], ['r5', '★5']];
 const EMOJI = ['🎸', '🎤', '🎹', '🥁', '🎺', '🎻', '🪕', '🎷'];
@@ -13,6 +15,7 @@ const cover = (s, cls = '') => {
   const [a, b] = HUES[h % HUES.length];
   return `<span class="gc-cov ${cls}" style="background:linear-gradient(140deg,${a},${b})"><b>${EMOJI[h % EMOJI.length]}</b></span>`;
 };
+const RING = '<svg class="gp-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/></svg>';
 const lastText = (r) => (r.last ? `נוגן ${agoText(daysAgo(r.last))}` : 'עוד לא נוגן');
 
 /** exclude: song ids already playing / queued. onAdd(song) → Promise<boolean>, onUndo(song), onDone(addedCount) */
@@ -36,7 +39,10 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   ov.innerHTML = `<div class="gal-top"><button class="pm-btn" data-x aria-label="סגור">✕</button><b class="grow">בנה מגלריה</b><span class="gal-qc" data-qc>בתור · 0</span></div>
     <div class="gal-chips" data-chips>${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
     <div class="gal-stage"><div class="gal-stack" data-stack></div>
-      <div class="gal-btns"><button class="gal-b no" data-no aria-label="דלג">✕</button><button class="gal-b" data-undo aria-label="בטל את האחרון">↩</button><button class="gal-b yes" data-yes aria-label="הוסף לתור">✓</button></div></div>
+      <div class="gal-pill" data-pill><i class="gp-g l" data-gl></i><i class="gp-g r" data-gr></i>
+        <button class="gp-end l" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
+        <button class="gp-end r" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
+        <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
     <div class="gal-tray"><small>התור:</small><span class="gal-mini" data-mini></span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -67,7 +73,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       c.style.transform = `translateY(${k * 12}px) scale(${1 - k * 0.05})`;
       c.querySelectorAll('.gal-stamp').forEach((s) => { s.style.opacity = 0; });
     }
-    $('[data-undo]').disabled = !hist.length;
+    $('[data-knob]').classList.toggle('off', !hist.length);
     $('[data-yes]').disabled = $('[data-no]').disabled = top >= list.length;
   };
   // covers that are missing: look up the next few
@@ -86,51 +92,84 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
     $('[data-mini]').scrollLeft = -9999;
   };
+  // the pill follows the drag: dx < 0 = toward the V (add), dx > 0 = toward the X (skip)
+  const TH = 90, pill = $('[data-pill]'), knob = $('[data-knob]'), yesB = $('[data-yes]'), noB = $('[data-no]');
+  let locked = 0;
+  const gauge = (dx) => {
+    const p = Math.max(-1, Math.min(1, dx / TH)), half = pill.clientWidth / 2 - 34;
+    const yp = Math.max(0, -p), np = Math.max(0, p);
+    knob.style.transform = `translateX(${p * half}px)`;
+    yesB.style.setProperty('--p', yp); noB.style.setProperty('--p', np);
+    $('[data-gl]').style.width = `${yp * 50}%`; $('[data-gr]').style.width = `${np * 50}%`;
+    const now = yp >= 1 ? 1 : np >= 1 ? -1 : 0;
+    knob.dataset.st = now > 0 ? 'yes' : now < 0 ? 'no' : '';
+    yesB.classList.toggle('full', now > 0); noB.classList.toggle('full', now < 0);
+    if (now && now !== locked) {
+      [knob, now > 0 ? yesB : noB].forEach((el) => { el.classList.remove('lock'); void el.offsetWidth; el.classList.add('lock'); });
+      navigator.vibrate?.(15);
+    }
+    locked = now;
+  };
+  const settle = () => { pill.classList.remove('dragging'); gauge(0); };
   const drag = (dx) => {
     const c = cur(); if (!c) return;
+    pill.classList.add('dragging');
     c.style.transition = 'none';
     c.style.transform = `translateX(${dx}px) rotate(${dx / 16}deg)`;
-    c.querySelector('.gal-stamp.yes').style.opacity = Math.max(0, Math.min(1, dx / 70));
-    c.querySelector('.gal-stamp.no').style.opacity = Math.max(0, Math.min(1, -dx / 70));
+    c.querySelector('.gal-stamp.yes').style.opacity = Math.max(0, Math.min(1, -dx / 70));
+    c.querySelector('.gal-stamp.no').style.opacity = Math.max(0, Math.min(1, dx / 70));
+    gauge(dx);
   };
   let busy = false;
   const fly = async (yes) => {
     const c = cur(); if (!c || busy) return;
     busy = true;
     const r = list[top];
-    if (yes && !(await onAdd(r.song))) { busy = false; lay(); return; }
+    if (yes && !(await onAdd(r.song))) { busy = false; settle(); lay(); return; }
+    const dir = yes ? -1 : 1; // V is on the left
+    if (!locked) { pill.classList.remove('dragging'); gauge(dir * TH); }
     c.style.transition = 'transform .35s cubic-bezier(.3,.7,.4,1), opacity .35s';
-    c.style.transform = `translateX(${(yes ? 1 : -1) * Math.round(innerWidth * 1.2)}px) rotate(${yes ? 22 : -22}deg)`;
+    c.style.transform = `translateX(${dir * Math.round(innerWidth * 1.2)}px) rotate(${dir * 22}deg)`;
     c.style.opacity = 0;
     navigator.vibrate?.(yes ? 12 : 0);
     hist.push([top, yes]);
     if (yes) { added.push(r.song); paintTray(); }
     top++;
-    setTimeout(() => { lay(); fetchArt(); busy = false; }, 60);
+    setTimeout(() => { lay(); fetchArt(); }, 60);
+    setTimeout(() => { settle(); busy = false; }, 320);
   };
   const undo = async () => {
     const h = hist.pop(); if (!h || busy) return;
     top = h[0];
     if (h[1]) { const s = list[top].song; added = added.filter((x) => x.id !== s.id); await onUndo?.(s); paintTray(); }
+    knob.animate?.([{ rotate: '0deg' }, { rotate: '-360deg' }], { duration: 450, easing: 'cubic-bezier(.3,1.2,.5,1)' });
     lay();
   };
 
   // the viewer's swipes
-  let x0 = null, y0 = 0, pid = null;
-  stack.addEventListener('pointerdown', (e) => {
-    if (busy || !e.target.closest('.gal-card') || e.target.closest('.gal-card') !== cur()) return;
-    x0 = e.clientX; y0 = e.clientY; pid = e.pointerId;
-    try { stack.setPointerCapture(pid); } catch { /* */ }
-  });
-  stack.addEventListener('pointermove', (e) => { if (x0 !== null && e.pointerId === pid) drag(e.clientX - x0); });
+  // the knob moves a shorter way than the card, so its drag counts a bit more
+  let x0 = null, y0 = 0, pid = null, gain = 1;
+  const start = (el, k) => (e) => {
+    if (busy || !cur()) return;
+    if (!k && e.target.closest('.gal-card') !== cur()) return;
+    x0 = e.clientX; y0 = e.clientY; pid = e.pointerId; gain = k ? 1.5 : 1;
+    try { el.setPointerCapture(pid); } catch { /* */ }
+  };
+  const move = (e) => { if (x0 !== null && e.pointerId === pid) drag((e.clientX - x0) * gain); };
   const end = (e) => {
     if (x0 === null || e.pointerId !== pid) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy)) fly(dx > 0);
-    else lay();
+    const dx = (e.clientX - x0) * gain, dy = e.clientY - y0, wasKnob = gain > 1; x0 = null;
+    if (wasKnob && Math.abs(dx) < 6) { settle(); lay(); undo(); return; }
+    if (Math.abs(dx) >= TH && Math.abs(dx) > Math.abs(dy)) fly(dx < 0);
+    else { settle(); lay(); }
   };
-  stack.addEventListener('pointerup', end);
-  stack.addEventListener('pointercancel', (e) => { x0 = null; if (e.pointerId === pid) lay(); });
+  const cancel = (e) => { if (e.pointerId !== pid) return; x0 = null; settle(); lay(); };
+  for (const [el, k] of [[stack, false], [knob, true]]) {
+    el.addEventListener('pointerdown', start(el, k));
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', cancel);
+  }
 
   const close = () => {
     document.removeEventListener('keydown', onKey);
@@ -140,8 +179,8 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   };
   const onKey = (e) => {
     if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowRight') fly(true);
-    else if (e.key === 'ArrowLeft') fly(false);
+    else if (e.key === 'ArrowLeft') fly(true);
+    else if (e.key === 'ArrowRight') fly(false);
     else if ((e.metaKey || e.ctrlKey) && e.key === 'z') undo();
   };
   document.addEventListener('keydown', onKey);
@@ -150,10 +189,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     if (t.closest('[data-x]')) return close();
     if (t.closest('[data-yes]')) return fly(true);
     if (t.closest('[data-no]')) return fly(false);
-    if (t.closest('[data-undo]')) return undo();
     const f = t.closest('[data-f]');
     if (f) { filter = f.dataset.f; ov.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b === f)); build(); draw(); }
   });
   window.addEventListener('hashchange', close, { once: true });
-  build(); draw();
+  build(); draw(); settle();
 }
