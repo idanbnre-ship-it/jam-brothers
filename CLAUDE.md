@@ -10,6 +10,10 @@
   of a row (like ⋯) may align to that control's left edge instead.
 - Text, lists and progress read right to left; English words and chords keep their own direction inside.
 
+## Reuse what the app already has
+- When the app already has a designed mechanism for something (a list swipe, a menu, a toast, a player, a sheet),
+  always use it; don't build a new one unless I ask for that explicitly.
+
 ## Sketches and examples (artifacts)
 - When a sketch has several decisions, give each decision its own **collapse/expand section** (`<details>`),
   each holding a **card gallery** of the options.
