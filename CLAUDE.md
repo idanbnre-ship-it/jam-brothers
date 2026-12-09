@@ -1,6 +1,7 @@
 # Jam Brothers – notes for working on this app
 
 ## Hebrew first (RTL)
+- Always write to me in Hebrew only, unless I ask otherwise.
 - The app is in Hebrew and laid out right-to-left. Design and place everything from the right.
 - Dropdowns and popovers open **under their button, aligned to the button's right edge** (the start side),
   and grow to the left. Use logical properties (`inset-inline-start`, `margin-inline-*`, `padding-inline-*`),
