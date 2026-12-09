@@ -6,15 +6,17 @@ import { listPlanned, savePlanned, createPlanned, startFromPlanned, loadDraft, h
 import { openSettings, APP_VERSION } from './settings.js';
 import { openSong } from './song.js';
 import { recordInVoiceMemos } from '../bgrec.js';
+import { loadAllMedia } from '../media.js';
 import { ENV, IS_PREVIEW, BUILD } from '../config.js';
 
 const verLabel = IS_PREVIEW && /^v\d+$/.test(ENV) ? 'גרסה ' + ENV.slice(1) : 'גרסה ' + APP_VERSION;
 
 export async function renderMore(el) {
-  const [pls, planned] = await Promise.all([db.getAll('playlists'), listPlanned()]);
+  const [pls, planned, media] = await Promise.all([db.getAll('playlists'), listPlanned(), loadAllMedia().then((x) => x.length)]);
   el.innerHTML = `<div class="list more-list">
     <a class="item" href="#/songs?tab=pl"><span class="art">📜</span><span class="grow"><span class="t">פלייליסטים</span><span class="s">${pls.length} פלייליסטים · יצירה, ייבוא מספוטיפיי, "למפגש הבא"</span></span><span>←</span></a>
     <a class="item" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">ג׳אמים מתוכננים</span><span class="s">${planned.length ? planned.length + ' מתוכננים' : 'אוספים שירים מראש לג׳אם הבא'}</span></span><span>←</span></a>
+    <a class="item" href="#/media"><span class="art">📸</span><span class="grow"><span class="t">מדיה</span><span class="s">${media ? `${media} תמונות, סרטונים והקלטות מהג׳אמים` : 'התמונות, הסרטונים וההקלטות מהג׳אמים'}</span></span><span>←</span></a>
     <a class="item" href="#/jam?tab=past"><span class="art">📚</span><span class="grow"><span class="t">ג׳אמים קודמים</span><span class="s">הארכיון: שירים, הקלטות ותמונות</span></span><span>←</span></a>
     <button class="item" data-settings style="width:100%;text-align:start"><span class="art">💾</span><span class="grow"><span class="t">גיבוי ושחזור</span><span class="s">שמירת כל הנתונים לקובץ, ושחזור ממנו</span></span><span>←</span></button>
     <button class="item" data-vmhelp style="width:100%;text-align:start"><span class="art">🎙️</span><span class="grow"><span class="t">הקלטה ברשמקול</span><span class="s">הקלטה שממשיכה גם כשהמסך נעול · הגדרה חד-פעמית</span></span><span>←</span></button>

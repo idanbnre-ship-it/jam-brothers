@@ -8,6 +8,7 @@ import { renderRandom } from './views/random.js';
 import { renderSongs } from './views/songs.js';
 import { renderJam, renderShared } from './views/jam.js';
 import { renderMore, renderPlanned } from './views/more.js';
+import { renderMedia } from './views/media.js';
 import { IS_PREVIEW } from './config.js';
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';
@@ -28,6 +29,7 @@ const routes = [
   [/^\/session\/([\w-]+)$/, renderSession, 'jam', 'ג׳אם', true],
   [/^\/more$/, renderMore, 'more', 'עוד'],
   [/^\/planned$/, renderPlanned, 'more', 'ג׳אמים מתוכננים', true],
+  [/^\/media$/, renderMedia, 'more', 'מדיה', true],
   [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
   [/^\/live$/, renderLive, 'jam', 'מילים לכולם', true],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],

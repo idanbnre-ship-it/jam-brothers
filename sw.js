@@ -3,11 +3,11 @@
 // folder and old versions are cleaned up only within that same folder — never another copy's offline files.
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = 'jam' + SCOPE.replace(/\//g, '_') + '-';
-const CACHE = PREFIX + '104';
+const CACHE = PREFIX + '105';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/hanukkah.js', 'js/bgrec.js', 'js/db.js', 'js/ui.js', 'js/store.js', 'js/music.js', 'js/chords.js', 'js/library.js', 'js/sheet.js', 'js/backup.js', 'js/config.js', 'js/pull.js', 'js/scrollshade.js', 'js/swipe.js', 'js/artists.js', 'js/jamdraft.js', 'js/spotify.js', 'js/motion.js', 'js/icons.js', 'js/celebrate.js', 'js/vendor/huge-static.js', 'js/vendor/huge-anim.js', 'js/vendor/animateicons.js', 'js/vendor/lame.min.js', 'js/mp3.js', 'js/wake.js', 'js/cloud.js', 'js/live.js', 'js/vendor/qrcode.js',
-  'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js', 'js/views/backup-banner.js', 'js/views/songs.js', 'js/views/jam.js', 'js/views/more.js', 'js/views/assign.js', 'js/views/spin.js', 'js/views/live.js', 'js/views/quickfill.js', 'js/views/gallery.js', 'js/recplayer.js',
+  'js/views/home.js', 'js/views/sessions.js', 'js/views/song.js', 'js/views/mashup.js', 'js/views/playlists.js', 'js/views/random.js', 'js/views/settings.js', 'js/views/backup-banner.js', 'js/views/songs.js', 'js/views/jam.js', 'js/views/more.js', 'js/views/assign.js', 'js/views/spin.js', 'js/views/live.js', 'js/views/quickfill.js', 'js/views/gallery.js', 'js/recplayer.js', 'js/media.js', 'js/views/media.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png', 'assets/splash-logo.jpg', 'assets/jam-duo.webp',
 ];
 // cache: 'reload' bypasses the browser's HTTP cache, so a new version never stores stale files
