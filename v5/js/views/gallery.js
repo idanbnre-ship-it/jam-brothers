@@ -1,8 +1,10 @@
 // 🖼 Build from the gallery: a stack of song cards on the Jam screen, the other way to fill the queue (next to the search).
-// Under the stack, one pill: V on the left, X on the right. Drag the card (or the knob) left = into the queue,
-// right = skip; the knob follows, the icon fills like a gauge and the knob locks into it with a pop. Tap the knob = back.
+// Under the stack, one pill: V on the right, X on the left. Drag the card (or the knob) right = into the queue,
+// left = skip; the knob follows, the icon fills like a gauge and the knob locks into it with a pop. Tap the knob = back.
+// While dragging, the card's back fills with the result's colour and shows its icon. The tray row counts the picks;
+// a tap on it opens a drawer with all of them.
 import { computeStats, artworkFor } from '../store.js';
-import { esc, daysAgo, agoText, artSize } from '../ui.js';
+import { esc, daysAgo, agoText, artSize, modal } from '../ui.js';
 import { ic } from '../icons.js';
 
 const FILTERS = [['old', 'לא נוגנו מזמן'], ['all', 'הכול'], ['fav', '❤️ מועדפים'], ['r5', '★5']];
@@ -43,7 +45,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
         <button class="gp-end r" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
         <button class="gp-end l" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
         <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
-    <div class="gal-tray"><small>התור:</small><span class="gal-mini" data-mini></span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
+    <div class="gal-tray" data-tray role="button" tabindex="0" aria-label="הבחירות שלי"><small>התור</small><b class="gal-tc" data-tc>0</b><span class="gal-mini" data-mini></span><span class="gal-car" aria-hidden="true">▴</span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const $ = (s) => ov.querySelector(s);
@@ -54,6 +56,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   // a song brought back from the tray is still in the queue: V keeps it, X takes it out
   const STAMPS_Q = '<span class="gal-stamp yes">נשאר בתור ✓</span><span class="gal-stamp no">הוצא מהתור ✕</span><span class="gal-inq">✓ בתור</span>';
   const cardHtml = (r, i) => `<div class="gal-card${r.inQ ? ' inq' : ''}" data-i="${i}">${cover(r.song).replace(/<\/span>$/, (r.inQ ? STAMPS_Q : STAMPS) + '</span>')}
+      <span class="gal-res" aria-hidden="true">${ic('tick-02', 'r-yes')}${ic('cancel-01', 'r-no')}</span>
       <div class="gal-meta"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small>
       <span class="gal-sub"><span class="gal-st">${r.song.rating ? '★'.repeat(r.song.rating) : ''}</span><span>${lastText(r)}</span>${r.plays ? `<span>· ${r.plays} פעמים</span>` : ''}</span></div>
       </div>`;
@@ -76,6 +79,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       c.style.pointerEvents = k === 0 ? '' : 'none';
       c.style.transform = `translateY(${k * 12}px) scale(${1 - k * 0.05})`;
       c.querySelectorAll('.gal-stamp').forEach((s) => { s.style.opacity = 0; });
+      tint(c, 0);
     }
     // a soft glow of the top cover behind the glass cards
     const cv = stack.querySelector(`.gal-card[data-i="${top}"] .gc-cov`), img = cv?.querySelector('img');
@@ -93,9 +97,20 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     }
   };
   const cur = () => stack.querySelector(`.gal-card[data-i="${top}"]`);
+  // while dragging, the card's back fills with the result's colour, light to deep, and shows its icon
+  const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',');
+  const tint = (c, v) => {
+    const k = Math.min(1, Math.abs(v)), yes = v > 0;
+    if (!k) { c.style.removeProperty('--tint'); c.removeAttribute('data-res'); c.style.removeProperty('--rk'); return; }
+    const rgb = yes ? mix([52, 211, 153], [4, 110, 80], k) : mix([255, 90, 110], [150, 18, 52], k);
+    c.style.setProperty('--tint', `rgba(${rgb},${(.14 + .74 * k).toFixed(2)})`);
+    c.style.setProperty('--rk', k.toFixed(2));
+    c.dataset.res = yes ? 'yes' : 'no';
+  };
   const paintTray = () => {
     const look = list[top]?.inQ ? list[top].song.id : '';
-    $('[data-mini]').innerHTML = added.map((s) => `<button class="gal-mb${s.id === look ? ' look' : ''}" data-mid="${s.id}" aria-label="להציג שוב: ${esc(s.title)}">${cover(s, 'mini')}</button>`).join('');
+    $('[data-mini]').innerHTML = added.map((s) => `<span class="gal-mb${s.id === look ? ' look' : ''}">${cover(s, 'mini')}</span>`).join('');
+    const tc = $('[data-tc]'); tc.textContent = added.length; tc.classList.remove('bump'); void tc.offsetWidth; tc.classList.add('bump');
     const q = $('[data-qc]'); q.textContent = `בתור · ${added.length}`;
     q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
     $('[data-mini]').scrollLeft = -9999;
@@ -127,6 +142,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     const sy = c.querySelector('.gal-stamp.yes'), sn = c.querySelector('.gal-stamp.no');
     const oy = Math.max(0, Math.min(1, dx / 70)), on = Math.max(0, Math.min(1, -dx / 70));
     sy.style.opacity = oy; sy.style.scale = .8 + oy * .2; sn.style.opacity = on; sn.style.scale = .8 + on * .2;
+    tint(c, dx / TH);
     gauge(dx);
   };
   let busy = false;
@@ -199,30 +215,54 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     onDone?.(added.length);
   };
   const onKey = (e) => {
+    if (document.querySelector('.modal-backdrop')) return; // the drawer handles its own keys
     if (e.key === 'Escape') close();
     else if (e.key === 'ArrowRight') fly(true);
     else if (e.key === 'ArrowLeft') fly(false);
     else if ((e.metaKey || e.ctrlKey) && e.key === 'z') undo();
   };
   document.addEventListener('keydown', onKey);
+  $('[data-tray]').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('[data-x]')) { e.preventDefault(); openPicks(); } });
   ov.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-x]')) return close();
     if (t.closest('[data-yes]')) return fly(true);
     if (t.closest('[data-no]')) return fly(false);
-    const mb = t.closest('[data-mid]');
-    if (mb && !busy) {
-      const s = added.find((x) => x.id === mb.dataset.mid);
-      if (!s || (list[top]?.inQ && list[top].song.id === s.id)) return;
-      const row = st.rows.find((r) => r.song.id === s.id) || { song: s, plays: 0 };
-      list.splice(top, 0, { ...row, inQ: true });
-      draw(); paintTray();
-      const c = cur(); c?.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
-      return;
-    }
+    if (t.closest('[data-tray]')) return openPicks();
     const f = t.closest('[data-f]');
     if (f) { filter = f.dataset.f; ov.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b === f)); build(); draw(); }
   });
+  function bringBack(id) {
+    const s = added.find((x) => x.id === id);
+    if (!s || busy || (list[top]?.inQ && list[top].song.id === s.id)) return;
+    const row = st.rows.find((r) => r.song.id === s.id) || { song: s, plays: 0 };
+    list.splice(top, 0, { ...row, inQ: true });
+    draw(); paintTray();
+    const c = cur(); c?.animate?.([{ transform: 'translateY(60%) scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+  }
+  // the drawer: all my picks in order; ✕ takes one out, a tap brings it back up, "סיום" closes the gallery
+  function openPicks() {
+    const row = (s, i) => `<div class="item gal-pick" data-pid="${s.id}"><span class="gp-n">${i + 1}</span>${cover(s, 'mini')}
+      <span class="grow"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist || '')}</span></span>
+      <button class="x" data-prm="${s.id}" aria-label="להוציא מהתור">✕</button></div>`;
+    const body = () => `<h2>הבחירות שלי <span class="gal-tc">${added.length}</span></h2>
+      ${added.length ? `<p class="muted small" style="margin:-4px 0 10px">הקשה על שיר מחזירה אותו לערימה · ✕ מוציא אותו מהתור</p><div class="list gal-picks">${added.map(row).join('')}</div>` : '<p class="muted" style="text-align:center">עוד לא בחרתם שירים</p>'}
+      <button class="btn primary big gal-fin" data-fin style="width:100%;margin-top:12px">סיום ✓</button>`;
+    modal(`<div data-pk>${body()}</div>`, (m, closeM) => {
+      m.onclick = async (e) => {
+        if (e.target.closest('[data-fin]')) { closeM(); close(); return; }
+        const rm = e.target.closest('[data-prm]');
+        if (rm) {
+          const s = added.find((x) => x.id === rm.dataset.prm); if (!s) return;
+          added = added.filter((x) => x !== s); await onUndo?.(s);
+          if (list[top]?.inQ && list[top].song.id === s.id) { list.splice(top, 1); draw(); }
+          paintTray(); m.querySelector('[data-pk]').innerHTML = body(); return;
+        }
+        const r = e.target.closest('[data-pid]');
+        if (r) { closeM(); bringBack(r.dataset.pid); }
+      };
+    });
+  }
   window.addEventListener('hashchange', close, { once: true });
   build(); draw(); settle();
 }
