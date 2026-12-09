@@ -195,7 +195,7 @@ export async function renderJam(el, _p, query) {
       onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
     });
     // the other way to fill the queue: browse the songs as a stack of cards (gallery.js)
-    const srow = el.querySelector('[data-search] .search-row');
+    const srow = el.querySelector('[data-search] .search-field');
     if (srow && !srow.querySelector('[data-gallery]')) {
       srow.insertAdjacentHTML('beforeend', '<button type="button" class="sr-gal" data-gallery aria-label="בנה מגלריה"><span aria-hidden="true">🖼</span> גלריה</button>');
     }

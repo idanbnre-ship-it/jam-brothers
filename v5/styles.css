@@ -1667,7 +1667,8 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 @media (prefers-reduced-motion: reduce) { .qf-paste.pop { animation: none; } }
 
 /* ===== build from the gallery: a stack of song cards on the Jam screen (gallery.js) ===== */
-.sr-gal { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.12); color: #fde68a; font: 700 .88rem Rubik, sans-serif; cursor: pointer; white-space: nowrap; }
+.search-field:has(.sr-gal) .input { padding-inline-end: 96px; }
+.sr-gal { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(245,158,11,.5); background: rgba(245,158,11,.12); color: #fde68a; font: 700 .88rem Rubik, sans-serif; cursor: pointer; white-space: nowrap; }
 .search.full .sr-gal { display: none; }
 .gal-ov { position: fixed; inset: 0; z-index: 100; background: #0b0614; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
 .gal-top { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 12px 6px; }
