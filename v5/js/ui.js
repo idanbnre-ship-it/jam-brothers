@@ -13,7 +13,7 @@ export function toast(msg) {
   const t = $('#toast');
   // success messages (ending with ✅) get a green check that draws itself instead of the emoji
   const ok = /✅\s*$/.test(msg);
-  t.classList.toggle('ok', ok);
+  t.classList.toggle('ok', ok); t.classList.remove('has-act');
   t.innerHTML = (ok ? '<svg class="tick" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.2 3.2L18 9.8"/></svg>' : '') + `<span>${esc(ok ? msg.replace(/\s*✅\s*$/, '') : msg)}</span>`;
   t.classList.remove('show'); void t.offsetWidth;
   t.classList.add('show');
