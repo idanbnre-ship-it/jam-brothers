@@ -148,3 +148,23 @@ export function setupCloud() {
   window.addEventListener('online', () => { if (isOn() && dirty()) schedule(2000); });
   if (isOn() && dirty()) schedule(5000);
 }
+
+// ── "שלח לג׳אם" inbox: the Safari bookmark adds small files named jam-inbox-*.json to the same gist;
+// the app picks them up when it opens and removes them.
+export const INBOX = 'jam-inbox-';
+/** token + gist id for the bookmark (null when the cloud backup isn't on yet) */
+export const inboxKeys = () => { const c = conf(); return c?.token && c?.gistId ? { token: c.token, gistId: c.gistId } : null; };
+/** reads every waiting item and removes them from the gist; returns the parsed items (oldest first) */
+export async function takeInbox() {
+  const c = inboxKeys(); if (!c) return [];
+  const g = await gh('/gists/' + c.gistId, {}, c.token);
+  const names = Object.keys(g.files || {}).filter((n) => n.startsWith(INBOX)).sort();
+  if (!names.length) return [];
+  const items = [];
+  for (const n of names) {
+    const f = g.files[n];
+    try { items.push(JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content)); } catch { /* a broken item is dropped */ }
+  }
+  await gh('/gists/' + c.gistId, { method: 'PATCH', body: JSON.stringify({ files: Object.fromEntries(names.map((n) => [n, null])) }) }, c.token);
+  return items;
+}
