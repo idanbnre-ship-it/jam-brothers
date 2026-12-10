@@ -8,6 +8,14 @@ import { allSongs, ensureSong } from './store.js';
 import { cleanPastedSheet, guessLoop } from './sheet.js';
 import { modal, toast, refresh } from './ui.js';
 import { toastUndo } from './recplayer.js';
+import { K } from './config.js';
+
+// set once the bookmark was copied in the setup (we can't see Safari, so this is our best guess that it's there)
+const BM = K('sendbm');
+export const bookmarkReady = () => { try { return !!inboxKeys() && !!localStorage.getItem(BM); } catch { return false; } };
+// the song quick fill is showing now: a page that matches no song by name goes to it
+let target = null;
+export const setInboxTarget = (id) => { target = id; };
 
 /* Runs on the chords page, inside Safari. Kept in plain old JavaScript and without comments inside,
    because it becomes one line in a bookmark. T = token, G = gist id (empty: copy instead of sending). */
@@ -76,6 +84,7 @@ export async function checkInbox(force = false) {
     const songs = await allSongs(), undo = [];
     for (const p of items) {
       let s = matchSong(p, songs), created = false;
+      if (!s && target) { const t = songs.find((x) => x.id === target); if (t && !String(t.sheet || '').trim()) s = t; }
       if (!s) { s = await ensureSong(guessFromPage(p)); created = true; songs.push(s); }
       const before = { sheet: s.sheet, sections: s.sections };
       s.sheet = cleanPastedSheet(p.text, { title: s.title, artist: s.artist }).text;
@@ -141,7 +150,7 @@ export function openSendSetup() {
         const code = bookmarkCode();
         try { await navigator.clipboard.writeText(code); }
         catch { const a = document.createElement('textarea'); a.value = code; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
-        copied = true; toast('הועתק ✓'); draw();
+        copied = true; try { localStorage.setItem(BM, '1'); } catch {} toast('הועתק ✓'); draw();
       }
     };
     draw();
