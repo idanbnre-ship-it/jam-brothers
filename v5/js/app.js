@@ -18,6 +18,7 @@ import { setupIcons } from './icons.js';
 import { setupRecStrip } from './bgrec.js';
 import { setupWake } from './wake.js';
 import { setupCloud } from './cloud.js';
+import { setupInbox } from './inbox.js';
 import { setupLive } from './live.js';
 import { renderLive } from './views/live.js';
 
@@ -110,5 +111,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupLive();
+  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupInbox(); setupLive();
 })();

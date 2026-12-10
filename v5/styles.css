@@ -1847,3 +1847,8 @@ body:has(.gal-ov) .modal-backdrop { z-index: 110; }
 .gal-pick .gp-n { flex: none; width: 18px; text-align: center; color: var(--muted); font: 600 .85rem 'Fredoka', 'Rubik', sans-serif; }
 .gal-pick .gc-cov.mini { animation: none; }
 .gp-ring { opacity: calc(var(--p, 0) * 50); }
+
+/* "שלח לג׳אם" setup */
+.send-warn { background: color-mix(in srgb, #f5b400 16%, transparent); border: 1px solid color-mix(in srgb, #f5b400 45%, transparent); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-block: 8px; }
+.send-steps { margin: 10px 0 12px; padding-inline-start: 22px; display: grid; gap: 10px; line-height: 1.55; }
+.send-steps li::marker { font-weight: 700; }
