@@ -28,7 +28,7 @@ const MAP = {
   '📥': ['download-04'], '📤': ['upload-04'], '🎉': ['party'], '⏹️': ['stop'], '⏹': ['stop'],
   '⏭️': ['next'], '⏭': ['next'], '🙋': ['hand-pointing-right-01'], '🏁': ['flag-02'],
   '↩️': ['undo-02'], '↩': ['undo-02'], '🔁': ['repeat'], '✏️': ['pencil-edit-01'], '✏': ['pencil-edit-01'],
-  '📷': ['camera-01'], '🎥': ['video-01'], '📄': ['file-01'], '📃': ['file-01'], '➕': ['add-01'], '＋': ['add-01'],
+  '📷': ['camera-01'], '📸': ['camera-01'], '🎥': ['video-01'], '📄': ['file-01'], '📃': ['file-01'], '➕': ['add-01'], '＋': ['add-01'],
   '🎧': ['headphones'], '⏳': ['hourglass'], '⚠️': ['alert-02', 'warn'], '⚠': ['alert-02', 'warn'],
   '🕘': ['clock-01'], '🏷️': ['tag-01'], '🌍': ['globe-02'], '🌱': ['plant-01'], '🏠': ['home-01'],
   '☁️': ['cloud'], '❚❚': ['pause', 'fill'], '▶': ['play', 'fill'], '⏺': ['record', 'fill red'],
