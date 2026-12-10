@@ -49,7 +49,7 @@ export function quickFill(list, onDone) {
     opened = false;
     setInboxTarget(s.id);
     $('[data-count]').textContent = `שיר ${i + 1} מתוך ${songs.length}`;
-    $('[data-prog]').style.width = `${Math.max(4, (i / songs.length) * 100)}%`;
+    $('[data-prog]').style.width = `${((i + 1) / songs.length) * 100}%`; // the song on screen already counts: a feeling of progress from the start
     $('[data-cheer]').textContent = cheer();
     const got = $('[data-got]'); got.hidden = !saved; got.textContent = `✓ ${saved}`;
     const prev = last && String(last.song.sheet || '').split('\n').map((l) => l.trim()).filter((l) => l && !/^[A-G][#b]?m?\S*(\s+[A-G][#b]?m?\S*)*$/.test(l)).slice(0, 2);
