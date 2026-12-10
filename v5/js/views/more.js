@@ -23,7 +23,6 @@ export async function renderMore(el) {
   </div>
   <div class="list more-list">
     <button class="item" data-settings style="width:100%;text-align:start"><span class="art">💾</span><span class="grow"><span class="t">גיבוי ושחזור</span><span class="s">שמירת כל הנתונים לקובץ, ושחזור ממנו</span></span><span>←</span></button>
-    <button class="item" data-sendbm style="width:100%;text-align:start"><span class="art">🎸</span><span class="grow"><span class="t">"שלח לג׳אם" מספארי</span><span class="s">אקורדים מכל אתר בהקשה אחת · הגדרה חד-פעמית</span></span><span>←</span></button>
     <button class="item" data-vmhelp style="width:100%;text-align:start"><span class="art">🎙️</span><span class="grow"><span class="t">הקלטה ברשמקול</span><span class="s">הקלטה שממשיכה גם כשהמסך נעול · הגדרה חד-פעמית</span></span><span>←</span></button>
     <button class="item" data-settings style="width:100%;text-align:start"><span class="art">⚙️</span><span class="grow"><span class="t">הגדרות</span><span class="s">שמות, חיבור לספוטיפיי</span></span><span>←</span></button>
   </div>
