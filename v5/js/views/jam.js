@@ -205,6 +205,7 @@ export async function renderJam(el, _p, query) {
       await save(); await draw();
     }, 'חפשו שיר והוסיפו לתור…', {
       multi: true,
+      taken: () => new Set([ses.now?.songId, ...ses.queue.map((q) => q.songId)].filter(Boolean)), takenLabel: 'כבר בג׳אם',
       onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
     });
     // the other way to fill the queue: browse the songs as a stack of cards (gallery.js)

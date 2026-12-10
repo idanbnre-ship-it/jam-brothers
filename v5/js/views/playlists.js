@@ -144,7 +144,8 @@ export async function renderPlaylist(el, id) {
       if (isFav) { song.favorite = true; await db.put('songs', song); }
       else { const cur = await db.get('playlists', id); if (!cur.songIds.includes(song.id)) { cur.songIds.push(song.id); await db.put('playlists', cur); } }
       toast(`"${song.title}" נוסף 🎶`); await draw();
-    }, undefined, { multi: true });
+    }, undefined, { multi: true, takenLabel: isFav ? 'כבר במועדפים' : 'כבר בפלייליסט',
+      taken: async () => isFav ? new Set((await db.getAll('songs')).filter((x) => x.favorite && !x.removed).map((x) => x.id)) : new Set((await db.get('playlists', id))?.songIds || []) });
 
     el.onclick = async (e) => {
       const t = e.target;
