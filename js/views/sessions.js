@@ -130,7 +130,7 @@ export async function renderSession(el, id) {
       await save();
       toast(`"${song.title}" נוסף 🎶`);
       await draw();
-    }, undefined, { multi: true });
+    }, undefined, { multi: true, taken: () => new Set(ses.entries.map((x) => x.songId)), takenLabel: 'כבר בג׳אם' });
   }
 
   el.oninput = (e) => { const f = e.target.dataset.f; if (f) { ses[f] = e.target.value; clearTimeout(el._t); el._t = setTimeout(save, 400); } };

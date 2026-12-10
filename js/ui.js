@@ -286,16 +286,24 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     closeList(); close();
     if (n) opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
-  // adding to our list (multi): songs that are already in it show as such, and can't be added again
-  let have = new Set();
-  const loadHave = async () => { if (opts.multi) have = new Set((await allSongs()).map((x) => songKey(x.title, x.artist))); };
+  // two different things, kept apart:
+  //  · "באוסף" – the song is in our collection (the songs tab); just a tag, it can still be added here
+  //  · opts.taken() → ids already in THIS list (the jam, a playlist…): shown greyed out with opts.takenLabel, not addable
+  let inLib = new Set(), have = new Set();
+  const loadHave = async () => {
+    const lib = await allSongs();
+    inLib = new Set(lib.map((x) => songKey(x.title, x.artist)));
+    const ids = opts.taken ? await opts.taken() : null;
+    have = ids ? new Set(lib.filter((x) => ids.has(x.id)).map((x) => songKey(x.title, x.artist))) : new Set();
+  };
+  const takenLabel = opts.takenLabel || 'כבר ברשימה';
   attachVoice(input, container.querySelector('.search-row'));
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
     box.innerHTML = items.map((s, i) => {
-      const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && (s.source === 'mine' || have.has(k));
-      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${dis ? '<span class="badge r-have">כבר ברשימה</span>' : s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
+      const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(k), mine = s.source === 'mine' || inLib.has(k);
+      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
     }).join('')
       + (loading ? `<div class="sk-rows" aria-label="מחפש…">${'<div class="sk-row"><i class="sk-art"></i><span><i></i><i></i></span></div>'.repeat(local.length ? 1 : 3)}</div>` : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
@@ -344,7 +352,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     }
     const b = e.target.closest('.result');
     if (!b) return;
-    if (b.classList.contains('have')) { const h = items[+b.dataset.i]; toast(`"${h.title}" כבר ברשימה`); return; }
+    if (b.classList.contains('have')) { const h = items[+b.dataset.i]; toast(`"${h.title}" ${takenLabel}`); return; }
     let s;
     if (b.dataset.free) {
       const [title, ...rest] = input.value.split(/\s+-\s+/);

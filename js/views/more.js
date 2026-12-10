@@ -60,7 +60,7 @@ export async function renderPlanned(el) {
       if (!p) return;
       if (p.songIds.includes(song.id)) { toast('השיר כבר שם'); return; }
       p.songIds.push(song.id); songs.set(song.id, song); await savePlanned(list); toast(`"${song.title}" נוסף`); draw();
-    }, 'הוספת שיר לג׳אם הזה', { multi: true });
+    }, 'הוספת שיר לג׳אם הזה', { multi: true, taken: () => new Set(list.find((x) => x.id === openId)?.songIds || []), takenLabel: 'כבר בג׳אם' });
   }
 
   el.onclick = async (e) => {
