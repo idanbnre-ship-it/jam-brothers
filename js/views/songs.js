@@ -145,7 +145,14 @@ export async function renderSongs(el, _p, query) {
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
     ${noLyr ? `<button class="qf-ban" data-qf type="button"><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>` : ''}
+    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     <div class="list" data-list></div>`;
+  // songs whose lyrics were found by themselves lately
+  import('../autolyrics.js').then(async ({ recentFound, showFound }) => {
+    const n = (await recentFound()).length, b = el.querySelector('[data-lf]'); if (!n || !b) return;
+    b.querySelector('[data-lfn]').textContent = n === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${n} שירים נוספו מילים לאחרונה`;
+    b.hidden = false; b.onclick = showFound;
+  });
   // filter & sort: a small menu hanging from the bar; tapping outside closes it
   const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');
   const setTools = (open) => { toolsBox.hidden = !open; toolsBtn.setAttribute('aria-expanded', open); };
