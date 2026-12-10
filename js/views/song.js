@@ -155,18 +155,16 @@ export async function openSong(id, opts = {}) {
     </div>
 
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
-      <div class="sm-ch"><h3>מילים ואקורדים</h3>
+      <div class="sm-ch sm-lbar" data-lbar>
+        <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
+          <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
+        <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
-        <button class="btn sm-ico" data-editsheet hidden aria-label="עריכת המילים">✏️</button>
+        <span class="sm-dd" data-lmore hidden><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: הדבקה מחדש, עריכה, מחיקה"><i class="sm-dots"></i></button>
+          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-editsheet>✏️ עריכת המילים</button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת המילים</button></span></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
-      <div class="sm-ltools" data-ltools hidden>
-        <span class="sm-split"><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
-          <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
-        <button class="btn small" data-paste>📋 הדבק מחדש</button>
-        <button class="btn small sm-red sm-clr" data-clearsheet aria-label="מחיקת המילים" title="מחיקת המילים">🗑️</button>
-      </div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
         <div class="sm-emsg"><b>אין מילים / אקורדים להצגה</b><small>מאתרים את השיר, מעתיקים וחוזרים להדביק כאן.</small>
@@ -301,9 +299,10 @@ export async function openSong(id, opts = {}) {
       const key = seq.length ? keyFromChords(seq) : null;
       $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
       $('[data-empty]').hidden = has;
-      $('[data-editsheet]').hidden = !has;
       $('[data-ltools]').hidden = !has;
+      $('[data-lmore]').hidden = !has;
       $('[data-play]').hidden = !has && !song.sections?.length;
+      $('[data-lbar]').hidden = !has && !song.sections?.length;
       $('[data-keybox]').hidden = !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();

@@ -1114,7 +1114,7 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 .sm-acts .btn { min-height: 46px; justify-content: center; gap: 6px; white-space: nowrap; }
 .sm-ico { width: 46px; min-width: 46px; padding: 0; justify-content: center; }
 .sm-car { font-style: normal; font-size: .7rem; opacity: .7; }
-.sm-dots { width: 18px; height: 4px; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 7px 4px repeat-x; display: block; }
+.sm-dots { width: 20px; height: 4px; background: radial-gradient(circle, currentColor 2px, transparent 2.4px) 0 0 / 7px 4px repeat-x; display: block; }
 .sm-rec .sm-dot { width: 11px; height: 11px; border-radius: 50%; background: #ff5d6c; box-shadow: 0 0 0 3px rgba(255,93,108,.22); flex: none; }
 .sm-rec.on { background: rgba(255,93,108,.16); border-color: rgba(255,93,108,.55); color: #ffd2d6; font-variant-numeric: tabular-nums; }
 .sm-rec.on .sm-dot { animation: smRec 1s ease-in-out infinite; }
@@ -1888,3 +1888,16 @@ body:has(.qf) .modal-backdrop { z-index: 110; }
 .sm-nav .sm-nb:disabled { opacity: .35; }
 .sm-nav [data-close] { flex-direction: column; gap: 0; line-height: 1.2; justify-content: center; }
 .sm-pos { display: block; font-size: .75rem; color: var(--muted); font-weight: 500; }
+
+/* lyrics card: one tool row, no repeated title */
+.sm-lbar { gap: 6px; flex-wrap: nowrap; }
+.sm-lbar[hidden], .sm-lbar .sm-split[hidden], .sm-lbar .sm-dd[hidden] { display: none; }
+.sm-lbar .sm-split { min-width: 0; flex: 0 1 auto; }
+.sm-lbar .sm-split > .btn { min-height: 40px; min-width: 0; white-space: nowrap; padding-inline: 10px; gap: 6px; }
+.sm-lbar .sm-split > .btn > .hi, .sm-lbar .sm-split > .btn > svg { flex: none; }
+.sm-lbar .sm-sl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sm-lbar .sm-key button { width: 24px; }
+.sm-lbar .sm-key b { min-width: 28px; }
+.sm-lbar .sm-split .sm-dd > .btn { min-height: 40px; padding: 0 8px; min-width: 32px; }
+.sm-lbar .grow { flex: 1 1 0; min-width: 0; }
+.sm-lbar .sm-key, .sm-lbar .sm-ico { flex: none; }
