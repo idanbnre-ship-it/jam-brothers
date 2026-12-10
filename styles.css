@@ -1947,6 +1947,3 @@ body:has(.qf) .modal-backdrop { z-index: 110; }
 .lj-no .lj-st { color: #fca5a5; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .qf-ban[hidden] { display: none; }
-
-/* ===== PINNED TO THE BOTTOM (see CLAUDE.md "Layers"): fixed to <body>, and follow the real visible bottom */
-.tabbar, .scroll-shade, .rec-strip, #toast { translate: 0 var(--vvfix, 0px); }
