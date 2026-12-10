@@ -24,8 +24,14 @@
 - Overlays appended straight to `<body>` (quick fill, play mode, viewers) use this z-index scale only:
   page sticky bars ≤ 20 · tab bar 20 · sheets (modals) 50 · toast 60 · full-screen tools 100+.
 - Anything that must show above an open top-layer overlay (the toast) is lifted with `liftToast()`.
+- **Pinned to the bottom of the screen** (tab bar, toast, recording strip, and anything new like them): `position: fixed`,
+  placed directly under `<body>` (never inside a page, a sticky bar, or anything with transform/filter/will-change),
+  and it must also get `translate: 0 var(--vvfix, 0px)` (the list is at the end of styles.css). `--vvfix` comes from
+  `js/viewport.js` and puts it back on the real visible bottom when iPhone leaves the screen shifted after the keyboard closes.
+  Don't use `transform` to place them (it's used for animations); use the `translate` property only for `--vvfix`.
 - After touching an overlay, run the check: serve the repo and `node tests/layers.js http://localhost:8080/`.
-  It opens every search, scrolls it and the page under it, and fails if anything shows through.
+  It opens every search, scrolls it and the page under it, and fails if anything shows through; it also checks
+  that every pinned-to-bottom element sits under `<body>`, has the `--vvfix` translate, and stays on the bottom while scrolling.
 
 ## Sketches and examples (artifacts)
 - When a sketch has several decisions, give each decision its own **collapse/expand section** (`<details>`),
