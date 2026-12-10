@@ -121,12 +121,12 @@ export function openSendSetup() {
       pic: `<div class="sw-pic"><div class="swp-url">tab4u.com</div><div class="swp-ln"><b>Am</b> ───── <b>G</b></div><div class="swp-ln"><b>F</b> ────── <b>C</b></div><div class="swp-bm hl">🎸 שלח לג׳אם</div><div class="swp-ok">✓ השיר נכנס לאפליקציה</div></div>`,
       go: 'בואו נתקין · דקה אחת' },
     { t: 'מעתיקים', p: 'לוחצים על הכפתור הצהוב. זה מעתיק את הכפתור שנשים בספארי.', copy: true },
-    { t: 'שומרים סימנייה', p: 'פותחים את אפליקציית ספארי, בכל דף שהוא. לוחצים על ⬆ (שיתוף), ואז "הוספת סימנייה", ו"שמירה".',
-      pic: `<div class="sw-pic"><div class="swp-row">📋 העתקה</div><div class="swp-row hl">📖 הוספת סימנייה</div><div class="swp-row">⭐ הוספה למועדפים</div></div>`, },
-    { t: 'מדביקים', p: 'בספארי: לוחצים 📖 (סימניות) ← "עריכה" ← על הסימנייה ששמרתם. בשורה של הכתובת מוחקים הכל ומדביקים.',
-      pic: `<div class="sw-pic"><div class="swp-f">🎸 שלח לג׳אם</div><div class="swp-f hl" dir="ltr">javascript:(function…</div><div class="swp-paste">הדבקה</div></div>` },
-    { t: 'זהו! 🎉', p: 'מעכשיו, בדף של שיר באתר אקורדים: 📖 ← "שלח לג׳אם". השיר יופיע כאן לבד.',
-      pic: `<div class="sw-pic"><div class="swp-row">⭐ Google</div><div class="swp-row hl">🎸 שלח לג׳אם</div></div>`, go: 'סיום' },
+    { t: 'שומרים סימנייה', p: 'פותחים את אפליקציית ספארי, בכל דף שהוא. לוחצים על ☰ שבשורת הכתובת ← <b><bdi dir="ltr">Add Bookmark to…</bdi></b> (הוספת סימנייה אל…) ← בוחרים <b><bdi dir="ltr">Favorites</bdi></b> (מועדפים) ← <b><bdi dir="ltr">Save</bdi></b>.',
+      pic: `<div class="sw-pic"><div class="swp-row" dir="ltr">⬆ Share</div><div class="swp-row" dir="ltr">🔖 Add to Bookmarks</div><div class="swp-row hl" dir="ltr">📖 Add Bookmark to…</div></div>` },
+    { t: 'מדביקים', p: 'מקישים על שורת הכתובת, ומתחתיה מופיעים המועדפים. <b>לחיצה ארוכה</b> על הסימנייה ששמרתם ← <b><bdi dir="ltr">Edit</bdi></b> (עריכה). בשם כותבים "שלח לג׳אם", ובכתובת מוחקים הכל ו<b>מדביקים</b>.',
+      pic: `<div class="sw-pic"><div class="swp-fav"><span>⭐<small>Google</small></span><span class="hl">📄<small>tab4u</small></span><span>⭐<small>YouTube</small></span></div><div class="swp-row hl" dir="ltr">✏️ Edit</div><div class="swp-f" dir="ltr">javascript:(function…</div></div>` },
+    { t: 'זהו! 🎉', p: 'מעכשיו, בדף של שיר באתר אקורדים: מקישים על <b>שורת הכתובת</b> ← במועדפים: <b>🎸 שלח לג׳אם</b>. השיר יופיע כאן לבד.',
+      pic: `<div class="sw-pic"><div class="swp-url">tab4u.com</div><div class="swp-fav"><span>⭐<small>Google</small></span><span class="hl">🎸<small>שלח לג׳אם</small></span><span>⭐<small>YouTube</small></span></div></div>`, go: 'סיום' },
   ];
   modal('<div data-sw></div>', (m, close) => {
     let i = 0, copied = false;

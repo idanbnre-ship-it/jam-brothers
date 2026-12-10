@@ -1877,3 +1877,8 @@ body:has(.gal-ov) .modal-backdrop { z-index: 110; }
 .more-tile .t, .more-tile .s { max-width: 100%; }
 .qf-note { text-align: center; color: var(--muted); font-size: .88rem; line-height: 1.6; margin: 0; }
 body:has(.qf) .modal-backdrop { z-index: 110; }
+.swp-fav { display: flex; gap: 10px; justify-content: center; }
+.swp-fav span { display: grid; justify-items: center; gap: 3px; width: 64px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 1.3rem; }
+.swp-fav small { font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sw-pic .swp-fav .hl small { color: var(--ink, #fff); }
+.sw-p bdi { white-space: nowrap; }
