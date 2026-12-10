@@ -106,21 +106,44 @@ export function setupInbox() {
 /** one-time setup: copy the bookmark and save it in Safari's favourites */
 export function openSendSetup() {
   const cloud = !!inboxKeys();
-  modal(`<h2>🎸 כפתור "שלח לג׳אם" בספארי</h2>
-    <p class="muted small" style="margin-top:-4px">בדף אקורדים (Tab4U, נגנו, Ultimate Guitar…) מקישים על הכפתור במועדפים, והשיר נכנס לאפליקציה עם האקורדים. הגדרה של דקה, פעם אחת בכל טלפון.</p>
-    ${cloud ? '' : `<div class="send-warn">⚠️ ${isOn() ? 'הגיבוי לענן עוד לא סיים להתחבר.' : 'הגיבוי לענן כבוי.'} בלי הגיבוי הכפתור רק מעתיק את השיר, ובאפליקציה מדביקים. כדי שהשירים ייכנסו לבד, הפעילו גיבוי בהגדרות ואז חזרו לכאן.</div>`}
-    <ol class="send-steps">
-      <li><button class="btn primary" data-copybm>📋 העתק את הכפתור</button></li>
-      <li>בספארי, בכל דף: <b>⬆︎ שיתוף</b> ← <b>הוספת סימנייה</b> ← שומרים ב<b>מועדפים</b>.</li>
-      <li>פותחים את המועדפים (📖), <b>עריכה</b>, מקישים על הסימנייה החדשה:<br>שם: <b>🎸 שלח לג׳אם</b>, ובכתובת מוחקים הכל ו<b>מדביקים</b>.</li>
-      <li>זהו. בדף אקורדים: 📖 ← <b>🎸 שלח לג׳אם</b>.</li>
-    </ol>
-    <p class="muted small" style="margin:0">הכפתור כולל את מפתח הגיבוי שלכם (הרשאה ל-Gist בלבד). אל תשתפו אותו.</p>`, (m) => {
-    m.querySelector('[data-copybm]').onclick = async (e) => {
-      const btn = e.currentTarget, code = bookmarkCode();
-      try { await navigator.clipboard.writeText(code); }
-      catch { const a = document.createElement('textarea'); a.value = code; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
-      btn.textContent = '✓ הועתק'; toast('הכפתור הועתק. עכשיו לספארי 👆');
+  // one short step per screen, each with a small picture of what you'll see on the phone
+  const STEPS = [
+    { t: 'מה זה?', p: 'כפתור קטן בספארי. כשאתם בדף של שיר באתר אקורדים, לוחצים עליו, והשיר נכנס לאפליקציה עם האקורדים.',
+      pic: `<div class="sw-pic"><div class="swp-url">tab4u.com</div><div class="swp-ln"><b>Am</b> ───── <b>G</b></div><div class="swp-ln"><b>F</b> ────── <b>C</b></div><div class="swp-bm hl">🎸 שלח לג׳אם</div><div class="swp-ok">✓ השיר נכנס לאפליקציה</div></div>`,
+      go: 'בואו נתקין · דקה אחת' },
+    { t: 'מעתיקים', p: 'לוחצים על הכפתור הצהוב. זה מעתיק את הכפתור שנשים בספארי.', copy: true },
+    { t: 'שומרים סימנייה', p: 'פותחים את אפליקציית ספארי, בכל דף שהוא. לוחצים על ⬆ (שיתוף), ואז "הוספת סימנייה", ו"שמירה".',
+      pic: `<div class="sw-pic"><div class="swp-row">📋 העתקה</div><div class="swp-row hl">📖 הוספת סימנייה</div><div class="swp-row">⭐ הוספה למועדפים</div></div>`, },
+    { t: 'מדביקים', p: 'בספארי: לוחצים 📖 (סימניות) ← "עריכה" ← על הסימנייה ששמרתם. בשורה של הכתובת מוחקים הכל ומדביקים.',
+      pic: `<div class="sw-pic"><div class="swp-f">🎸 שלח לג׳אם</div><div class="swp-f hl" dir="ltr">javascript:(function…</div><div class="swp-paste">הדבקה</div></div>` },
+    { t: 'זהו! 🎉', p: 'מעכשיו, בדף של שיר באתר אקורדים: 📖 ← "שלח לג׳אם". השיר יופיע כאן לבד.',
+      pic: `<div class="sw-pic"><div class="swp-row">⭐ Google</div><div class="swp-row hl">🎸 שלח לג׳אם</div></div>`, go: 'סיום' },
+  ];
+  modal('<div data-sw></div>', (m, close) => {
+    let i = 0, copied = false;
+    const box = m.querySelector('[data-sw]');
+    const draw = () => {
+      const s = STEPS[i];
+      box.innerHTML = `<div class="sw-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('')}</div>
+        <h2>${i ? `<span class="sw-n">${i}</span>` : '🎸 '}${s.t}</h2>
+        <p class="sw-p">${s.p}</p>
+        ${s.pic || ''}
+        ${s.copy ? `<button class="btn primary block sw-big" data-copybm>${copied ? '✓ הועתק' : '📋 העתק'}</button>
+          ${cloud ? '' : `<div class="send-warn">⚠️ הגיבוי לענן ${isOn() ? 'עוד מתחבר' : 'כבוי'}, אז בינתיים הכפתור רק יעתיק את השיר, ותדביקו אותו כאן. כדי שזה ייכנס לבד, הפעילו גיבוי בהגדרות.</div>`}
+          <p class="muted small sw-fine">בכפתור יש את מפתח הגיבוי שלכם. אל תשלחו אותו לאחרים.</p>` : ''}
+        <div class="sw-nav">${i ? '<button class="btn ghost" data-back>→ חזרה</button>' : '<span></span>'}
+          <button class="btn ${s.copy && !copied ? '' : 'primary'}" data-next>${s.go || 'הבא ←'}</button></div>`;
     };
+    m.onclick = async (e) => {
+      if (e.target.closest('[data-back]')) { i--; draw(); return; }
+      if (e.target.closest('[data-next]')) { if (i === STEPS.length - 1) return close(); i++; draw(); return; }
+      if (e.target.closest('[data-copybm]')) {
+        const code = bookmarkCode();
+        try { await navigator.clipboard.writeText(code); }
+        catch { const a = document.createElement('textarea'); a.value = code; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+        copied = true; toast('הועתק ✓'); draw();
+      }
+    };
+    draw();
   });
 }
