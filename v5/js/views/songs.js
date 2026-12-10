@@ -144,11 +144,39 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
-    ${noLyr ? `<button class="qf-ban" data-qf type="button"><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>` : ''}
+    <button class="qf-ban" data-qf type="button" ${noLyr ? '' : 'hidden'}><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
+    <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">✨</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
     <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     <div class="list" data-list></div>`;
+  // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
+  const LJ = import('../autolyrics.js');
+  // the quick-fill banner's count, fresh (songs were added since the page was drawn)
+  const syncQf = async () => {
+    const qf = el.querySelector('[data-qf]'); if (!qf) return;
+    const { allSongs } = await import('../store.js');
+    const n = (await allSongs()).filter((x) => !String(x.sheet || '').trim()).length;
+    qf.hidden = !n; const t = qf.querySelector('.grow'); if (t) t.textContent = `ל-${n} ${n === 1 ? 'שיר' : 'שירים'} עדיין אין מילים`;
+  };
+  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob }) => {
+    const b = el.querySelector('[data-lj]'); if (!b) return;
+    const draw = (j) => {
+      if (!el.isConnected) return off();
+      // a finished search stays up for a minute after it ends
+      const show = !!j && (j.running || Date.now() - j.at < 60e3);
+      b.hidden = !show;
+      const qf = el.querySelector('[data-qf]'); if (qf) qf.hidden = show;
+      clearTimeout(b._t);
+      if (!show) { syncQf(); return; }
+      if (!j.running) b._t = setTimeout(() => draw(lyricsJob()), 60e3 - (Date.now() - j.at) + 50);
+      b.querySelector('.lj-ic').outerHTML = j.running ? '<span class="lj-ic lj-spin" aria-hidden="true"></span>' : '<span class="lj-ic" aria-hidden="true">✨</span>';
+      b.querySelector('[data-ljn]').textContent = jobLine(j);
+    };
+    const off = onLyricsJob(draw);
+    b.onclick = showJob;
+    draw(lyricsJob());
+  });
   // songs whose lyrics were found by themselves lately
-  import('../autolyrics.js').then(async ({ recentFound, showFound }) => {
+  LJ.then(async ({ recentFound, showFound }) => {
     const n = (await recentFound()).length, b = el.querySelector('[data-lf]'); if (!n || !b) return;
     b.querySelector('[data-lfn]').textContent = n === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${n} שירים נוספו מילים לאחרונה`;
     b.hidden = false; b.onclick = showFound;
@@ -182,6 +210,15 @@ export async function renderSongs(el, _p, query) {
     el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
     drawList();
   };
+  // songs added in this search; when it closes they get their lyrics looked up (the banner shows it)
+  let pending = [];
+  const flush = async () => {
+    if (!pending.length) return;
+    const list = pending; pending = [];
+    const { startLyricsJob } = await import('../autolyrics.js');
+    const started = startLyricsJob(list);
+    if (!(await started.catch(() => false))) toast(list.length === 1 ? `"${list[0].title}" נוסף ✓` : `${list.length} שירים נוספו ✅`);
+  };
   // Quick add: pick a song → it goes straight into the list (edit it later by tapping it).
   const addInput = songSearch(el.querySelector(empty ? '[data-firstsearch]' : '[data-addsong]'), async (song, meta = {}) => {
     const existed = !!st.per.get(song.id) && !st.per.get(song.id).song.removed;
@@ -195,10 +232,15 @@ export async function renderSongs(el, _p, query) {
     drawList();
     const row = el.querySelector(`[data-list] [data-song="${song.id}"]`);
     if (row) { row.classList.remove('just-saved'); void row.offsetWidth; row.classList.add('just-saved'); }
-    toast(existed ? `"${song.title}" כבר ברפרטואר` : `"${song.title}" נוסף ✓`);
+    if (existed) toast(`"${song.title}" כבר ברפרטואר`);
+    else {
+      if (!pending.some((x) => x.id === song.id)) pending.push(song);
+      if (meta.keep) toast(`"${song.title}" נוסף ✓`);
+      else flush(); // a single pick: the search is already closed
+    }
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
-  }, 'חפש שיר או אמן', { multi: true });
+  }, 'חפש שיר או אמן', { multi: true, onDone: () => {}, onClose: () => setTimeout(flush), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');

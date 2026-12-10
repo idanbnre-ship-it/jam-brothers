@@ -1,5 +1,5 @@
 import { settle } from './viewport.js';
-import { searchLocal, searchOnline, ensureSong, songKey, artworkFor } from './store.js';
+import { searchLocal, searchOnline, ensureSong, songKey, artworkFor, allSongs } from './store.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,6 +16,7 @@ export function toast(msg) {
   t.classList.toggle('ok', ok); t.classList.remove('has-act');
   t.innerHTML = (ok ? '<svg class="tick" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.2 3.2L18 9.8"/></svg>' : '') + `<span>${esc(ok ? msg.replace(/\s*✅\s*$/, '') : msg)}</span>`;
   t.classList.remove('show'); void t.offsetWidth;
+  liftToast(t);
   t.classList.add('show');
   clearTimeout(t._h);
   t._h = setTimeout(() => t.classList.remove('show'), 2400);
@@ -212,6 +213,22 @@ export function attachVoice(input, holder) {
 // iPhone/iPad (newer iPads say they are a Mac): their prev/next/done bar floats over the page above the keyboard
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+/** LAYERS: a full-screen overlay goes into the browser's top layer (above every page layer, whatever its z-index or
+ *  sticky/transform parents), without leaving its place in the page, so focus and the keyboard stay put.
+ *  Anything shown while one is open (the toast) is lifted after it, so it stays on top. See CLAUDE.md "Layers". */
+export function toTop(el, on) {
+  if (!el || typeof el.showPopover !== 'function') return;
+  try {
+    if (on) { el.setAttribute('popover', 'manual'); if (!el.matches(':popover-open')) el.showPopover(); }
+    else if (el.hasAttribute('popover')) { if (el.matches(':popover-open')) el.hidePopover(); el.removeAttribute('popover'); }
+  } catch (e) { console.warn('top layer', e); }
+}
+/** the toast, lifted above an open top-layer overlay (and dropped again once nothing is up there) */
+export function liftToast(t = document.getElementById('toast')) {
+  const up = document.querySelector('.search.full:popover-open');
+  if (up) { toTop(t, false); toTop(t, true); } else toTop(t, false);
+}
+
 export function songSearch(container, onPick, placeholder = 'חפש שיר או אמן', opts = {}) {
   let timer, seq = 0, items = [];
   const added = new Map(); // songKey → song
@@ -243,6 +260,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     if (root.classList.contains('full')) return;
     settle();
     root.classList.add('full');
+    toTop(root, true);
     document.body.classList.add('search-open');
     if (!box.innerHTML) box.innerHTML = hint();
     addEventListener('hashchange', () => { closeList(); close(); }, { once: true });
@@ -251,9 +269,11 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   const close = () => {
     if (!root.classList.contains('full')) return;
     root.classList.remove('full');
+    toTop(root, false);
     document.body.classList.remove('search-open');
     input.blur();
     settle();
+    opts.onClose?.();
   };
   input.addEventListener('focus', open);
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeList(); close(); } });
@@ -266,11 +286,17 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     closeList(); close();
     if (n) opts.onDone ? opts.onDone(n) : toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
+  // adding to our list (multi): songs that are already in it show as such, and can't be added again
+  let have = new Set();
+  const loadHave = async () => { if (opts.multi) have = new Set((await allSongs()).map((x) => songKey(x.title, x.artist))); };
   attachVoice(input, container.querySelector('.search-row'));
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
-    box.innerHTML = items.map((s, i) => `<div role="button" tabindex="0" class="result" data-i="${i}">${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? `<button type="button" class="r-add ${added.has(songKey(s.title, s.artist)) ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${added.has(songKey(s.title, s.artist)) ? '✓' : '＋'}</button>` : ''}</div>`).join('')
+    box.innerHTML = items.map((s, i) => {
+      const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && (s.source === 'mine' || have.has(k));
+      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small></span>${dis ? '<span class="badge r-have">כבר ברשימה</span>' : s.source === 'mine' ? '<span class="badge gold">שלנו</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
+    }).join('')
       + (loading ? `<div class="sk-rows" aria-label="מחפש…">${'<div class="sk-row"><i class="sk-art"></i><span><i></i><i></i></span></div>'.repeat(local.length ? 1 : 3)}</div>` : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
   };
@@ -280,6 +306,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     if (!q) { box.innerHTML = root.classList.contains('full') ? hint() : ''; return; }
     const my = ++seq;
     timer = setTimeout(async () => {
+      await loadHave();
       const local = await searchLocal(q);
       if (my !== seq) return;
       render(local, [], true);
@@ -317,6 +344,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     }
     const b = e.target.closest('.result');
     if (!b) return;
+    if (b.classList.contains('have')) { const h = items[+b.dataset.i]; toast(`"${h.title}" כבר ברשימה`); return; }
     let s;
     if (b.dataset.free) {
       const [title, ...rest] = input.value.split(/\s+-\s+/);

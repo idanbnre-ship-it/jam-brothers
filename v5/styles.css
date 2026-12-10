@@ -1927,3 +1927,23 @@ body:has(.qf) .modal-backdrop { z-index: 110; }
 .lf-list { max-height: 55vh; overflow-y: auto; }
 .lf-list .item b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lf-list .item small { color: var(--muted); }
+
+/* ===== LAYERS (see CLAUDE.md): full-screen overlays live in the browser's top layer, opened with toTop() in ui.js.
+   The popover's own browser styles are reset here so it looks exactly like before. */
+.search.full[popover] { margin: 0; border: 0; width: auto; height: auto; max-width: none; max-height: none; color: var(--text); overflow: visible; }
+.search.full[popover]::backdrop { background: transparent; }
+#toast[popover] { margin: 0; border: 0; top: auto; right: auto; overflow: visible; color: #1b1030; }
+/* songs already in our list, in the add search: shown, marked, not addable */
+.result.have { opacity: .55; cursor: default; }
+.result.have .r-add { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; }
+.badge.r-have { background: rgba(255,255,255,.08); color: var(--muted); border-color: var(--line); white-space: nowrap; }
+/* lyrics search for songs just added: live status per song */
+.lj-ban .lj-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(167,139,250,.35); border-top-color: #c4b5fd; animation: spin .8s linear infinite; flex: none; }
+.lj-row .grow b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lj-row .grow small { color: var(--muted); }
+.lj-st { flex: none; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.lj-look .lj-st { color: #c4b5fd; }
+.lj-ok .lj-st { color: var(--good); font-weight: 600; }
+.lj-no .lj-st { color: #fca5a5; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.qf-ban[hidden] { display: none; }
