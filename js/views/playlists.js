@@ -152,7 +152,7 @@ export async function renderPlaylist(el, id) {
         const st = await computeStats();
         return spinPick(list.map((s) => st.per.get(s.id)).filter(Boolean), { empty: 'אין שירים בפלייליסט הזה', note: `מגריל מתוך ${list.length} השירים של "${pl.name}", עם עדיפות לשירים עם יותר כוכבים, מועדפים, שירים עם מילים ושירים שמזמן לא ניגנתם.` });
       }
-      if (t.closest('[data-open]')) return openSong(t.closest('[data-open]').dataset.open);
+      if (t.closest('[data-open]')) { const o = t.closest('[data-open]'), box = o.closest('.card, .list') || o.parentElement; return openSong(o.dataset.open, { list: [...new Set([...box.querySelectorAll('[data-open]')].map((x) => x.dataset.open))] }); }
       if (t.closest('[data-rm]')) {
         const sid = t.closest('[data-rm]').dataset.rm;
         if (isFav) { const s = songs.get(sid); s.favorite = false; await db.put('songs', s); }

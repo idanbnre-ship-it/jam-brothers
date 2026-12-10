@@ -267,7 +267,7 @@ export async function renderSongs(el, _p, query) {
     const as = e.target.closest('[data-assign]');
     if (as) { e.stopPropagation(); assignToJam(await db.get('songs', as.dataset.assign)); return; }
     const it = e.target.closest('[data-song]');
-    if (it) openSong(it.dataset.song);
+    if (it) openSong(it.dataset.song, { list: [...el.querySelectorAll('[data-list] [data-song]')].map((x) => x.dataset.song) });
   };
   return () => swipe.destroy();
 }

@@ -75,7 +75,7 @@ export async function renderHome(el) {
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
     const pi = e.target.closest('[data-pi]');
     if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = scrollY; await refresh(); scrollTo(0, y); } }); return; }
-    const s = e.target.closest('[data-song]'); if (s) openSong(s.dataset.song);
+    const s = e.target.closest('[data-song]'); if (s) { const box = s.closest('.card') || el; openSong(s.dataset.song, { list: [...new Set([...box.querySelectorAll('[data-song]')].map((x) => x.dataset.song))] }); }
   };
   return () => { unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };
 }
