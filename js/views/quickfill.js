@@ -43,7 +43,7 @@ export function quickFill(list, onDone) {
       <div class="qf-song">${songArt(s, 'lg')}<div><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></div></div>
       <ol class="qf-steps" data-steps>
         <li class="on">פותחים את השיר באתר האקורדים</li>
-        ${manual ? '<li>מסמנים הכול ומעתיקים</li><li>חוזרים לכאן ומדביקים בהקשה</li>' : (standalone ? '<li>בחלון שנפתח, עוברים לספארי המלא (סמל המצפן 🧭 למטה) ושם לוחצים 📖 ← "שלח לג׳אם"</li>' : '<li>לוחצים 📖 ← "שלח לג׳אם"</li>') + '<li>חוזרים לכאן, וזה עובר לבד לשיר הבא</li>'}
+        ${manual ? '<li>מסמנים הכול ומעתיקים</li><li>חוזרים לכאן ומדביקים בהקשה</li>' : (standalone ? '<li>בחלון שנפתח עוברים לספארי המלא (סמל המצפן 🧭), מקישים על שורת הכתובת ← במועדפים: "שלח לג׳אם"</li>' : '<li>מקישים על שורת הכתובת ← במועדפים: "שלח לג׳אם"</li>') + '<li>חוזרים לכאן, וזה עובר לבד לשיר הבא</li>'}
       </ol>
       <a class="btn primary block qf-open" target="_blank" rel="noopener" href="${links.first[1]}" data-open>🔎 פתח ב-${links.first[0]}</a>
       <div class="qf-alt">${links.rest.filter((l) => l.href !== links.first[1]).map((l) => `<a class="linkish" target="_blank" rel="noopener" href="${l.href}" data-open>${l.label}</a>`).join(' · ')}</div>
