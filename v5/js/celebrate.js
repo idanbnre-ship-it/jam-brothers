@@ -109,6 +109,16 @@ function flyCovers(o, from, count) {
   setTimeout(() => st.classList.add('on'), 650);
 }
 
+/** The jam-opening confetti on its own: a full-screen canvas over everything, gone after the burst. */
+export function burst() {
+  if (reduce()) return;
+  const cv = document.createElement('canvas');
+  cv.className = 'show-conf burst-conf';
+  document.body.appendChild(cv);
+  confetti(cv);
+  setTimeout(() => cv.remove(), 2300);
+}
+
 /** A burst from the middle of the screen, in every direction, then gravity. Returns the rAF id. */
 function confetti(cv) {
   const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
