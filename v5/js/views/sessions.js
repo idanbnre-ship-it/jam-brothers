@@ -154,7 +154,7 @@ export async function renderSession(el, id) {
       el.querySelectorAll(`[data-rate="${sid}"] button`).forEach((b) => b.classList.toggle('on', +b.dataset.star <= sg.rating));
       return;
     }
-    if (t.closest('[data-open]')) return openSong(t.closest('[data-open]').dataset.open);
+    if (t.closest('[data-open]')) { const o = t.closest('[data-open]'), box = o.closest('.card, .list') || o.parentElement; return openSong(o.dataset.open, { list: [...new Set([...box.querySelectorAll('[data-open]')].map((x) => x.dataset.open))] }); }
     if (t.closest('[data-fav]')) { const b = t.closest('[data-fav]'); b.classList.toggle('on', await toggleFavorite(b.dataset.fav)); return; }
     if (t.closest('[data-rm]')) { ses.entries.splice(+t.closest('[data-rm]').dataset.rm, 1); await save(); return draw(); }
     if (t.closest('[data-rmmedia]')) {

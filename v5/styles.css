@@ -1882,3 +1882,9 @@ body:has(.qf) .modal-backdrop { z-index: 110; }
 .swp-fav small { font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .sw-pic .swp-fav .hl small { color: var(--ink, #fff); }
 .sw-p bdi { white-space: nowrap; }
+/* song sheet: ‹ › through the list */
+.sm-nav { display: flex; gap: 8px; align-items: stretch; }
+.sm-nav .sm-nb { flex: none; width: 56px; font-size: 1.3rem; justify-content: center; }
+.sm-nav .sm-nb:disabled { opacity: .35; }
+.sm-nav [data-close] { flex-direction: column; gap: 0; line-height: 1.2; justify-content: center; }
+.sm-pos { display: block; font-size: .75rem; color: var(--muted); font-weight: 500; }

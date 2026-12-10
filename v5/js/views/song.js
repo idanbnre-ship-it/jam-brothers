@@ -106,6 +106,7 @@ export async function openSong(id, opts = {}) {
   const cover = song.artwork ? `style="--cov:url('${esc(artSize(song.artwork, 300))}')"` : '';
   const trail = opts.trail || [];
   const back = trail[trail.length - 1];
+  const list = opts.list || null, idx = list ? list.indexOf(id) : -1, nav = idx >= 0 && list.length > 1;
   const recDate = (m) => fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false);
 
   modal(`
@@ -192,8 +193,32 @@ export async function openSong(id, opts = {}) {
 
     <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch"><h3>הקלטות של השיר</h3></div><div data-recs></div></div></div>
 
-    <div class="sm-foot"><button class="btn block" data-close>סגור</button></div>`, (m, close) => {
+    <div class="sm-foot">${nav ? `<div class="sm-nav"><button class="btn sm-nb" data-nav="-1" aria-label="השיר הקודם" ${idx === 0 ? 'disabled' : ''}>→</button>
+      <button class="btn grow" data-close>סגור<small class="sm-pos">${idx + 1} מתוך ${list.length}</small></button>
+      <button class="btn sm-nb" data-nav="1" aria-label="השיר הבא" ${idx === list.length - 1 ? 'disabled' : ''}>←</button></div>` : '<button class="btn block" data-close>סגור</button>'}</div>`, (m, close) => {
     m.classList.add('song-modal');
+    // ‹ › through the list it was opened from: the next song replaces this sheet in place
+    if (nav) {
+      const go = async (dir) => {
+        const nid = list[idx + dir]; if (!nid) return;
+        const tab = m.querySelector('[data-tab].on')?.dataset.tab;
+        const old = m.closest('.modal-backdrop');
+        await openSong(nid, { list, nav: dir, tab: tab === 'rc' ? undefined : tab });
+        old?.remove();
+      };
+      m.querySelectorAll('[data-nav]').forEach((b) => { b.onclick = () => go(+b.dataset.nav); });
+      // swipe the header sideways (as in the media viewer: right = next)
+      let x0 = null, y0 = 0;
+      const hd = m.querySelector('.sm-hd');
+      hd.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+      hd.addEventListener('touchend', (e) => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx > 0 ? 1 : -1); }, { passive: true });
+      const onKey = (e) => { if (!m.isConnected) { document.removeEventListener('keydown', onKey); return; } if (document.querySelectorAll('.modal-backdrop').length > 1 || e.target.closest?.('input, textarea')) return; if (e.key === 'ArrowLeft') go(1); else if (e.key === 'ArrowRight') go(-1); };
+      document.addEventListener('keydown', onKey);
+      if (opts.nav && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        m.style.animation = 'none';
+        m.animate([{ transform: `translateX(${opts.nav > 0 ? -36 : 36}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      }
+    }
     holdAwake('song'); // reading the chords – the screen shouldn't go dark mid-song
     // (the cover-morph opening was turned off: the sheet faded over the page instead of sliding up)
     const $ = (s) => m.querySelector(s);
