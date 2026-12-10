@@ -290,6 +290,7 @@ export async function openSong(id, opts = {}) {
     const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };
     const saveSheet = async (text) => {
       song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      delete song.lyricsOnly;
       let msg = 'המילים נשמרו 📜';
       if (song.sheet && !song.sections?.length) {
         const loop = guessLoop(song.sheet);
@@ -306,7 +307,7 @@ export async function openSong(id, opts = {}) {
     // not happy with what was pasted: clear it and start over (the mashup loop stays)
     $('[data-clearsheet]').onclick = async () => {
       if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
-      song.sheet = ''; $('[data-sheet]').value = '';
+      song.sheet = ''; delete song.lyricsOnly; song.lyrTry = Date.now(); $('[data-sheet]').value = '';
       await db.put('songs', song);
       transpose = 0; delete song.transpose; await db.put('songs', song); showEdit(false);
       toast('המילים נמחקו. אפשר לחפש ולהדביק מחדש');

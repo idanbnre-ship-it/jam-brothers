@@ -67,7 +67,7 @@ export function quickFill(list, onDone) {
     const sheet = clean(text);
     if (!sheet) { toast('ההדבקה ריקה – העתיקו שוב מהאתר'); return; }
     last = { song: s, before: { sheet: s.sheet, sections: s.sections } };
-    s.sheet = sheet;
+    s.sheet = sheet; delete s.lyricsOnly;
     if (!s.sections?.length) { const loop = guessLoop(sheet); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
     await db.put('songs', s);
     saved++;
