@@ -15,6 +15,16 @@
 - When the app already has a designed mechanism for something (a list swipe, a menu, a toast, a player, a sheet),
   always use it; don't build a new one unless I ask for that explicitly.
 
+## Layers (what draws over what)
+- A full-screen overlay that opens from inside page content (the song search, and any new one like it) goes into the
+  browser's **top layer** with `toTop(el, true)` from `js/ui.js`, and `toTop(el, false)` when it closes. Never rely on
+  `position: fixed` + `z-index` inside sticky, transformed or scrolling containers: iPhone Safari can draw page rows over it.
+- Overlays appended straight to `<body>` (quick fill, play mode, viewers) use this z-index scale only:
+  page sticky bars ≤ 20 · tab bar 20 · sheets (modals) 50 · toast 60 · full-screen tools 100+.
+- Anything that must show above an open top-layer overlay (the toast) is lifted with `liftToast()`.
+- After touching an overlay, run the check: serve the repo and `node tests/layers.js http://localhost:8080/`.
+  It opens every search, scrolls it and the page under it, and fails if anything shows through.
+
 ## Sketches and examples (artifacts)
 - When a sketch has several decisions, give each decision its own **collapse/expand section** (`<details>`),
   each holding a **card gallery** of the options.

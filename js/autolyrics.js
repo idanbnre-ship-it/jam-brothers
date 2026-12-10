@@ -3,7 +3,7 @@
 // Runs quietly when the app opens (and again when you come back to it, at most every 10 minutes).
 import * as db from './db.js';
 import { allSongs } from './store.js';
-import { refresh, toast, modal, esc, songArt } from './ui.js';
+import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
 
 const API = 'https://lrclib.net/api/search';
@@ -71,11 +71,72 @@ function toastAct(msg, label, fn, ms) {
   const t = document.querySelector('#toast');
   t.classList.remove('ok', 'show'); void t.offsetWidth;
   t.innerHTML = `<span>${esc(msg)}</span><button class="toast-undo" type="button">${esc(label)}</button>`;
+  liftToast(t);
   t.classList.add('show', 'has-act');
   clearTimeout(t._h);
   const hide = () => t.classList.remove('show', 'has-act');
   t._h = setTimeout(hide, ms);
   t.querySelector('.toast-undo').onclick = () => { clearTimeout(t._h); hide(); fn(); };
+}
+
+// ── songs just added: look up their words one by one, with a live status per song
+// job = { items: [{ id, title, artist, st: 'wait'|'look'|'found'|'none' }], added, running, at }
+let job = null;
+const subs = new Set();
+const emit = () => subs.forEach((f) => { try { f(job); } catch (e) { console.warn(e); } });
+export const lyricsJob = () => job;
+export const onLyricsJob = (f) => { subs.add(f); return () => subs.delete(f); };
+export async function startLyricsJob(songs, added = songs.length) {
+  const fresh = (await Promise.all(songs.map((x) => db.get('songs', x.id)))).filter((x) => x && !String(x.sheet || '').trim() && x.title);
+  if (!fresh.length) return false;
+  if (job?.running) { // still busy with an earlier batch: queue these behind it
+    for (const x of fresh) if (!job.items.some((it) => it.id === x.id)) job.items.push({ id: x.id, title: x.title, artist: x.artist || '', st: 'wait' });
+    job.added += added; emit(); return true;
+  }
+  job = { items: fresh.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '', st: 'wait' })), added, running: true, at: Date.now() };
+  emit();
+  const found = [];
+  for (let k = 0; k < job.items.length; k++) {
+    const it = job.items[k]; it.st = 'look'; emit();
+    let txt = '';
+    try { const cur = await db.get('songs', it.id); txt = cur ? await findLyrics(cur) : ''; } catch (e) { console.warn('lyrics', e); }
+    const f = await db.get('songs', it.id);
+    if (f && !String(f.sheet || '').trim()) {
+      if (txt) { f.sheet = txt; f.lyricsOnly = true; delete f.lyrTry; found.push(f); } else f.lyrTry = Date.now();
+      await db.put('songs', f);
+    }
+    it.st = txt ? 'found' : 'none'; emit();
+  }
+  job.running = false; job.at = Date.now();
+  if (found.length) { const at = Date.now(); writeFound([...found.map((d) => ({ id: d.id, at })), ...readFound().filter((x) => !found.some((d) => d.id === x.id))]); }
+  emit();
+  // nobody is watching the banner (left the songs page): say it in a toast
+  if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', showFound, 8000);
+  return true;
+}
+const ST = { wait: ['ממתין', 'lj-wait'], look: ['מחפש מילים…', 'lj-look'], found: ['✓ נמצאו מילים', 'lj-ok'], none: ['לא נמצאו · אפשר להדביק', 'lj-no'] };
+/** the banner's text for the current job */
+export function jobLine(j = job) {
+  if (!j) return '';
+  const n = j.items.length, ok = j.items.filter((x) => x.st === 'found').length, done = j.items.filter((x) => x.st === 'found' || x.st === 'none').length;
+  const add = j.added === 1 ? 'נוסף שיר' : `נוספו ${j.added} שירים`;
+  return j.running ? `${add} · מחפש מילים (${done}/${n})…` : ok ? `נמצאו מילים ל-${ok} מתוך ${n} ${n === 1 ? 'השיר' : 'השירים'} שנוספו` : `${add} · לא נמצאו מילים אוטומטית`;
+}
+/** a sheet that follows the search live, song by song; tapping a song opens it */
+export function showJob() {
+  if (!job) return;
+  const rows = () => job.items.map((it) => `<div class="item lj-row ${ST[it.st][1]}" data-song="${it.id}"><span class="grow"><b>${esc(it.title)}</b><small>${esc(it.artist)}</small></span><span class="lj-st">${ST[it.st][0]}</span></div>`).join('');
+  modal(`<h2>✨ מילים לשירים שנוספו</h2><p class="muted small lj-sum" style="margin:-4px 0 10px"></p><div class="list lf-list lj-list">${rows()}</div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
+    m.querySelector('[data-close]').onclick = close;
+    const draw = () => { if (!m.isConnected) return off(); m.querySelector('.lj-list').innerHTML = rows(); m.querySelector('.lj-sum').textContent = jobLine(); };
+    const off = onLyricsJob(draw); draw();
+    m.querySelector('.lj-list').onclick = async (e) => {
+      const it = e.target.closest('[data-song]'); if (!it) return;
+      const { openSong } = await import('./views/song.js');
+      openSong(it.dataset.song, { list: job.items.map((x) => x.id) });
+    };
+  });
 }
 
 let busy = false, last = 0;
@@ -84,7 +145,7 @@ export async function fillLyrics(force = false) {
   busy = true; last = Date.now();
   const done = [];
   try {
-    const todo = (await allSongs()).filter((s) => !String(s.sheet || '').trim() && s.title && (!s.lyrTry || Date.now() - s.lyrTry > RETRY)).slice(0, MAX);
+    const todo = (await allSongs()).filter((s) => !(job?.running && job.items.some((it) => it.id === s.id)) && !String(s.sheet || '').trim() && s.title && (!s.lyrTry || Date.now() - s.lyrTry > RETRY)).slice(0, MAX);
     for (const s of todo) {
       let txt = '';
       try { txt = await findLyrics(s); } catch (e) { console.warn('lyrics', e); break; } // offline / blocked: stop for now

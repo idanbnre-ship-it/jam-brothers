@@ -3,7 +3,7 @@
 // Swipe the row: left → delete (with "בטל" in the toast), right → download.
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
-import { esc, toast, modal } from './ui.js';
+import { esc, toast, modal, liftToast } from './ui.js';
 import { setupSwipe, collapseRow } from './swipe.js';
 
 export const fmtSec = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '–:––');
@@ -183,6 +183,7 @@ export function toastUndo(msg, onUndo, ms = 5000) {
   const t = document.querySelector('#toast');
   t.classList.remove('ok', 'show'); void t.offsetWidth;
   t.innerHTML = `<span>${esc(msg)}</span><button class="toast-undo" type="button">בטל</button>`;
+  liftToast(t);
   t.classList.add('show', 'has-act');
   clearTimeout(t._h);
   const hide = () => { t.classList.remove('show', 'has-act'); };
