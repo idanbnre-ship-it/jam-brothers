@@ -1850,8 +1850,23 @@ body:has(.gal-ov) .modal-backdrop { z-index: 110; }
 
 /* "שלח לג׳אם" setup */
 .send-warn { background: color-mix(in srgb, #f5b400 16%, transparent); border: 1px solid color-mix(in srgb, #f5b400 45%, transparent); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-block: 8px; }
-.send-steps { margin: 10px 0 12px; padding-inline-start: 22px; display: grid; gap: 10px; line-height: 1.55; }
-.send-steps li::marker { font-weight: 700; }
+.sw-dots { display: flex; gap: 6px; justify-content: center; margin: -4px 0 10px; }
+.sw-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.18); transition: background .2s, width .2s; }
+.sw-dots i.on { width: 20px; border-radius: 99px; background: var(--accent); }
+.sw-dots i.done { background: rgba(245,158,11,.5); }
+.sw-n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #1b1200; font-size: 1rem; margin-inline-end: 8px; vertical-align: 3px; }
+.sw-p { font-size: 1.08rem; line-height: 1.6; margin: 4px 0 14px; }
+.sw-big { font-size: 1.15rem; padding-block: 16px; }
+.sw-fine { margin: 10px 0 0; }
+.sw-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.sw-pic { background: #0f0a18; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 12px; display: grid; gap: 7px; margin-bottom: 12px; font-size: .95rem; }
+.swp-url { text-align: center; color: var(--muted); font-size: .8rem; background: rgba(255,255,255,.06); border-radius: 8px; padding: 4px; }
+.swp-ln { color: var(--muted); } .swp-ln b { color: var(--accent); }
+.swp-row, .swp-bm, .swp-f { background: rgba(255,255,255,.05); border-radius: 10px; padding: 9px 11px; }
+.swp-f[dir=ltr] { text-align: left; font-family: ui-monospace, monospace; font-size: .85rem; color: var(--muted); }
+.sw-pic .hl { outline: 2px solid var(--accent); background: rgba(245,158,11,.14); color: var(--ink, #fff); font-weight: 700; }
+.swp-ok { color: #34d399; font-weight: 700; text-align: center; }
+.swp-paste { justify-self: end; background: #3a3a3c; color: #fff; border-radius: 8px; padding: 5px 12px; font-size: .85rem; margin-top: -2px; }
 .sw-more { background: rgba(167,139,250,.13); border-color: rgba(167,139,250,.3); color: #ddd6fe; font-size: 1.5rem; }
 .rec-more .item.sm-red .t { color: #fca5a5; }
 .rec-more { gap: 6px; } .rec-more .item { padding-block: 6px; }
