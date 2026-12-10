@@ -21,6 +21,7 @@ import { setupCloud } from './cloud.js';
 import { setupInbox } from './inbox.js';
 import { setupAutoLyrics } from './autolyrics.js';
 import { setupLive } from './live.js';
+import { setY, setupFrame } from './scroller.js';
 import { renderLive } from './views/live.js';
 
 const routes = [
@@ -58,7 +59,7 @@ async function route(keepModal = false) {
     const view = $('#view');
     view.innerHTML = '';
     view.onclick = view.oninput = view.onchange = view.onkeydown = view.onfocusout = null;
-    window.scrollTo(0, 0);
+    setY(0);
     try { cleanup = (await fn(view, m[1], query)) || null; }
     catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
     // a new screen fades in with a slight grow (not on a refresh of the same screen)
@@ -112,5 +113,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupInbox(); setupAutoLyrics(); setupLive();
+  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupInbox(); setupAutoLyrics(); setupLive(); setupFrame();
 })();

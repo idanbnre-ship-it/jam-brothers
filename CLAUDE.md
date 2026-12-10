@@ -17,6 +17,16 @@
 - When the app already has a designed mechanism for something (a list swipe, a menu, a toast, a player, a sheet),
   always use it; don't build a new one unless I ask for that explicitly.
 
+## The frame (why the tab bar can't move)
+- The screen itself never scrolls: `html`/`body` are exactly the display's height with `overflow: hidden`.
+  Inside it, `#scroller` (the top bar + the current screen) is the **only** thing that scrolls, and the tab bar is the
+  frame's last row (`position: relative`, never `position: fixed`).
+- Scrolling in code goes through `js/scroller.js` (`getY`, `setY`, `scrollByY`, `onScroll`): never `window.scrollY`,
+  `window.scrollTo`, or a `scroll` listener on `window`. Sticky things stick inside `#scroller`, so a sticky bottom is
+  just `bottom: 10px` (the tab bar is no longer over the content).
+- `setupFrame()` puts the document back to 0 whenever iPhone pans it (keyboard), since nothing should ever move it.
+- `tests/layers.js` checks this on every main screen: the screen stays at 0 and the tab bar ends at the bottom.
+
 ## Layers (what draws over what)
 - A full-screen overlay that opens from inside page content (the song search, and any new one like it) goes into the
   browser's **top layer** with `toTop(el, true)` from `js/ui.js`, and `toTop(el, false)` when it closes. Never rely on

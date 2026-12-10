@@ -9,6 +9,7 @@ import { recRow, mountRecs, baseName } from '../recplayer.js';
 import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
+import { getY, setY } from '../scroller.js';
 
 
 export async function renderHome(el) {
@@ -66,7 +67,7 @@ export async function renderHome(el) {
   // recordings: the shared player; swipe left deletes, right downloads
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
-  if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = scrollY; await refresh(); scrollTo(0, y); } });
+  if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = getY(); await refresh(); setY(y); } });
   const sc = el.querySelector('.top-scroll');
   if (sc) { const end = () => sc.classList.toggle('at-end', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2); sc.addEventListener('scroll', end, { passive: true }); end(); }
   el.querySelector('[data-topcard]').addEventListener('toggle', (e) => { try { localStorage.setItem(K('homeTopOpen'), e.target.open ? '1' : '0'); } catch {} });
@@ -74,7 +75,7 @@ export async function renderHome(el) {
     const all = e.target.closest('.top-all');
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
     const pi = e.target.closest('[data-pi]');
-    if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = scrollY; await refresh(); scrollTo(0, y); } }); return; }
+    if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = getY(); await refresh(); setY(y); } }); return; }
     const s = e.target.closest('[data-song]'); if (s) { const box = s.closest('.card') || el; openSong(s.dataset.song, { list: [...new Set([...box.querySelectorAll('[data-song]')].map((x) => x.dataset.song))] }); }
   };
   return () => { unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };

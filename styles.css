@@ -17,18 +17,21 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }
+/* ===== THE FRAME (see CLAUDE.md): the screen never scrolls. It is exactly as tall as the display; inside it,
+   #scroller (top bar + the current screen) is the only thing that scrolls, and the tab bar is the frame's last row. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body {
   font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   background: transparent;
   color: var(--text);
-  min-height: 100dvh;
-  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+  display: flex; flex-direction: column;
 }
+#scroller { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 /* iPhone home-screen app (black-translucent status bar): it starts with a viewport one status bar short, and a page
    that is exactly 100dvh tall keeps it that way – the tab bar then floats above an empty band at the bottom.
    A page at least 100vh tall makes iOS grow the app to the full screen a moment after launch. Browser tabs keep dvh. */
-@media (display-mode: standalone), (display-mode: fullscreen) { html, body { min-height: 100vh; } }
-html.standalone, html.standalone body { min-height: 100vh; }
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body { height: 100vh; } }
+html.standalone, html.standalone body { height: 100vh; }
 button, input, textarea, select { font: inherit; color: inherit; }
 a { color: var(--accent2); }
 
@@ -43,10 +46,10 @@ a { color: var(--accent2); }
 .topbar h1 { flex: 1; margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: .2px; }
 .icon-btn { background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: 40px; height: 40px; font-size: 1.1rem; cursor: pointer; }
 
-#view { padding: 14px 16px; max-width: 720px; margin: 0 auto; }
+#view { padding: 14px 16px 24px; max-width: 720px; margin: 0 auto; }
 
 .tabbar {
-  position: fixed; bottom: 0; inset-inline: 0; z-index: 20;
+  position: relative; flex: none; z-index: 20; /* a row of the frame, never position: fixed */
   display: flex; justify-content: space-around;
   padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
   background: rgba(20, 12, 31, .92);
@@ -271,7 +274,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .hist-detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 
 /* v1.3 – explicit session save */
-.save-bar { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px); z-index: 5; display: flex; gap: 8px; padding: 8px; margin: 0 -8px; border-radius: 20px; background: rgba(20, 12, 31, .88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.save-bar { position: sticky; bottom: 10px; z-index: 5; display: flex; gap: 8px; padding: 8px; margin: 0 -8px; border-radius: 20px; background: rgba(20, 12, 31, .88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .section-title { font-size: 1.05rem; margin: 4px 2px 10px; }
 .item.just-saved { border-color: var(--accent); background: rgba(245, 158, 11, .12); animation: pop .5s ease-out; }
 
@@ -786,7 +789,7 @@ html.kb-open .search.full.ios .search-foot { padding-bottom: 56px; }
 @keyframes doneIn { from { opacity: 0; transform: translateY(10px); } }
 .search-field .input { color-scheme: dark; }
 .search-done { width: 100%; }
-body.search-open { overflow: hidden; }
+body.search-open, body.search-open #scroller { overflow: hidden; }
 body.search-open .tabbar, body.search-open .ptr { visibility: hidden; }
 @keyframes searchIn { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .search.full { animation: none; } }
@@ -1384,7 +1387,7 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 .rec-wave { display: flex; align-items: center; gap: 2px; height: 28px; flex: none; }
 .rec-wave i { width: 3px; height: 100%; border-radius: 2px; background: #ff4d5e; transform: scaleY(.08); transition: transform .09s linear; }
 .rec-strip.paused .rec-wave i { background: var(--muted); }
-body.is-recording { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 84px); }
+body.is-recording #view { padding-bottom: 92px; }
 body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 80px); }
 /* recorder sheet (above the chords screen too) */
 .modal-backdrop:has(.rec-modal) { z-index: 120; }

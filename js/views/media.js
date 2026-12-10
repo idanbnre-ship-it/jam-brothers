@@ -3,6 +3,7 @@
 import { esc, fmtDate } from '../ui.js';
 import { loadAllMedia, jamLabels, tile, wireTiles, openViewer } from '../media.js';
 import { recRow, mountRecs } from '../recplayer.js';
+import { getY, setY } from '../scroller.js';
 
 const FILTERS = [['all', 'הכל'], ['image', '📷 תמונות'], ['video', '🎥 וידאו'], ['audio', '🎙️ הקלטות']];
 const monthOf = (m) => (m.createdAt || '').slice(0, 7);
@@ -38,7 +39,7 @@ export async function renderMedia(el, _p, query) {
     }
     el._list = list;
   };
-  const reload = async () => { const y = scrollY; all = await load(); draw(); scrollTo(0, y); };
+  const reload = async () => { const y = getY(); all = await load(); draw(); setY(y); };
 
   el.onclick = (e) => {
     const f = e.target.closest('[data-f]');

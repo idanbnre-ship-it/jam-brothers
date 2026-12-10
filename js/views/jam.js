@@ -2,6 +2,7 @@
 // Live: now playing (quick buttons + "סיים ועבור לשיר הבא"), what to play (random / search), the queue (drag to reorder,
 // who suggested, share link), already played, and documentation. One button at the end saves everything.
 import * as db from '../db.js';
+import { getY, setY, scrollByY } from '../scroller.js';
 import { computeStats } from '../store.js';
 import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
@@ -239,13 +240,13 @@ export async function renderJam(el, _p, query) {
       const rects = rows.map((r) => r.getBoundingClientRect());
       const step = rows.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
       const centers = rects.map((r) => r.top + r.height / 2);
-      const startY = e.clientY, startScroll = window.scrollY;
+      const startY = e.clientY, startScroll = getY();
       let y = e.clientY, target = from, raf = 0, done = false;
       list.classList.add('is-dragging');
       item.classList.add('dragging');
       navigator.vibrate?.(12);
       const layout = () => {
-        const dy = y - startY + (window.scrollY - startScroll);
+        const dy = y - startY + (getY() - startScroll);
         const minDy = rects[0].top - rects[from].top, maxDy = rects[rows.length - 1].top - rects[from].top;
         const cdy = Math.max(minDy - 12, Math.min(maxDy + 12, dy));
         item.style.transform = `translateY(${cdy}px) scale(1.04) rotate(-.6deg)`;
@@ -262,7 +263,7 @@ export async function renderJam(el, _p, query) {
       const autoScroll = () => {
         if (done) return;
         const bottomEdge = window.innerHeight - 150, v = y < 90 ? -(90 - y) / 6 : y > bottomEdge ? (y - bottomEdge) / 6 : 0;
-        if (v) { window.scrollBy(0, v); layout(); }
+        if (v) { scrollByY(v); layout(); }
         raf = requestAnimationFrame(autoScroll);
       };
       raf = requestAnimationFrame(autoScroll);
@@ -345,7 +346,7 @@ export async function renderJam(el, _p, query) {
       if (busy) return; busy = true;
       startJam(d); await save();
       await jamShow({ view: el });
-      await draw(); window.scrollTo(0, 0); showIn(el); busy = false;
+      await draw(); setY(0); showIn(el); busy = false;
       // right after the fireworks: the usual draw picks the first song of the night
       if (!ses.queue.length && !ses.now) setTimeout(() => { if (el.isConnected && !ses.now) randomPick(true); }, 650);
       return;
@@ -362,7 +363,7 @@ export async function renderJam(el, _p, query) {
       const ids = await hanukkahSongIds();
       startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
       await jamShow({ view: el, from: q('[data-hk-jam]'), count: ids.length, sub: `ג׳אם חנוכה · ${ids.length} שירים בתור 🕎` });
-      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
+      await draw(); setY(0); showIn(el); busy = false; return;
     }
     if (q('[data-quick]')) {
       const kind = q('[data-quick]').dataset.quick, st = await computeStats();
@@ -374,7 +375,7 @@ export async function renderJam(el, _p, query) {
       startJam(d); ids.forEach((id) => enqueue(d, id, '', true)); await save();
       const label = { fav: 'מהמועדפים', set: 'מהסט המוכן', rnd: 'אקראיים' }[kind];
       await jamShow({ view: el, from: q('[data-quick]'), count: ids.length, sub: `${ids.length} שירים ${label} בתור` });
-      await draw(); window.scrollTo(0, 0); showIn(el); busy = false; return;
+      await draw(); setY(0); showIn(el); busy = false; return;
     }
     if (q('[data-geo]')) return addLocation(q('[data-geo]'));
     if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
@@ -406,7 +407,7 @@ export async function renderJam(el, _p, query) {
         setTimeout(() => card.classList.remove('eq-hold'), 650);
       }
       swapping = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+      setY(0, true); return;
     }
     if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else openSong(s.id, { focus: 'lyrics' }); return; }
     if (q('[data-by]')) {
@@ -420,7 +421,7 @@ export async function renderJam(el, _p, query) {
     }
     if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
-    if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); setY(0, true); return; }
     if (q('[data-unplay]')) {
       if (!ses.now) return;
       if (rec.mr) stopRec();
@@ -494,10 +495,10 @@ export async function renderJam(el, _p, query) {
     menu = document.createElement('div');
     menu.className = 'pop-menu'; menu.setAttribute('role', 'menu'); menu.dataset.i = i;
     menu.innerHTML = `<button role="menuitem" data-pact="requeue">↩️ תחזיר לרשימת הבאים בתור</button><button role="menuitem" class="danger" data-pact="del">🗑️ למחוק</button>`;
-    document.body.appendChild(menu);
+    document.getElementById('scroller').appendChild(menu); // absolute inside the scroll area: scrolls along with the page
     const r = btn.getBoundingClientRect(), mh = menu.offsetHeight;
     const top = r.bottom + 6 + mh > window.innerHeight - 80 ? r.top - mh - 6 : r.bottom + 6;
-    menu.style.top = `${Math.max(8, top) + window.scrollY}px`; // absolute: scrolls along with the page
+    menu.style.top = `${Math.max(8, top) + getY()}px`;
     menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8))}px`;
     document.addEventListener('pointerdown', outside, true);
     menu.onclick = async (ev) => {
@@ -527,7 +528,7 @@ export async function renderJam(el, _p, query) {
         onAction: async (go, r, close) => {
           if (go === 'self') { close(); hintSearch(); return; }
           playNow(d, r.song.id, ''); await save(); close(); toast('מנגנים! 🎶'); draw();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setY(0, true);
         },
       });
       return;
@@ -540,7 +541,7 @@ export async function renderJam(el, _p, query) {
         if (go === 'now') { if (rec.mr) stopRec(); playNow(d, r.song.id, ''); }
         else if (!ses.queue.some((x) => x.songId === r.song.id)) ses.queue.unshift({ songId: r.song.id, by: '' }); // a drawn song goes to the top of the queue
         await save(); close(); toast(go === 'now' ? 'מנגנים! 🎶' : 'נוסף לראש התור ⬆️'); draw();
-        if (go === 'now') window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (go === 'now') setY(0, true);
       },
     });
   }
