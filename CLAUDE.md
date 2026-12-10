@@ -2,6 +2,8 @@
 
 ## Hebrew first (RTL)
 - Always write to me in Hebrew only, unless I ask otherwise.
+  This includes everything I see while you work: the short line describing each command you run,
+  status updates and questions, not only the final answer. (Code, code comments and commit messages stay in English.)
 - The app is in Hebrew and laid out right-to-left. Design and place everything from the right.
 - Dropdowns and popovers open **under their button, aligned to the button's right edge** (the start side),
   and grow to the left. Use logical properties (`inset-inline-start`, `margin-inline-*`, `padding-inline-*`),
