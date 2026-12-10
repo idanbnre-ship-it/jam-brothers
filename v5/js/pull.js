@@ -1,5 +1,6 @@
 // Pull-to-refresh: at the top of the page, pull down and release → the app reloads (fresh data + latest version).
 // Home-screen apps on iPhone have no built-in pull-to-refresh, so we draw our own.
+import { getY } from './scroller.js';
 const THRESHOLD = 90;   // px of pull needed to refresh
 const MAX = 140;
 
@@ -23,14 +24,14 @@ export function setupPullToRefresh() {
   const reset = () => { ind.classList.add('back'); set(0); setTimeout(() => ind.classList.remove('back'), 250); };
 
   window.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || window.scrollY > 0 || blocked(e.target)) { active = false; return; }
+    if (e.touches.length !== 1 || getY() > 0 || blocked(e.target)) { active = false; return; }
     startY = e.touches[0].clientY; active = true; pull = 0;
   }, { passive: true });
 
   window.addEventListener('touchmove', (e) => {
     if (!active) return;
     const dy = e.touches[0].clientY - startY;
-    if (dy <= 0 || window.scrollY > 0) { if (pull) reset(); return; }
+    if (dy <= 0 || getY() > 0) { if (pull) reset(); return; }
     const y = dy * 0.55; // resistance
     if (y > 8 && e.cancelable) e.preventDefault(); // stop the page bounce while we pull
     set(y);

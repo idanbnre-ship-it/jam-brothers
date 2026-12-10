@@ -407,9 +407,11 @@ export const agoText = (n) => (n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n 
 export function fillToBottom(box) {
   const fit = () => {
     if (!box.isConnected) { removeEventListener('resize', fit); return; }
-    const top = box.getBoundingClientRect().top + window.scrollY;
-    const tab = document.querySelector('.tabbar')?.offsetHeight || 0;
-    box.style.minHeight = Math.max(260, Math.round(window.innerHeight - top - tab - 16)) + 'px';
+    // the scroll area ends where the tab bar starts: fill from the box's top (in the area) to its bottom
+    const sc = document.getElementById('scroller');
+    const top = box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    const pad = parseFloat(getComputedStyle(document.getElementById('view')).paddingBottom) || 0;
+    box.style.minHeight = Math.max(260, Math.floor(sc.clientHeight - top - pad)) + 'px';
   };
   fit(); requestAnimationFrame(fit); setTimeout(fit, 300);
   addEventListener('resize', fit);
