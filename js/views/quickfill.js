@@ -49,7 +49,7 @@ export function quickFill(list, onDone) {
       <div class="qf-alt">${links.rest.filter((l) => l.href !== links.first[1]).map((l) => `<a class="linkish" target="_blank" rel="noopener" href="${l.href}" data-open>${l.label}</a>`).join(' · ')}</div>
       <button class="btn primary block qf-paste" data-paste hidden>📋 הדבק ושמור</button>
       <textarea class="input qf-ta" data-ta rows="4" hidden placeholder="לחיצה ארוכה כאן ← הדבק"></textarea>
-      ${manual ? (bm ? '<p class="qf-note"><button class="linkish" data-mode>חזרה ל"שלח לג׳אם"</button></p>' : '<p class="qf-note">יש דרך מהירה יותר: <button class="linkish" data-setup>כפתור "שלח לג׳אם" בספארי</button></p>')
+      ${manual ? (bm ? '<p class="qf-note"><button class="linkish" data-mode>חזרה ל"שלח לג׳אם"</button></p>' : '')
         : '<p class="qf-note">אפשר גם סתם לגלוש באתר ולשלוח כמה שירים ברצף. הכל נכנס לבד.<br><button class="linkish" data-mode>מעדיפים להעתיק ולהדביק?</button></p>'}
       <div class="qf-foot"><button class="btn" data-skip>דלג לשיר הבא</button></div>`;
   };

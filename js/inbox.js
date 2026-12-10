@@ -12,7 +12,9 @@ import { K } from './config.js';
 
 // set once the bookmark was copied in the setup (we can't see Safari, so this is our best guess that it's there)
 const BM = K('sendbm');
-export const bookmarkReady = () => { try { return !!inboxKeys() && !!localStorage.getItem(BM); } catch { return false; } };
+// switched off: the Safari bookmark could not be set up on iOS 26, so quick fill stays on copy & paste
+export const BOOKMARK_ON = false;
+export const bookmarkReady = () => { if (!BOOKMARK_ON) return false; try { return !!inboxKeys() && !!localStorage.getItem(BM); } catch { return false; } };
 // the song quick fill is showing now: a page that matches no song by name goes to it
 let target = null;
 export const setInboxTarget = (id) => { target = id; };
