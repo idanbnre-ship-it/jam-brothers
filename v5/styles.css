@@ -1852,3 +1852,6 @@ body:has(.gal-ov) .modal-backdrop { z-index: 110; }
 .send-warn { background: color-mix(in srgb, #f5b400 16%, transparent); border: 1px solid color-mix(in srgb, #f5b400 45%, transparent); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-block: 8px; }
 .send-steps { margin: 10px 0 12px; padding-inline-start: 22px; display: grid; gap: 10px; line-height: 1.55; }
 .send-steps li::marker { font-weight: 700; }
+.sw-more { background: rgba(167,139,250,.13); border-color: rgba(167,139,250,.3); color: #ddd6fe; font-size: 1.5rem; }
+.rec-more .item.sm-red .t { color: #fca5a5; }
+.rec-more { gap: 6px; } .rec-more .item { padding-block: 6px; }

@@ -1,5 +1,5 @@
 // 🎙️ One recording player for the whole app (home "latest recordings" and the song sheet's recordings tab).
-// Row: [art] name · date · time, waveform, round ▶, share + ⋯ menu (rename, download, M4R, MP3, delete).
+// Row: [art] name · date · time, waveform, round ▶, swipe right: download · share · ⋯ עוד (sheet: rename, download, M4R, MP3, delete).
 // Swipe the row: left → delete (with "בטל" in the toast), right → download.
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
@@ -58,25 +58,18 @@ export async function restoreRec(snap) {
 export function recRow(r, i, o) {
   const bars = waveBars(r.id, o.big ? 46 : 30).map((h) => `<i style="height:${h}%"></i>`).join('');
   const ext = extOf(r), nm = safeFile(baseName(r)), u = o.url;
-  const acts = `<span class="sm-racts"><button class="sm-rb" data-share aria-label="שיתוף">📤</button>
-    <span class="sm-dd"><button class="sm-rb" data-rdd aria-label="עוד להקלטה" aria-haspopup="menu"><i class="sm-dots"></i></button><span class="sm-menu end" role="menu">
-      <button role="menuitem" data-rename>✏️ שינוי שם</button>
-      <a role="menuitem" href="${u}" download="${esc(nm)}.${ext}" data-dl>📥 הורדה (${ext.toUpperCase()})</a>
-      ${ext === 'm4a' ? `<a role="menuitem" href="${u}" download="${esc(nm)}.m4r">🔔 הורדה כרינגטון (M4R)</a>` : ''}
-      ${ext !== 'mp3' ? `<button role="menuitem" data-mp3>🎵 הורדה כ-MP3</button>` : ''}
-      <hr><button role="menuitem" class="sm-red" data-delrec>🗑️ מחיקת ההקלטה</button></span></span></span>`;
   const play = `<button class="sm-play${o.big ? '' : ' sm'}" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>`;
   const inner = o.big
     ? `<div class="sm-rp big" data-rp><audio preload="metadata" src="${u}"></audio>
-        <div class="sm-rtop"><span class="grow"><b>${esc(o.title || baseName(r))}</b><small>${esc(o.sub)}</small></span>${acts}</div>
+        <div class="sm-rtop"><span class="grow"><b>${esc(o.title || baseName(r))}</b><small>${esc(o.sub)}</small></span></div>
         <div class="sm-wave" data-wave>${bars}</div>
         <div class="sm-rctl">${play}<span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span><button class="sm-spd" data-spd>1×</button></div></div>`
     : `<div class="sm-rp rp-row" data-rp><audio preload="metadata" src="${u}"></audio>${o.lead || ''}
         <span class="grow sm-rmid"><b>${esc(o.title || baseName(r))}</b><small class="muted">${esc(o.sub)} · <span data-cur dir="ltr">–:––</span></small><span class="sm-wave sm" data-wave>${bars}</span></span>
-        ${play}${acts}</div>`;
-  // the same swipe row as the songs list (swipe.js): left reveals מחק (all the way = delete), right reveals הורדה · שיתוף
+        ${play}</div>`;
+  // the same swipe row as the songs list (swipe.js): left reveals מחק (all the way = delete), right reveals הורדה · שיתוף · עוד (the menu)
   return `<div class="swipe rsw" data-swipe="${i}" data-ri="${i}" data-rid="${esc(r.id)}">
-    <div class="sw-act sw-start"><button class="sw-btn sw-dl" data-swdl>📥<small>הורדה</small></button><button class="sw-btn sw-share" data-share>📤<small>שיתוף</small></button></div>
+    <div class="sw-act sw-start"><button class="sw-btn sw-dl" data-swdl>📥<small>הורדה</small></button><button class="sw-btn sw-share" data-share>📤<small>שיתוף</small></button><button class="sw-btn sw-more" data-rmore aria-haspopup="dialog">⋯<small>עוד</small></button></div>
     <div class="sw-act sw-end"><button class="sw-btn sw-del" data-delrec>🗑️<small>מחק</small></button></div>${inner.replace('class="sm-rp', 'class="sw-row sm-rp')}</div>`;
 }
 
@@ -120,13 +113,43 @@ export function mountRecs(root, o) {
     await o.changed();
     toastUndo(`"${baseName(r)}" נמחקה`, async () => { if (!(await restoreRec(snap))) return; await o.changed(); showBack(r.id); toast('ההקלטה חזרה ✅'); });
   };
-  const closeMenus = (except) => root.querySelectorAll('.sm-racts .sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
+  // ⋯ עוד (in the swipe): the app's sheet with the rest of the actions
+  const openMore = (r, wrap) => {
+    const ext = extOf(r), nm = safeFile(baseName(r)), u = URL.createObjectURL(r.blob);
+    modal(`<h2>${esc(baseName(r))}</h2><div class="list rec-more">
+      <button class="item" data-m="rename"><span class="art">✏️</span><span class="grow"><span class="t">שינוי שם</span></span></button>
+      <a class="item" href="${u}" download="${esc(nm)}.${ext}" data-m="dl"><span class="art">📥</span><span class="grow"><span class="t">הורדה (${ext.toUpperCase()})</span></span></a>
+      ${ext === 'm4a' ? `<a class="item" href="${u}" download="${esc(nm)}.m4r" data-m="dl"><span class="art">🔔</span><span class="grow"><span class="t">הורדה כרינגטון (M4R)</span></span></a>` : ''}
+      ${ext !== 'mp3' ? `<button class="item" data-m="mp3"><span class="art">🎵</span><span class="grow"><span class="t">הורדה כ-MP3</span></span></button>` : ''}
+      <button class="item sm-red" data-m="del"><span class="art">🗑️</span><span class="grow"><span class="t">מחיקת ההקלטה</span></span></button></div>`, (m, close) => {
+      m.onclick = (ev) => {
+        const b = ev.target.closest('[data-m]'); if (!b) return;
+        const k = b.dataset.m;
+        setTimeout(() => { close(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, k === 'dl' ? 50 : 0);
+        if (k === 'rename') rename(r); else if (k === 'mp3') mp3(r); else if (k === 'del') remove(r, wrap);
+      };
+    });
+  };
+  const rename = (r) => modal(`<h2>שם להקלטה</h2><input class="input" data-nm maxlength="80" value="${esc(baseName(r))}" aria-label="שם ההקלטה">
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`, (mm, cl) => {
+    const inp = mm.querySelector('[data-nm]');
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    const ok = async () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } r.name = `${v}.${extOf(r)}`; cl(); await store(r, 'put'); await o.changed(); toast('השם עודכן'); };
+    mm.querySelector('[data-ok]').onclick = ok;
+    inp.onkeydown = (ev) => ev.key === 'Enter' && ok();
+    mm.querySelector('[data-no]').onclick = cl;
+  });
+  const mp3 = async (r) => {
+    toast('ממיר ל-MP3… זה לוקח כמה שניות');
+    try {
+      const { toMp3 } = await import('./mp3.js');
+      const out = await toMp3(r.blob);
+      download({ ...r, blob: out, name: `${baseName(r)}.mp3` });
+      toast(`ה-MP3 מוכן (${fmtSize(out.size)}) 🎵`);
+    } catch (err) { console.warn(err); toast('ההמרה ל-MP3 לא הצליחה בטלפון הזה'); }
+  };
   root.onclick = async (e) => {
-    const dd = e.target.closest('[data-rdd]');
-    if (dd) { e.stopPropagation(); const box = dd.parentElement; closeMenus(box); box.classList.toggle('open'); return; }
-    if (e.target.closest('.sm-racts a')) { closeMenus(); return; }
-    const act = e.target.closest('[data-share], [data-swdl], [data-rename], [data-mp3], [data-delrec]');
-    closeMenus();
+    const act = e.target.closest('[data-share], [data-swdl], [data-rmore], [data-delrec]');
     if (!act) return;
     e.stopPropagation();
     const r = recOf(act);
@@ -137,32 +160,13 @@ export function mountRecs(root, o) {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: baseName(r) });
         else { download(r); }
       } catch (err) { if (err?.name !== 'AbortError') toast('השיתוף לא הצליח'); }
-    } else if (act.matches('[data-rename]')) {
-      modal(`<h2>שם להקלטה</h2><input class="input" data-nm maxlength="80" value="${esc(baseName(r))}" aria-label="שם ההקלטה">
-        <div class="row" style="margin-top:12px"><button class="btn primary" data-ok>שמירה</button><button class="btn ghost" data-no>ביטול</button></div>`, (mm, cl) => {
-        const inp = mm.querySelector('[data-nm]');
-        setTimeout(() => { inp.focus(); inp.select(); }, 60);
-        const ok = async () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } r.name = `${v}.${extOf(r)}`; cl(); await store(r, 'put'); await o.changed(); toast('השם עודכן'); };
-        mm.querySelector('[data-ok]').onclick = ok;
-        inp.onkeydown = (ev) => ev.key === 'Enter' && ok();
-        mm.querySelector('[data-no]').onclick = cl;
-      });
-    } else if (act.matches('[data-mp3]')) {
-      toast('ממיר ל-MP3… זה לוקח כמה שניות');
-      try {
-        const { toMp3 } = await import('./mp3.js');
-        const out = await toMp3(r.blob);
-        download({ ...r, blob: out, name: `${baseName(r)}.mp3` });
-        toast(`ה-MP3 מוכן (${fmtSize(out.size)}) 🎵`);
-      } catch (err) { console.warn(err); toast('ההמרה ל-MP3 לא הצליחה בטלפון הזה'); }
-    } else if (act.matches('[data-delrec]')) remove(r, act.closest('.rsw'));
+    } else if (act.matches('[data-rmore]')) openMore(r, act.closest('.rsw'));
+    else if (act.matches('[data-delrec]')) remove(r, act.closest('.rsw'));
   };
-  const outside = (e) => { if (!e.target.closest('.sm-racts')) closeMenus(); };
-  document.addEventListener('pointerdown', outside, true);
 
   // ── swipe: the app's list swipe (as in the songs list)
   const sw = setupSwipe(root, { onFullLeft: async (i, wrap) => { await remove(o.recs()[+i], wrap); return true; } });
-  return () => { sw.destroy(); document.removeEventListener('pointerdown', outside, true); };
+  return () => sw.destroy();
 }
 
 /** after "בטל": bring the restored row into view and light it up for a moment */
