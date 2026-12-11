@@ -180,6 +180,8 @@ export async function startLyricsJob(songs, added = songs.length) {
   job.running = false; job.at = Date.now();
   if (found.length) { const at = Date.now(); writeFound([...found.map((d) => ({ id: d.id, at })), ...readFound().filter((x) => !found.some((d) => d.id === x.id))]); }
   emit();
+  // redraw the page: the found songs get their 📜 and the "נוספו מילים לאחרונה" count grows
+  if (found.length) refresh();
   window.dispatchEvent(new Event('lyrics:checked'));
   // nobody is watching the banner (left the songs page): say it in a toast
   if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', () => showFound(), 8000);
