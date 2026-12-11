@@ -87,21 +87,46 @@ export async function recentFound() {
 }
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 2 ? 'עכשיו' : m < 60 ? `לפני ${m} דק׳` : m < 1440 ? `לפני ${Math.round(m / 60)} שע׳` : `לפני ${Math.round(m / 1440)} ימים`; };
 
-/** a sheet listing the songs whose lyrics were found lately; tapping one opens it (and you can browse them) */
-export async function showFound() {
+/** a sheet with two tabs: songs whose lyrics were found lately, and songs that still have no lyrics.
+ *  Tapping a song opens it (and you can browse that tab's songs). */
+export async function showFound(tab) {
   const rows = await recentFound();
-  if (!rows.length) { toast('אין שירים שנוספו להם מילים לאחרונה'); return; }
+  const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
+  if (!rows.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
+  if (!tab) tab = rows.length ? 'found' : 'miss';
   const undoable = rows.filter((r) => r.song.lyricsOnly);
-  modal(`<h2>✨ מילים שנוספו לאחרונה</h2><p class="muted small" style="margin:-4px 0 10px">נמצאו לבד, בלי אקורדים. הקישו על שיר כדי לראות.</p>
-    <div class="list lf-list">${rows.map((r) => `<div class="item" data-song="${r.song.id}">${songArt(r.song, 'sm')}<span class="grow"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}${r.song.artist ? ' · ' : ''}${ago(r.at)}</small></span><span class="muted">‹</span></div>`).join('')}</div>
-    <div class="row" style="margin-top:12px;justify-content:space-between">${undoable.length ? `<button class="btn ghost small sm-red" data-lfundo>הסר את המילים שנוספו (${undoable.length})</button>` : '<span></span>'}<button class="btn" data-close>סגור</button></div>`, (m, close) => {
+  const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="muted">‹</span></div>`;
+  const nAsk = missing.filter(askUser).length;
+  modal(`<h2>✨ מילים לשירים</h2>
+    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab">נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab">חסרות מילים (${missing.length})</button></div>
+    <div data-pane="found">
+      <p class="muted small" style="margin:8px 0 10px">נמצאו לבד, בלי אקורדים. הקישו על שיר כדי לראות.</p>
+      ${rows.length ? `<div class="list lf-list">${rows.map((r) => item(r.song, ago(r.at))).join('')}</div>` : '<p class="muted">עוד לא נוספו מילים לאחרונה.</p>'}
+    </div>
+    <div data-pane="miss">
+      <p class="muted small" style="margin:8px 0 10px">${missing.length ? 'האפליקציה ממשיכה לחפש להם לבד. שירים שהחיפוש לא מצא אפשר להשלים בהדבקה.' : 'לכל השירים יש מילים ✅'}</p>
+      ${missing.length ? `<div class="list lf-list">${missing.map((s) => item(s, askUser(s) ? 'לא נמצאו, צריך להדביק' : 'עוד מחפשים לבד')).join('')}</div>` : ''}
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <span data-act="found">${undoable.length ? `<button class="btn ghost small sm-red" data-lfundo>הסר את המילים שנוספו (${undoable.length})</button>` : ''}</span>
+      <span data-act="miss">${nAsk ? `<button class="btn primary small" data-lfqf>📋 השלמה מהירה (${nAsk})</button>` : ''}</span>
+      <button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
-    const ids = rows.map((r) => r.song.id);
-    m.querySelector('.lf-list').onclick = async (e) => {
+    const show = (t) => {
+      tab = t;
+      m.querySelectorAll('[data-lfseg] button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
+      m.querySelectorAll('[data-pane], [data-act]').forEach((x) => { x.hidden = (x.dataset.pane || x.dataset.act) !== t; });
+    };
+    m.querySelector('[data-lfseg]').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
+    show(tab);
+    m.querySelectorAll('.lf-list').forEach((l) => { l.onclick = async (e) => {
       const it = e.target.closest('[data-song]'); if (!it) return;
+      const ids = [...l.querySelectorAll('[data-song]')].map((x) => x.dataset.song);
       const { openSong } = await import('./views/song.js');
       openSong(it.dataset.song, { list: ids });
-    };
+    }; });
+    const q = m.querySelector('[data-lfqf]');
+    if (q) q.onclick = async () => { close(); const { quickFill } = await import('./views/quickfill.js'); quickFill(missing.filter(askUser), (n) => { if (n) refresh(); }); };
     const u = m.querySelector('[data-lfundo]');
     if (u) u.onclick = async () => {
       for (const r of undoable) { const f = await db.get('songs', r.song.id); if (f?.lyricsOnly) { f.sheet = ''; delete f.lyricsOnly; noAuto(f); await db.put('songs', f); } }
@@ -157,7 +182,7 @@ export async function startLyricsJob(songs, added = songs.length) {
   emit();
   window.dispatchEvent(new Event('lyrics:checked'));
   // nobody is watching the banner (left the songs page): say it in a toast
-  if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', showFound, 8000);
+  if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', () => showFound(), 8000);
   return true;
 }
 const ST = { wait: ['ממתין', 'lj-wait'], look: ['מחפש מילים…', 'lj-look'], found: ['✓ נמצאו מילים', 'lj-ok'], none: ['לא נמצאו · אפשר להדביק', 'lj-no'] };
@@ -207,7 +232,7 @@ export async function fillLyrics(force = false) {
       refresh();
       const at = Date.now();
       writeFound([...done.map((d) => ({ id: d.id, at })), ...readFound().filter((x) => !done.some((d) => d.id === x.id))]);
-      toastAct(done.length === 1 ? `✨ נמצאו מילים ל"${done[0].title}"` : `✨ נמצאו מילים ל-${done.length} שירים`, 'הצג', showFound, 8000);
+      toastAct(done.length === 1 ? `✨ נמצאו מילים ל"${done[0].title}"` : `✨ נמצאו מילים ל-${done.length} שירים`, 'הצג', () => showFound(), 8000);
     }
   } finally { busy = false; }
   return done.length;

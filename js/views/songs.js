@@ -187,7 +187,7 @@ export async function renderSongs(el, _p, query) {
   LJ.then(async ({ recentFound, showFound }) => {
     const n = (await recentFound()).length, b = el.querySelector('[data-lf]'); if (!n || !b) return;
     b.querySelector('[data-lfn]').textContent = n === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${n} שירים נוספו מילים לאחרונה`;
-    b.hidden = false; b.onclick = showFound;
+    b.hidden = false; b.onclick = () => showFound();
   });
   // filter & sort: a small menu hanging from the bar; tapping outside closes it
   const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');
