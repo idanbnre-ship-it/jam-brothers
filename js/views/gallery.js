@@ -44,7 +44,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       <div class="gal-pill" data-pill><i class="gp-g l" data-gl></i><i class="gp-g r" data-gr></i>
         <button class="gp-end r" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
         <button class="gp-end l" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
-        <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
+        <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}<svg class="k-grip" viewBox="0 0 12 18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></g></svg>${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
     <div class="gal-tray" data-tray role="button" tabindex="0" aria-label="הבחירות שלי"><small>התור</small><b class="gal-tc" data-tc>0</b><span class="gal-mini" data-mini></span><span class="gal-car" aria-hidden="true">▴</span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -123,7 +123,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     const yp = Math.max(0, p), np = Math.max(0, -p);
     knob.style.transform = `translateX(${p * half}px)`;
     yesB.style.setProperty('--p', yp); noB.style.setProperty('--p', np);
-    $('[data-gr]').style.width = `${yp * 50}%`; $('[data-gl]').style.width = `${np * 50}%`;
+    // the trail: a capsule from the centre that wraps the knob, its round end concentric with the knob
+    const off = p * half, R = 24;
+    $('[data-gr]').style.width = `${yp ? off + R : 0}px`; $('[data-gl]').style.width = `${np ? -off + R : 0}px`;
     const now = yp >= 1 ? 1 : np >= 1 ? -1 : 0;
     knob.dataset.st = now > 0 ? 'yes' : now < 0 ? 'no' : '';
     yesB.classList.toggle('full', now > 0); noB.classList.toggle('full', now < 0);
