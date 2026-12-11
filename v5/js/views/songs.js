@@ -86,14 +86,14 @@ export async function renderSongs(el, _p, query) {
     const rowHtml = (r) => {
       const s = r.song;
       const isNew = fresh.includes(s.id);
-      // the row stays light: no play count, the heart lives in the swipe (right), delete in the swipe (left)
+      // the row stays light: no play count; the heart opens the stars line (and is in the right swipe), delete in the left swipe
       // each piece in its own <bdi>, so an English artist name can't drag the Hebrew/number parts out of order
       const meta = [view.group ? '' : s.artist, s.sheet ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : '']
         .filter(Boolean).map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ');
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
-        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}<span class="rate-line"><button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button><i class="rl-sep" aria-hidden="true"></i>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span></span>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
     };
     const NO_ARTIST = 'בלי אמן';
