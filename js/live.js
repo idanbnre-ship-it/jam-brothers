@@ -40,7 +40,7 @@ async function payload(d) {
   const next = ses.queue[0] && await db.get('songs', ses.queue[0].songId);
   // the whole queue too (titles and artists), so guests can see what's coming
   const q = [];
-  for (const x of ses.queue.slice(0, 15)) { const s = await db.get('songs', x.songId); if (s) q.push([s.title, s.artist || '']); }
+  for (const x of ses.queue.slice(0, 15)) { const s = await db.get('songs', x.songId); if (s) q.push([s.title, s.artist || '', s.id]); }
   return {
     v: 1, at: Date.now(),
     ...(now ? { id: now.id, t: now.title, a: now.artist || '', he: now.lang === 'he', s: sheetOf(now), tr: now.transpose || 0 } : { idle: 1 }),
@@ -57,6 +57,30 @@ async function publish(code, obj) {
   if (!r.ok) throw new Error('relay ' + r.status);
 }
 
+// every song in the queue also gets its own message (its own topic), so guests can browse ahead and read it
+const songTopic = (code, id) => topic(code) + '-' + id;
+const songMsg = (s) => ({ v: 1, at: Date.now(), id: s.id, t: s.title, a: s.artist || '', he: s.lang === 'he', s: sheetOf(s), tr: s.transpose || 0 });
+const sent = new Map(); // song id → what was sent (so each song goes out once, and again only if it changed)
+async function publishSongs(code, ses) {
+  for (const x of ses.queue.slice(0, 15)) {
+    const s = await db.get('songs', x.songId); if (!s) continue;
+    const m = songMsg(s), sig = JSON.stringify([m.s, m.tr, m.t, m.a]);
+    if (sent.get(s.id) === sig) continue;
+    sent.set(s.id, sig);
+    let msg = await pack(m);
+    if (msg.length > MAX) msg = await pack({ ...m, s: '', long: 1 });
+    try { const r = await fetch(RELAY + songTopic(code, s.id), { method: 'POST', body: msg }); if (!r.ok) throw 0; } catch { sent.delete(s.id); }
+  }
+}
+/** Guest: the song's own message (the last one sent for it), or null. */
+export async function fetchSong(code, id) {
+  try {
+    const r = await fetch(`${RELAY}${songTopic(code, id)}/json?poll=1&since=12h`);
+    const lines = (await r.text()).trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x?.event === 'message');
+    return lines.length ? await unpack(lines[lines.length - 1].message) : null;
+  } catch { return null; }
+}
+
 let lastSig = '', lastCode = '';
 /** Called after every save of the jam draft: send when the song (or its lyrics / key) changed. */
 async function onStored(force = false) {
@@ -66,12 +90,14 @@ async function onStored(force = false) {
     if (lastCode) { const c = lastCode; lastCode = ''; lastSig = ''; publish(c, { v: 1, end: 1, at: Date.now() }).catch(() => {}); }
     return;
   }
+  if (code !== lastCode) sent.clear();
   lastCode = code;
   const p = await payload(d);
   const sig = JSON.stringify([p.id, p.s, p.tr, p.n, p.idle, p.q, p.ql]);
-  if (!force && sig === lastSig) return;
+  if (!force && sig === lastSig) { publishSongs(code, d.ses); return; } // a queued song's lyrics may have changed
   lastSig = sig;
   try { await publish(code, p); } catch { lastSig = ''; /* offline: the next save tries again */ }
+  publishSongs(code, d.ses);
 }
 export const resend = () => onStored(true);
 
