@@ -78,8 +78,8 @@ const mapTrack = (t) => t && t.type === 'track' && ({
   source: 'spotify',
 });
 
-export async function search(q) {
-  const j = await api(`/search?${new URLSearchParams({ q, type: 'track', limit: '8' })}`);
+export async function search(q, limit = 8) {
+  const j = await api(`/search?${new URLSearchParams({ q, type: 'track', limit: String(Math.min(limit, 50)) })}`);
   return (j.tracks?.items || []).map(mapTrack).filter(Boolean);
 }
 

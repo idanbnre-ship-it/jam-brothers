@@ -77,11 +77,13 @@ export async function searchLocal(q) {
   const byName = [...mine, ...lib].filter((s) => norm(s.title + ' ' + s.artist).includes(nq));
   // our songs whose lyrics have these words (after the name matches)
   const byWords = mine.filter((s) => !byName.includes(s)).map((s) => ({ ...s, hit: lyricHit(s, q) })).filter((s) => s.hit);
-  return [...byName.slice(0, 6), ...byWords.slice(0, 6)];
+  // an artist's name brings all their songs we have (not just the first few)
+  const artistQ = byName.some((x) => norm(x.artist) === nq || norm(x.artist).includes(nq));
+  return [...byName.slice(0, artistQ ? 40 : 6), ...byWords.slice(0, 6)];
 }
 
 // iTunes Search API via JSONP (works without CORS, no key needed) – the default autocomplete before Spotify is connected.
-function itunes(q) {
+function itunes(q, limit = 8) {
   return new Promise((resolve, reject) => {
     const cb = 'itunes_cb_' + Math.random().toString(36).slice(2);
     const script = document.createElement('script');
@@ -92,14 +94,19 @@ function itunes(q) {
       resolve((j.results || []).map((t) => ({ title: t.trackName, artist: t.artistName, artwork: t.artworkUrl100?.replace('100x100', '120x120'), source: 'itunes' })));
     };
     script.onerror = () => { done(); reject(new Error('network')); };
-    script.src = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: 'song', limit: '8', country: 'IL', callback: cb })}`;
+    script.src = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: 'song', limit: String(limit), country: 'IL', callback: cb })}`;
     document.head.appendChild(script);
   });
 }
 
-export async function searchOnline(q) {
-  if (spotify.isConnected()) { try { return await spotify.search(q); } catch (e) { console.warn(e); } }
-  return itunes(q);
+// asks for many results: an artist's name ("ניר כנען") should bring a good part of their songs, not 8.
+// The same song appears several times (album, single, live): keep one of each.
+export async function searchOnline(q, max = 30) {
+  let list = null;
+  if (spotify.isConnected()) { try { list = await spotify.search(q, 50); } catch (e) { console.warn(e); } }
+  if (!list) list = await itunes(q, 50);
+  const seen = new Set();
+  return list.filter((s) => { const k = songKey(s.title, s.artist); if (!s.title || seen.has(k)) return false; seen.add(k); return true; }).slice(0, max);
 }
 
 /** Album cover for a song that has none: one iTunes lookup per song, remembered (misses too), saved onto our copy of the song. */
