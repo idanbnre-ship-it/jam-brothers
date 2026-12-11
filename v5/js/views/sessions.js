@@ -35,7 +35,7 @@ export async function renderPastJams(el, savedId) {
       ${lastSongs.length ? `<div class="hb-mini">${lastSongs.slice(0, 5).map((s) => songArt(s)).join('')}${lastSongs.length > 5 ? `<span class="art hb-more">+${lastSongs.length - 5}</span>` : ''}</div>` : ''}
       <div class="hb-acts">${lastSongs.length ? '<button class="btn primary hb-go" data-wrapped>✨ לסיכום הג׳אם</button>' : ''}<a class="btn hb-sec" href="#/session/${last.id}">פרטים</a></div>
     </div>` : '';
-  el.innerHTML = `${hero}<div class="row hb-quiet" style="margin-bottom:14px"><a class="btn grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a></div>
+  el.innerHTML = `${hero}<div class="row hb-quiet" style="margin-bottom:14px"><a class="btn grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a>${st.sessions.length ? '<button class="btn" data-pick>🗑️ מחיקה</button>' : ''}</div>
     <div data-backup-banner></div>
     ${rest.length ? `<h2 class="section-title">📚 ג׳אמים קודמים יותר</h2>` : ''}
     ${rest.length ? `<div class="list">${rest.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
@@ -45,12 +45,51 @@ export async function renderPastJams(el, savedId) {
       ${s.id === savedId ? '<span class="badge gold">חדש ✨</span>' : ''}<span class="badge">${(s.entries || []).length} 🎵</span>${recCount[s.id] ? `<span class="badge gold">${recCount[s.id]} 🎙️</span>` : ''}${mediaCount[s.id] - (recCount[s.id] || 0) > 0 ? `<span class="badge">${mediaCount[s.id] - (recCount[s.id] || 0)} 📷</span>` : ''}
     </a>`).join('')}</div>` : last ? '' : '<div class="card empty"><span class="big">📚</span>עוד אין ג׳אמים שמורים. בסוף ג׳אם לוחצים "סיום ושמירת הג׳אם" והוא יופיע כאן.</div>'}`;
   el.querySelector('[data-wrapped]')?.addEventListener('click', () => wrapped(last.id));
+  el.querySelector('[data-pick]')?.addEventListener('click', () => pickToDelete(el, st, recCount, mediaCount, savedId));
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
   if (savedId) {
     el.querySelector(`[data-sid="${savedId}"]`)?.scrollIntoView({ block: 'center' });
     history.replaceState(null, '', '#/jam?tab=past');
   }
+}
+
+/** Delete several jams at once: tick them, then one confirmation for all (their photos and recordings go too). */
+function pickToDelete(el, st, recCount, mediaCount, savedId) {
+  const picked = new Set();
+  const songsOf = (s) => (s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean);
+  el.innerHTML = `<div class="row" style="align-items:center;margin-bottom:10px"><b class="grow">בחרו ג׳אמים למחיקה</b><button class="btn small" data-all>בחר הכל</button></div>
+    <div class="list del-list">${st.sessions.map((s) => `<label class="item del-row" data-sid="${s.id}"><input type="checkbox" class="del-ck" value="${s.id}">
+      <span class="grow"><span class="t">${fmtDate(s.date)}</span><span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${songsOf(s).slice(0, 4).map((t) => `<bdi>${esc(t)}</bdi>`).join(', ') || 'אין שירים'}</span></span>
+      <span class="badge">${(s.entries || []).length} 🎵</span>${mediaCount[s.id] ? `<span class="badge gold">${mediaCount[s.id]} 📎</span>` : ''}</label>`).join('')}</div>
+    <div class="save-bar" style="margin-top:14px"><button class="btn danger big grow" data-delpicked disabled>מחיקה</button><button class="btn big" data-cancelpick>ביטול</button></div>`;
+  const sync = () => {
+    const b = el.querySelector('[data-delpicked]');
+    b.disabled = !picked.size; b.textContent = picked.size ? `🗑️ מחיקת ${picked.size === 1 ? 'ג׳אם אחד' : `${picked.size} ג׳אמים`}` : 'מחיקה';
+    el.querySelector('[data-all]').textContent = picked.size === st.sessions.length ? 'נקה בחירה' : 'בחר הכל';
+    el.querySelectorAll('.del-row').forEach((r) => r.classList.toggle('on', picked.has(r.dataset.sid)));
+  };
+  el.onchange = (e) => { const c = e.target.closest('.del-ck'); if (!c) return; if (c.checked) picked.add(c.value); else picked.delete(c.value); sync(); };
+  el.onclick = async (e) => {
+    if (e.target.closest('[data-all]')) {
+      const all = picked.size !== st.sessions.length;
+      el.querySelectorAll('.del-ck').forEach((c) => { c.checked = all; if (all) picked.add(c.value); else picked.delete(c.value); });
+      sync(); return;
+    }
+    if (e.target.closest('[data-cancelpick]')) { el.onclick = el.onchange = null; renderPastJams(el, savedId); return; }
+    if (e.target.closest('[data-delpicked]') && picked.size) {
+      const n = picked.size, files = [...picked].reduce((a, id) => a + (mediaCount[id] || 0), 0);
+      if (!(await confirmDialog(`למחוק ${n === 1 ? 'ג׳אם אחד' : `${n} ג׳אמים`}${files ? ` וכל התיעוד שלהם (${files === 1 ? "קובץ אחד" : `${files} קבצים`})` : ''}? אי אפשר לבטל את זה.`, `כן, למחוק ${n === 1 ? 'אותו' : 'את כולם'}`))) return;
+      for (const id of picked) {
+        for (const m of await db.byIndex('media', 'sessionId', id)) await db.del('media', m.id);
+        await db.del('sessions', id);
+      }
+      el.onclick = el.onchange = null;
+      toast(n === 1 ? 'הג׳אם נמחק' : `${n} ג׳אמים נמחקו`);
+      renderPastJams(el, null);
+    }
+  };
+  void recCount;
 }
 
 export async function renderSession(el, id) {
