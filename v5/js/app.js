@@ -41,8 +41,13 @@ const routes = [
   [/^\/random$/, renderRandom, 'songs', 'מה ננגן?', true],
 ];
 
+// someone who opened a live jam link (#/live?c=…) gets only that screen: no tabs, no other screens, nothing of the app
+const GUEST = /^#\/live(\?|$)/.test(location.hash) ? location.hash : '';
+if (GUEST) document.body.classList.add('guest');
+
 let cleanup = null;
 async function route(keepModal = false) {
+  if (GUEST && !/^#\/live(\?|$)/.test(location.hash)) { location.replace(GUEST); return; }
   try { cleanup?.(); } catch (e) { console.warn(e); }
   cleanup = null;
   if (keepModal !== true) $('#modal-root').innerHTML = '';
@@ -106,6 +111,7 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   catch (e) { toast('חיבור ספוטיפיי נכשל: ' + e.message); }
   await route();
   hideSplash();
+  if (GUEST) { setupUpdates(); return; } // the guest screen needs none of the app's background parts
   navigator.storage?.persist?.();
   setupUpdates();
   setupPullToRefresh();

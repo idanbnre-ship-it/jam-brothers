@@ -1,6 +1,7 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
 import * as db from '../db.js';
+import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
 import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
@@ -484,7 +485,7 @@ export function playMode(song, onClose) {
   const text = song.sheet || (song.sections || []).map((s) => `${s.name ? s.name + ':' : ''}\n${s.chords}`).join('\n\n');
   let speed = song.scrollSpeed ?? 20; // px per second
   let font = song.fontSize ?? 22;
-  let transpose = song.transpose || 0, playing = false, raf = 0, lastT = 0, acc = 0;
+  let transpose = song.transpose || 0;
 
   const ov = document.createElement('div');
   ov.className = 'play-mode';
@@ -518,23 +519,8 @@ export function playMode(song, onClose) {
     $('[data-tval]').textContent = transpose > 0 ? '+' + transpose : transpose;
   };
   const persist = () => { song.scrollSpeed = speed; song.fontSize = font; if (transpose) song.transpose = transpose; else delete song.transpose; db.put('songs', song); };
-  const step = (t) => {
-    if (!playing) return;
-    if (lastT) {
-      acc += ((t - lastT) / 1000) * speed;
-      if (acc >= 1) { const px = Math.floor(acc); scroller.scrollTop += px; acc -= px; }
-      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) setPlaying(false);
-    }
-    lastT = t;
-    raf = requestAnimationFrame(step);
-  };
-  async function setPlaying(on) {
-    playing = on;
-    $('[data-toggle]').textContent = on ? '❚❚' : '▶';
-    cancelAnimationFrame(raf);
-    lastT = 0;
-    if (on) raf = requestAnimationFrame(step);
-  }
+  const auto = autoScroll(scroller, $('[data-toggle]'), () => speed);
+  const setPlaying = (on) => auto.set(on);
   // keep the screen awake the whole time this view is open (even before pressing play)
   holdAwake('play');
 
@@ -594,18 +580,12 @@ export function playMode(song, onClose) {
     ov.remove();
   };
   $('[data-x]').onclick = close;
-  $('[data-toggle]').onclick = () => setPlaying(!playing);
   $('[data-speed]').oninput = (e) => { speed = +e.target.value; };
   $('[data-speed]').onchange = persist;
   $('[data-fup]').onclick = () => { font = Math.min(44, font + 2); draw(); persist(); };
   $('[data-fdown]').onclick = () => { font = Math.max(14, font - 2); draw(); persist(); };
   $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; draw(); persist(); };
   $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; draw(); persist(); };
-  // tap on the lyrics = pause / resume (handy while playing)
-  scroller.addEventListener('click', () => setPlaying(!playing));
-  // manual dragging pauses auto-scroll briefly
-  scroller.addEventListener('touchstart', () => { if (playing) { cancelAnimationFrame(raf); lastT = 0; } }, { passive: true });
-  scroller.addEventListener('touchend', () => { if (playing) raf = requestAnimationFrame(step); }, { passive: true });
   window.addEventListener('hashchange', close, { once: true });
   draw();
 }

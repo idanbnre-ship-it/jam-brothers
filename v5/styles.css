@@ -1953,3 +1953,16 @@ body:has(.qf) .modal-backdrop { z-index: 110; }
 .lj-no .lj-st { color: #fca5a5; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .qf-ban[hidden] { display: none; }
+
+/* guest of a live jam link: only the live screen, nothing of the app behind it */
+body.guest #scroller, body.guest .tabbar { display: none !important; }
+.live-view .lv-qs { bottom: 0; max-height: 70%; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.live-view .lv-qi { width: 100%; font: inherit; color: var(--text); text-align: start; cursor: pointer; }
+.live-view .lv-qi:disabled { cursor: default; opacity: .7; }
+.live-view .lv-qi.at { outline: 2px solid rgba(167,139,250,.7); outline-offset: -2px; }
+.lv-back { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 14px; border: 0; border-bottom: 1px solid var(--line); background: rgba(245,158,11,.12); color: var(--text); font: inherit; font-size: .9rem; text-align: start; cursor: pointer; }
+.lv-back[hidden] { display: none; }
+.lv-back b { font-weight: 700; }
+.lv-back em { font-style: normal; color: #f59e0b; font-weight: 700; flex: none; }
+.lv-back .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; flex: none; }
