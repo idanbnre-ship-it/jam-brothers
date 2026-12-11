@@ -169,10 +169,10 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
-    ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}</summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}
+    ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}<a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a></summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}
       <input type="file" accept="image/*" multiple data-file data-pick="image" hidden><input type="file" accept="video/*" multiple data-file data-pick="video" hidden><input type="file" accept="audio/*" multiple data-file data-pick="audio" hidden>
       ${docMedia.length ? `<div class="doc-thumbs">${docMedia.slice(0, 4).map((m, i) => tile(m, url(m), `data-di="${i}" aria-label="פתיחה"`)).join('')}</div>
-      <div class="doc-sum"><a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a>
+      <div class="doc-sum"><span></span>
         ${rec.mr ? '<button class="btn small rec-on" data-rec>⏹️ <span data-rectime>0:00</span></button>' : '<button class="btn primary small" data-docadd><span class="plus">+</span> הוספה</button>'}</div>`
       : `<div class="doc-acts">
         <button class="btn" data-pickbtn="image">📷 תמונה</button>
