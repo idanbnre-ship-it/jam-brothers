@@ -250,7 +250,7 @@ export async function renderSongs(el, _p, query) {
     }
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
-  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', onDone: () => {}, onClose: () => setTimeout(flush), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
+  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', foldLabel: 'כבר ברשימת השירים שלך', onDone: () => {}, onClose: () => setTimeout(flush), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');
