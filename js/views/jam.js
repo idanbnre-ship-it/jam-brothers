@@ -6,7 +6,8 @@ import { getY, setY, scrollByY } from '../scroller.js';
 import { computeStats } from '../store.js';
 import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
-import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue } from '../jamdraft.js';
+import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
+import { toastUndo } from '../recplayer.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
@@ -44,6 +45,7 @@ export async function renderJam(el, _p, query) {
 
   const d = await loadDraft();
   const ses = d.ses;
+  settleTryOuts(d).catch(() => {}); // a song tried out last time and played a minute joins the collection
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
   let alive = true, tick = null, closed = false, moreOpen = false, docOpen = false, swapping = false, busy = false;
@@ -67,6 +69,36 @@ export async function renderJam(el, _p, query) {
     await saveDraft(d);
     const ls = el.querySelector('[data-lastsave]');
     if (ls) ls.textContent = fmtSaved(d.savedAt);
+  };
+
+  // the words of a song, full screen; a song without words gets them looked up on the spot, else its sheet opens to paste
+  const openLyrics = async (id) => {
+    const s = await db.get('songs', id); if (!s) return;
+    if (s.sheet || s.sections?.length) { playMode(s); return; }
+    toast('מחפש מילים…');
+    let txt = '';
+    try { txt = await (await import('../autolyrics.js')).findLyrics(s); } catch { /* offline */ }
+    const f = await db.get('songs', id);
+    if (txt && f && !String(f.sheet || '').trim()) { f.sheet = txt; f.lyricsOnly = true; await db.put('songs', f); playMode(f); }
+    else openSong(id, { focus: 'lyrics' });
+  };
+  // "אסף התחיל לנגן": tapping a song in the search plays it now and opens its words. Undo puts everything back.
+  // A song that wasn't in the collection joins it only after a minute of playing (settleTryOuts).
+  const playFromSearch = async (song, isNew) => {
+    if (ses.now?.songId === song.id) { await openLyrics(song.id); return; }
+    const before = { now: ses.now ? { ...ses.now } : null, entries: ses.entries.length, queue: ses.queue.map((x) => ({ ...x })) };
+    if (isNew) { const f = await db.get('songs', song.id); if (f) { f.removed = true; f.removedAt = new Date().toISOString(); f.tryOut = Date.now(); await db.put('songs', f); } }
+    if (rec.mr) stopRec();
+    playNow(d, song.id, 'me'); await save(); await draw(); setY(0, true);
+    setTimeout(() => settleTryOuts().catch(() => {}), TRY_MS + 1500);
+    await openLyrics(song.id);
+    toastUndo(`מנגנים עכשיו: ${song.title}`, async () => {
+      document.querySelector('.play-mode [data-x]')?.click();
+      document.querySelector('.song-modal [data-close]')?.click();
+      ses.now = before.now; ses.entries.length = before.entries; ses.queue = before.queue;
+      if (isNew) { const f = await db.get('songs', song.id); if (f?.tryOut) { delete f.tryOut; await db.put('songs', f); } } // stays out of the list
+      await save(); await draw(); toast('בוטל, חזרנו לשיר הקודם');
+    }, 7000);
   };
 
   async function draw() {
@@ -197,11 +229,12 @@ export async function renderJam(el, _p, query) {
 
     wireTiles(el);
     if (prevSearch) el.querySelector('[data-search]').replaceWith(prevSearch);
-    else songSearch(el.querySelector('[data-search]'), async (song) => {
+    else songSearch(el.querySelector('[data-search]'), async (song, how = {}) => {
+      if (!how.keep) { await playFromSearch(song, how.isNew); return; } // tap on the song itself: play it now (＋ = queue)
       if (!enqueue(d, song.id, 'me')) { toast(ses.now?.songId === song.id ? 'זה השיר שמנגנים עכשיו' : 'השיר כבר בתור'); return; }
       await save(); await draw();
-    }, 'חפשו שיר והוסיפו לתור…', {
-      multi: true,
+    }, 'שם, אמן או מילים…', {
+      multi: true, hintTitle: 'מה מנגנים?', hint: 'לחיצה על שיר: מנגנים אותו עכשיו והמילים נפתחות · ＋ מוסיף לתור',
       taken: () => new Set([ses.now?.songId, ...ses.queue.map((q) => q.songId)].filter(Boolean)), takenLabel: 'כבר בג׳אם',
       onRemove: async (song) => { ses.queue = ses.queue.filter((x) => x.songId !== song.id); await save(); await draw(); },
     });
@@ -401,7 +434,7 @@ export async function renderJam(el, _p, query) {
       swapping = false;
       setY(0, true); return;
     }
-    if (q('[data-lyrics]')) { const s = await db.get('songs', q('[data-lyrics]').dataset.lyrics); if (s.sheet || s.sections?.length) playMode(s); else openSong(s.id, { focus: 'lyrics' }); return; }
+    if (q('[data-lyrics]')) { await openLyrics(q('[data-lyrics]').dataset.lyrics); return; }
     if (q('[data-by]')) {
       const i = +q('[data-by]').dataset.by;
       ses.queue[i].by = BY[(BY.indexOf(ses.queue[i].by || '') + 1) % BY.length];

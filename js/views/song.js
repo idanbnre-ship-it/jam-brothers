@@ -515,7 +515,13 @@ export function playMode(song, onClose) {
     $('[data-sheet]').style.fontSize = font + 'px';
     $('[data-tval]').textContent = transpose > 0 ? '+' + transpose : transpose;
   };
-  const persist = () => { song.scrollSpeed = speed; song.fontSize = font; if (transpose) song.transpose = transpose; else delete song.transpose; db.put('songs', song); };
+  // saves only this view's own settings onto the stored song (never an old copy of the rest of it)
+  const persist = async () => {
+    const cur = (await db.get('songs', song.id)) || song;
+    cur.scrollSpeed = speed; cur.fontSize = font; if (transpose) cur.transpose = transpose; else delete cur.transpose;
+    Object.assign(song, { scrollSpeed: speed, fontSize: font, transpose: cur.transpose });
+    await db.put('songs', cur);
+  };
   const auto = autoScroll(scroller, $('[data-toggle]'), () => speed);
   const setPlaying = (on) => auto.set(on);
   // keep the screen awake the whole time this view is open (even before pressing play)
@@ -568,7 +574,11 @@ export function playMode(song, onClose) {
   $('[data-spause]').onclick = () => togglePause();
   $('[data-sstop]').onclick = async () => { const item = await stopRec(); if (item) openRecSheet(item, song); };
   $('[data-recchip]').onclick = () => openRecSheet();
+  let shut = false;
   const close = () => {
+    // once only: the hashchange listener below must not fire a second close later and save a stale copy of the song
+    if (shut) return; shut = true;
+    window.removeEventListener('hashchange', close);
     offRec();
     setPlaying(false); persist();
     releaseAwake('play');

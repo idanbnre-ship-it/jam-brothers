@@ -18,7 +18,7 @@ export async function ensureSong(s) {
     let changed = false;
     for (const k of ['spotifyId', 'spotifyUri', 'artwork']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
     if (!ex.sections?.length && s.sections?.length) { ex.sections = s.sections; changed = true; }
-    if (ex.removed) { delete ex.removed; delete ex.removedAt; changed = true; }
+    if (ex.removed) { delete ex.removed; delete ex.removedAt; delete ex.tryOut; changed = true; }
     if (changed) await db.put('songs', ex);
     return ex;
   }
