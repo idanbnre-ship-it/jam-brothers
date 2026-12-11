@@ -46,7 +46,7 @@ export async function renderJam(el, _p, query) {
   const ses = d.ses;
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
-  let alive = true, tick = null, closed = false, moreOpen = false, swapping = false, busy = false;
+  let alive = true, tick = null, closed = false, moreOpen = false, docOpen = false, swapping = false, busy = false;
   const rec = { mr: null, stream: null, t0: 0 };
   const urls = [];
 
@@ -109,6 +109,7 @@ export async function renderJam(el, _p, query) {
     const prevSearch = el.querySelector('[data-search]');
     const people = ses.people || [];
     const knownPeople = [...new Set([names.partner, ...st.sessions.flatMap((x) => x.people || [])].filter(Boolean))].filter((n) => !people.includes(n)).slice(0, 8);
+    const docCounts = () => `<span class="muted small">${[['image', '📷'], ['video', '🎥'], ['audio', '🎙️']].map(([t, ic]) => { const n = docMedia.filter((m) => m.type === t).length; return n ? `${ic} ${n}` : ''; }).filter(Boolean).join(' · ')}</span>`;
     const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
 
     el.innerHTML = tabs(false) + `
@@ -168,10 +169,10 @@ export async function renderJam(el, _p, query) {
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
-    <div class="card doc-card"><h2>📎 תיעוד${d.media.length ? '<span class="spacer"></span><a class="top-all" href="#/media?s=' + esc(ses.id) + '">לכל התיעוד ←</a>' : ' – תמונות, וידאו והקלטות'}</h2>
+    ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}</summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}
       <input type="file" accept="image/*" multiple data-file data-pick="image" hidden><input type="file" accept="video/*" multiple data-file data-pick="video" hidden><input type="file" accept="audio/*" multiple data-file data-pick="audio" hidden>
       ${docMedia.length ? `<div class="doc-thumbs">${docMedia.slice(0, 4).map((m, i) => tile(m, url(m), `data-di="${i}" aria-label="פתיחה"`)).join('')}</div>
-      <div class="doc-sum"><span class="muted small">${[['image', '📷'], ['video', '🎥'], ['audio', '🎙️']].map(([t, ic]) => { const n = docMedia.filter((m) => m.type === t).length; return n ? `${ic} ${n}` : ''; }).filter(Boolean).join(' · ')}</span>
+      <div class="doc-sum"><a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a>
         ${rec.mr ? '<button class="btn small rec-on" data-rec>⏹️ <span data-rectime>0:00</span></button>' : '<button class="btn primary small" data-docadd><span class="plus">+</span> הוספה</button>'}</div>`
       : `<div class="doc-acts">
         <button class="btn" data-pickbtn="image">📷 תמונה</button>
@@ -180,7 +181,7 @@ export async function renderJam(el, _p, query) {
         <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec>${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
       </div>
       <p class="muted small" style="margin:8px 0 0">הכל נשמר על הטלפון שלכם.</p>`}
-    </div>
+    ${docMedia.length ? '</details>' : '</div>'}
 
     <details class="card more-details" data-more ${moreOpen ? 'open' : ''}><summary>📋 פרטים נוספים${moreSummary()}</summary>
       <div class="field-block"><div class="lbl">📍 איפה מנגנים?</div>
@@ -225,6 +226,7 @@ export async function renderJam(el, _p, query) {
       });
     };
     el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
+    el.querySelector('[data-docfold]')?.addEventListener('toggle', (ev) => { docOpen = ev.target.open; });
     setupDrag(el.querySelector('[data-queue]'));
   }
 
