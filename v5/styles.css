@@ -1720,9 +1720,9 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .gp-knob { position: absolute; z-index: 2; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); background: var(--card); color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,.5); display: grid; place-items: center; cursor: grab; touch-action: none; transition: transform .35s cubic-bezier(.3,1.5,.5,1), background .2s, width .2s, height .2s, margin .2s; }
 .gp-knob > * { grid-area: 1 / 1; transition: opacity .15s, transform .25s cubic-bezier(.3,1.6,.5,1); }
 .gp-knob .k-undo { width: 17px; height: 17px; }
-.gp-knob .k-grip { width: 12px; height: 18px; opacity: 0; transform: scale(.5); }
+.gp-knob .k-grip { width: 9px; height: 13px; opacity: 0; transform: scale(.5); }
 .gal-pill.dragging .gp-knob:not([data-st=yes]):not([data-st=no]) .k-undo { opacity: 0; transform: scale(.5); }
-.gal-pill.dragging .gp-knob:not([data-st=yes]):not([data-st=no]) .k-grip { opacity: 1; transform: none; color: var(--text); }
+.gal-pill.dragging .gp-knob:not([data-st=yes]):not([data-st=no]) .k-grip { opacity: .55; transform: none; color: var(--text); }
 .gp-knob .hi-anim, .gp-end .hi-anim, .gal-res .hi-anim { display: grid !important; place-items: center; }
 .gp-knob .hi-anim svg, .gp-end .hi-anim svg, .gal-res .hi-anim svg { width: 100%; height: 100%; }
 .gp-knob .k-yes, .gp-knob .k-no { opacity: 0; transform: scale(.4); width: 22px; height: 22px; stroke-width: 2.4; }
