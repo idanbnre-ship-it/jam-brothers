@@ -1975,3 +1975,4 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .del-row { cursor: pointer; }
 .del-row.on { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.08); }
 .del-ck { width: 22px; height: 22px; flex: none; accent-color: #ef4444; margin: 0; }
+.del-side { display: grid; gap: 2px; flex: none; text-align: end; font-size: .78rem; color: var(--muted); white-space: nowrap; }

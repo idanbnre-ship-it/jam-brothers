@@ -1,6 +1,6 @@
 import * as db from '../db.js';
 import { computeStats, todayISO, toggleFavorite } from '../store.js';
-import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog, agoText, daysAgo } from '../ui.js';
+import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog, agoText, daysAgo, modal } from '../ui.js';
 import { streakWeeks, wrapped } from '../celebrate.js';
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
@@ -54,14 +54,55 @@ export async function renderPastJams(el, savedId) {
   }
 }
 
-/** Delete several jams at once: tick them, then one confirmation for all (their photos and recordings go too). */
+// how long a jam lasted: from its start to its end (older jams have no end saved: up to the last song's start, "כ-")
+function jamLength(s) {
+  const ats = (s.entries || []).map((e) => e.at).filter(Boolean).sort();
+  const start = s.startedAt || ats[0], end = s.endedAt || ats[ats.length - 1];
+  if (!start || !end) return '';
+  const m = Math.max(0, Math.round((new Date(end) - new Date(start)) / 60e3));
+  const t = m < 60 ? `${m} דק׳` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} שע׳`;
+  return (s.endedAt ? '' : 'כ-') + t;
+}
+
+/** Deletes jams after one question. With files: keep them (they move to "אחר" in מדיה) or delete them too. Returns true if deleted. */
+export async function deleteJams(ids) {
+  const n = ids.length;
+  let files = 0;
+  for (const id of ids) files += (await db.byIndex('media', 'sessionId', id)).length;
+  const what = n === 1 ? 'הג׳אם' : `${n} הג׳אמים`;
+  let keep = true;
+  if (files) {
+    const pick = await new Promise((res) => {
+      let v = null;
+      modal(`<h2>למחוק את ${what}?</h2><p>יש ${n === 1 ? 'בו' : 'בהם'} ${files === 1 ? 'קובץ תיעוד אחד' : `${files} קבצי תיעוד`} (תמונות, וידאו, הקלטות). מה לעשות ${files === 1 ? 'איתו' : 'איתם'}?</p>
+        <button class="btn primary block" data-v="keep">למחוק ולשמור את התיעוד ב"אחר"</button>
+        <button class="btn danger block" data-v="all" style="margin-top:8px">למחוק הכל, כולל התיעוד</button>
+        <button class="btn ghost block" data-v="" style="margin-top:8px">ביטול</button>`,
+      (m, close) => { m.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { v = b.dataset.v || null; close(); } }; }, () => res(v));
+    });
+    if (!pick) return false;
+    keep = pick === 'keep';
+  } else if (!(await confirmDialog(`למחוק את ${what}? אי אפשר לבטל את זה.`, n === 1 ? 'כן, למחוק' : 'כן, למחוק את כולם'))) return false;
+  const labels = new Map((await db.getAll('sessions')).map((s) => [s.id, [s.location, s.date ? fmtDate(s.date, false) : ''].filter(Boolean).join(' · ')]));
+  for (const id of ids) {
+    for (const m of await db.byIndex('media', 'sessionId', id)) {
+      if (keep) { m.sessionId = null; m.fromJam = labels.get(id) || ''; await db.put('media', m); } // → "אחר" in מדיה
+      else await db.del('media', m.id);
+    }
+    await db.del('sessions', id);
+  }
+  toast(`${n === 1 ? 'הג׳אם נמחק' : `${n} ג׳אמים נמחקו`}${files && keep ? ' · התיעוד עבר ל"אחר" במדיה' : ''}`);
+  return true;
+}
+
+/** Delete several jams at once: tick them (each shows how long it was and how many files it has), then one question. */
 function pickToDelete(el, st, recCount, mediaCount, savedId) {
   const picked = new Set();
   const songsOf = (s) => (s.entries || []).map((e) => st.per.get(e.songId)?.song.title).filter(Boolean);
   el.innerHTML = `<div class="row" style="align-items:center;margin-bottom:10px"><b class="grow">בחרו ג׳אמים למחיקה</b><button class="btn small" data-all>בחר הכל</button></div>
-    <div class="list del-list">${st.sessions.map((s) => `<label class="item del-row" data-sid="${s.id}"><input type="checkbox" class="del-ck" value="${s.id}">
-      <span class="grow"><span class="t">${fmtDate(s.date)}</span><span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${songsOf(s).slice(0, 4).map((t) => `<bdi>${esc(t)}</bdi>`).join(', ') || 'אין שירים'}</span></span>
-      <span class="badge">${(s.entries || []).length} 🎵</span>${mediaCount[s.id] ? `<span class="badge gold">${mediaCount[s.id]} 📎</span>` : ''}</label>`).join('')}</div>
+    <div class="list del-list">${st.sessions.map((s) => { const len = jamLength(s), f = mediaCount[s.id] || 0; return `<label class="item del-row" data-sid="${s.id}"><input type="checkbox" class="del-ck" value="${s.id}">
+      <span class="grow"><span class="t">${fmtDate(s.date)}</span><span class="s">${s.location ? '📍 ' + esc(s.location) + ' · ' : ''}${(s.entries || []).length === 1 ? 'שיר אחד' : `${(s.entries || []).length} שירים`}${songsOf(s).length ? ': ' + songsOf(s).slice(0, 3).map((t) => `<bdi>${esc(t)}</bdi>`).join(', ') : ''}</span></span>
+      <span class="del-side"><span>⏱ ${len || '—'}</span><span>📎 ${f}</span></span></label>`; }).join('')}</div>
     <div class="save-bar" style="margin-top:14px"><button class="btn danger big grow" data-delpicked disabled>מחיקה</button><button class="btn big" data-cancelpick>ביטול</button></div>`;
   const sync = () => {
     const b = el.querySelector('[data-delpicked]');
@@ -78,14 +119,8 @@ function pickToDelete(el, st, recCount, mediaCount, savedId) {
     }
     if (e.target.closest('[data-cancelpick]')) { el.onclick = el.onchange = null; renderPastJams(el, savedId); return; }
     if (e.target.closest('[data-delpicked]') && picked.size) {
-      const n = picked.size, files = [...picked].reduce((a, id) => a + (mediaCount[id] || 0), 0);
-      if (!(await confirmDialog(`למחוק ${n === 1 ? 'ג׳אם אחד' : `${n} ג׳אמים`}${files ? ` וכל התיעוד שלהם (${files === 1 ? "קובץ אחד" : `${files} קבצים`})` : ''}? אי אפשר לבטל את זה.`, `כן, למחוק ${n === 1 ? 'אותו' : 'את כולם'}`))) return;
-      for (const id of picked) {
-        for (const m of await db.byIndex('media', 'sessionId', id)) await db.del('media', m.id);
-        await db.del('sessions', id);
-      }
+      if (!(await deleteJams([...picked]))) return;
       el.onclick = el.onchange = null;
-      toast(n === 1 ? 'הג׳אם נמחק' : `${n} ג׳אמים נמחקו`);
       renderPastJams(el, null);
     }
   };
@@ -207,9 +242,7 @@ export async function renderSession(el, id) {
     }
     if (t.closest('[data-done]')) { clearTimeout(el._t); await save(); toast('המפגש נשמר ✅'); location.hash = '#/jam?tab=past&saved=' + ses.id; return; }
     if (t.closest('[data-delses]')) {
-      if (!(await confirmDialog('למחוק את המפגש וכל הקבצים שלו?'))) return;
-      for (const m of await db.byIndex('media', 'sessionId', ses.id)) await db.del('media', m.id);
-      await db.del('sessions', ses.id);
+      if (!(await deleteJams([ses.id]))) return;
       location.hash = '#/jam?tab=past';
     }
   };

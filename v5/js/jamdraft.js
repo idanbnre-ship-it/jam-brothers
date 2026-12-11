@@ -92,7 +92,7 @@ export async function commitDraft(d) {
   const s = d.ses;
   const entries = [...s.entries, ...(s.now ? [{ songId: s.now.songId, by: s.now.by || '', at: s.now.at }] : [])];
   const { queue, now, ...rest } = s;
-  const ses = { ...rest, entries, ...(queue?.length ? { queueLeft: queue.map((x) => x.songId) } : {}) };
+  const ses = { ...rest, entries, endedAt: new Date().toISOString(), ...(queue?.length ? { queueLeft: queue.map((x) => x.songId) } : {}) };
   await db.put('sessions', ses);
   for (const m of d.media) await db.put('media', { ...m, sessionId: s.id });
   const back = await db.get('sessions', s.id);
