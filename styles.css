@@ -386,8 +386,6 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .rec-card audio { width: 100%; height: 36px; margin-top: 6px; }
 .live-card { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; border-color: rgba(245,158,11,.55); }
 .more-list .item { text-decoration: none; color: inherit; }
-.planned-card h2 { margin-bottom: 0; }
-.planned-card h2 + * { margin-top: 12px; }
 @media (max-width: 360px) { .top10 { grid-template-columns: minmax(0, 1fr); } }
 .item.fresh { border-color: rgba(245,158,11,.45); }
 .add-song { padding: 12px; }

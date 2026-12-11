@@ -6,7 +6,7 @@ import { getY, setY, scrollByY } from '../scroller.js';
 import { computeStats } from '../store.js';
 import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
-import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, listPlanned, startFromPlanned } from '../jamdraft.js';
+import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue } from '../jamdraft.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
@@ -77,7 +77,6 @@ export async function renderJam(el, _p, query) {
 
     // ---------- not started yet
     if (!hasContent(d)) {
-      const planned = await listPlanned();
       const st0 = await computeStats();
       const last = st0.sessions[0];
       const dates = st0.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
@@ -93,10 +92,7 @@ export async function renderJam(el, _p, query) {
           ${st0.rows.length ? `<div class="jam-quick-t">או להתחיל עם תור מוכן:</div>
           <div class="jam-quick"><button class="jq" data-quick="fav">❤️ מהמועדפים</button><button class="jq" data-quick="set">✨ סט מוכן</button><button class="jq" data-quick="rnd">🎲 אקראי</button></div>` : ''}
         </div>
-        ${await hanukkahBanner()}
-        ${planned.length ? `<div class="card"><h2>📅 ג׳אמים מתוכננים</h2><div class="list">${planned.map((p) => `<div class="item"><span class="art">📅</span>
-          <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span>
-          <button class="btn small primary" data-fromplan="${p.id}">▶ התחל מזה</button></div>`).join('')}</div></div>` : ''}`;
+        ${await hanukkahBanner()}`;
       return;
     }
 
@@ -383,13 +379,6 @@ export async function renderJam(el, _p, query) {
     if (q('[data-geo]')) return addLocation(q('[data-geo]'));
     if (q('[data-rmperson]')) { ses.people.splice(+q('[data-rmperson]').dataset.rmperson, 1); await save(); return draw(); }
     if (q('[data-sugg]')) return addPerson(q('[data-sugg]').dataset.sugg);
-    if (q('[data-fromplan]')) {
-      if (busy) return; busy = true;
-      const b = q('[data-fromplan]'), plan = (await listPlanned()).find((x) => x.id === b.dataset.fromplan);
-      await startFromPlanned(b.dataset.fromplan);
-      await jamShow({ view: el, from: b, count: plan?.songIds.length || 1, sub: plan ? `${plan.name} · ${plan.songIds.length} שירים` : '' });
-      busy = false; await refresh(); showIn(el); return;
-    }
     if (q('[data-next]')) {
       if (swapping) return;
       swapping = true;

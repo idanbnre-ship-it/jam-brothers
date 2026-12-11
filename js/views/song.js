@@ -9,7 +9,6 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
-import { assignToJam } from './assign.js';
 import { recRow, mountRecs, loadAllRecs, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
@@ -129,7 +128,6 @@ export async function openSong(id, opts = {}) {
           <span class="sm-menu end" role="menu" data-more>
             <span class="sm-mh">הוספה</span>
             <button role="menuitem" data-addnow>🔴 ${live ? 'לתור של הג׳אם עכשיו' : 'לג׳אם עכשיו (פותח ג׳אם)'}</button>
-            <button role="menuitem" data-assign>📅 לג׳אם עתידי…</button>
             <span class="sm-mh">פלייליסטים</span>
             <span data-pls>${st.playlists.map((pl) => `<button role="menuitemcheckbox" aria-checked="${pl.songIds.includes(id)}" data-pl="${pl.id}"><i class="sm-ck"></i>${esc(pl.name)}</button>`).join('')}</span>
             <span class="sm-newpl" data-newplrow hidden><input class="input" data-newpl placeholder="שם הפלייליסט…"><button class="btn small" data-addpl>הוסף</button></span>
@@ -265,7 +263,6 @@ export async function openSong(id, opts = {}) {
 
     // ── ⋯ menu: jam + playlists + loop + delete
     $('[data-addnow]').onclick = async () => { const ok = await addToCurrentJam(id); toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור'); refresh(); };
-    $('[data-assign]').onclick = () => { close(); assignToJam(song); };
     $('[data-vm]').onclick = () => recordInVoiceMemos();
     $('[data-recimport]').onclick = () => importRecording(song);
     $('[data-pls]').onclick = async (e) => {
