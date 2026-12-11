@@ -41,21 +41,24 @@ async function search(params) {
 }
 
 /** the best lyrics for a song, or ''. Tries the title as is, then its clean name, with and without the artist. */
-export async function findLyrics(song) {
+export async function findLyrics(song) { return (await findLyricsFull(song)).text; }
+
+/** the same search, with LRCLIB's timed lines too: { text, synced } (both '' when not found) */
+export async function findLyricsFull(song) {
   const title = song.title || '', clean = cleanTitle(title), artist = song.artist || '', main = mainArtist(artist);
   const titleOk = (x) => same(x.trackName, title) || same(cleanTitle(x.trackName), clean);
   const artistOk = (x) => !artist || same(x.artistName, artist) || (main && same(x.artistName, main)) || same(mainArtist(x.artistName), main);
   const usable = (list) => list.filter((x) => x.plainLyrics && !x.instrumental && titleOk(x));
-  const pick = (list) => usable(list).find(artistOk)?.plainLyrics || '';
+  const pick = (list) => usable(list).find(artistOk);
   // by the name alone: take it when the artist matches, or when the artist is written in another script
   // (דני רובס / Danny Robas) and every match is by the same one artist
   const pickByName = (list) => {
     // a short name matches inside others ("די" in "ידידי"), so here the clean names must be equal
     const ok = usable(list).filter((x) => norm(cleanTitle(x.trackName)) === norm(clean)), byArtist = ok.find(artistOk);
-    if (byArtist) return byArtist.plainLyrics;
+    if (byArtist) return byArtist;
     const artists = new Set(ok.map((x) => norm(mainArtist(x.artistName))));
     const otherScript = !artist || ok.every((x) => (hebrew(artist) && !hebrew(x.artistName)) || (latin(artist) && !hebrew(artist) && hebrew(x.artistName)));
-    return ok.length && artists.size === 1 && otherScript ? ok[0].plainLyrics : '';
+    return ok.length && artists.size === 1 && otherScript ? ok[0] : null;
   };
   const tries = [];
   if (artist) tries.push([{ track_name: title, artist_name: artist }, pick]);
@@ -65,10 +68,10 @@ export async function findLyrics(song) {
   const seen = new Set();
   for (const [params, how] of tries) {
     const key = JSON.stringify(params); if (seen.has(key)) continue; seen.add(key);
-    const txt = how(await search(params));
-    if (txt) return txt.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    const hit = how(await search(params));
+    if (hit) return { text: hit.plainLyrics.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim(), synced: hit.syncedLyrics || '' };
   }
-  return '';
+  return { text: '', synced: '' };
 }
 
 // the songs that got their words this way lately, newest first: [{ id, at }]
