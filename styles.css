@@ -1964,3 +1964,9 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .lv-back em { font-style: normal; color: #f59e0b; font-weight: 700; flex: none; }
 .lv-back .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lv-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; flex: none; }
+
+/* search by lyrics: the line that matched, under the title */
+.lyr-hit { display: block; margin-top: 2px; color: #fcd34d !important; font-size: .8rem; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.song-row .s.lyr-hit { grid-row: 3; }
+.song-row:has(.lyr-hit) .stars { grid-row: 4; }
+.song-row:has(.lyr-hit) > .art, .song-row:has(.lyr-hit) > button { grid-row: 1 / span 4; }
