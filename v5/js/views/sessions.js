@@ -5,7 +5,6 @@ import { streakWeeks, wrapped } from '../celebrate.js';
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
 
-import { listPlanned } from '../jamdraft.js';
 
 // "תיעוד ג׳אם שעבר" is a draft (its own kv key, separate from the live jam) until "💾 שמירת המפגש".
 const DRAFT_KEY = 'pastDraft';
@@ -22,7 +21,6 @@ export async function renderPastJams(el, savedId) {
   const media = await db.getAll('media');
   const mediaCount = {}, recCount = {};
   for (const m of media) { mediaCount[m.sessionId] = (mediaCount[m.sessionId] || 0) + 1; if (m.type === 'audio') recCount[m.sessionId] = (recCount[m.sessionId] || 0) + 1; }
-  const planned = await listPlanned();
 
   const last = st.sessions[0];
   const dates = st.sessions.map((x) => x.date), wk = new Date(); wk.setDate(wk.getDate() - 7);
@@ -37,9 +35,8 @@ export async function renderPastJams(el, savedId) {
       ${lastSongs.length ? `<div class="hb-mini">${lastSongs.slice(0, 5).map((s) => songArt(s)).join('')}${lastSongs.length > 5 ? `<span class="art hb-more">+${lastSongs.length - 5}</span>` : ''}</div>` : ''}
       <div class="hb-acts">${lastSongs.length ? '<button class="btn primary hb-go" data-wrapped>✨ לסיכום הג׳אם</button>' : ''}<a class="btn hb-sec" href="#/session/${last.id}">פרטים</a></div>
     </div>` : '';
-  el.innerHTML = `${hero}<div class="row hb-quiet" style="margin-bottom:14px"><a class="btn grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a><a class="btn" href="#/planned">📅 מתוכננים${planned.length ? ` (${planned.length})` : ''}</a></div>
+  el.innerHTML = `${hero}<div class="row hb-quiet" style="margin-bottom:14px"><a class="btn grow" href="#/session/new">📝 תיעוד ג׳אם שעבר</a></div>
     <div data-backup-banner></div>
-    ${planned.length ? `<h2 class="section-title">📅 ג׳אמים מתוכננים</h2><div class="list" style="margin-bottom:16px">${planned.map((p) => `<a class="item planned" href="#/planned"><span class="art">📅</span><span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${p.date ? fmtDate(p.date, false) + ' · ' : ''}${p.songIds.length} שירים</span></span></a>`).join('')}</div>` : ''}
     ${rest.length ? `<h2 class="section-title">📚 ג׳אמים קודמים יותר</h2>` : ''}
     ${rest.length ? `<div class="list">${rest.map((s) => `<a class="item ${s.id === savedId ? 'just-saved' : ''}" href="#/session/${s.id}" data-sid="${s.id}">
       <span class="art">🎸</span>

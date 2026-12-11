@@ -7,7 +7,7 @@ import { renderPlaylists, renderPlaylist } from './views/playlists.js';
 import { renderRandom } from './views/random.js';
 import { renderSongs } from './views/songs.js';
 import { renderJam, renderShared } from './views/jam.js';
-import { renderMore, renderPlanned } from './views/more.js';
+import { renderMore } from './views/more.js';
 import { renderMedia } from './views/media.js';
 import { IS_PREVIEW } from './config.js';
 import { openSettings } from './views/settings.js';
@@ -31,7 +31,7 @@ const routes = [
   [/^\/sessions$/, renderSessions, 'jam', 'ג׳אמים קודמים'],
   [/^\/session\/([\w-]+)$/, renderSession, 'jam', 'ג׳אם', true],
   [/^\/more$/, renderMore, 'more', 'עוד'],
-  [/^\/planned$/, renderPlanned, 'more', 'ג׳אמים מתוכננים', true],
+  [/^\/planned$/, () => location.replace('#/more'), 'more', 'עוד'], // planned jams were removed
   [/^\/media$/, renderMedia, 'more', 'מדיה', true],
   [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
   [/^\/live$/, renderLive, 'jam', 'מילים לכולם', true],
