@@ -1843,6 +1843,7 @@ body:has(.mv) #toast { z-index: 410; }
 body:has(.mv) .modal-backdrop { z-index: 405; }
 .doc-card h2 .top-all { margin-inline-start: auto; }
 .doc-card > summary { padding: 2px 0; }
+.doc-card > summary .top-all { float: inline-end; margin: -10px 0; }
 .doc-card[open] > summary { margin-bottom: 10px; }
 .doc-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .doc-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
