@@ -80,3 +80,16 @@ export function structureLyrics(plain, synced) {
   if (v === 1) label[label.indexOf(`${verse} 1:`)] = `${verse}:`;
   return blocks.map((b, i) => `${label[i]}\n${b.join('\n')}`).join('\n\n');
 }
+
+// verse headers the user typed: "בית 2:", "[Verse 3]", "בית:" …
+const VERSE = /^(\s*\[?\s*)(בית|verse)(\s*)(\d+)?(\s*\]?\s*:?\s*)$/i;
+/** after a hand edit: when verse numbers repeat or skip ("בית 1", "בית 1", "בית 3"), number them all in order of appearance */
+export function renumberVerses(text) {
+  const lines = String(text || '').split('\n');
+  const at = lines.map((l, i) => (VERSE.test(l) ? i : -1)).filter((i) => i >= 0);
+  if (at.length < 2) return text;
+  const nums = at.map((i) => +(lines[i].match(VERSE)[4] || 0));
+  if (nums.every((n, k) => n === k + 1)) return text;
+  at.forEach((i, k) => { lines[i] = lines[i].replace(VERSE, (m, a, w, sp, n, b) => `${a}${w}${sp || ' '}${k + 1}${b}`); });
+  return lines.join('\n');
+}

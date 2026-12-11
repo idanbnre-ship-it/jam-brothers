@@ -313,6 +313,7 @@ export async function openSong(id, opts = {}) {
     const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };
     const saveSheet = async (text) => {
       song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      song.sheet = (await import('../structure.js')).renumberVerses(song.sheet); // repeated verse numbers → in order
       delete song.lyricsOnly;
       let msg = 'המילים נשמרו 📜';
       if (song.sheet && !song.sections?.length) {
