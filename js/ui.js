@@ -299,13 +299,20 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   };
   const takenLabel = opts.takenLabel || 'כבר ברשימה';
   attachVoice(input, container.querySelector('.search-row'));
+  // songs already in this list (greyed out, not addable) fold into one row at the top: "כבר ברשימת השירים שלך (6)"
+  let foldOpen = false;
+  box.addEventListener('toggle', (e) => { if (e.target.matches('.r-fold')) foldOpen = e.target.open; }, true);
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
-    box.innerHTML = items.map((s, i) => {
+    const isHave = (s) => opts.multi && have.has(songKey(s.title, s.artist)) && !added.has(songKey(s.title, s.artist));
+    const rowOf = (s, i) => {
       const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(k), mine = s.source === 'mine' || inLib.has(k);
       return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
-    }).join('')
+    };
+    const haveRows = items.map((s, i) => [s, i]).filter(([s]) => isHave(s));
+    box.innerHTML = (haveRows.length ? `<details class="r-fold more-details"${foldOpen ? ' open' : ''}><summary>${esc(opts.foldLabel || takenLabel)} (${haveRows.length})</summary>${haveRows.map(([s, i]) => rowOf(s, i)).join('')}</details>` : '')
+      + items.map((s, i) => (isHave(s) ? '' : rowOf(s, i))).join('')
       + (loading ? `<div class="sk-rows" aria-label="מחפש…">${'<div class="sk-row"><i class="sk-art"></i><span><i></i><i></i></span></div>'.repeat(local.length ? 1 : 3)}</div>` : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
   };
