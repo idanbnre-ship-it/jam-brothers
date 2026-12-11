@@ -1986,3 +1986,8 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .r-fold > summary::after { content: "▾"; margin-inline-start: auto; transition: transform .2s; }
 .r-fold[open] > summary::after { transform: rotate(180deg); }
 .r-fold > .result { margin: 0 8px 8px; }
+
+/* album art as a strip: today's width, the row's full height, flush with the start edge (cover centred and cropped).
+   Switched on by ART_STRIP in js/config.js (html.art-strip); without it the rows keep the earlier 44px square. */
+.art-strip .song-row { overflow: hidden; }
+.art-strip .song-row > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: -10px; margin-inline-start: -10px; border-radius: 0; border-start-start-radius: 13px; border-end-start-radius: 13px; object-fit: cover; object-position: center; }
