@@ -1990,6 +1990,8 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 /* album art as a strip: today's width, the row's full height, flush with the start edge (cover centred and cropped).
    Switched on by ART_STRIP in js/config.js (html.art-strip); without it the rows keep the earlier 44px square. */
 .art-strip .song-row { overflow: hidden; }
-.art-strip .song-row { column-gap: 14px; }
-/* 5px of card around the cover (top, bottom, start); rounded only on the start side, square towards the text */
-.art-strip .song-row > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: -5px; margin-inline-start: -5px; border-radius: 0; border-start-start-radius: 8px; border-end-start-radius: 8px; object-fit: cover; object-position: center; }
+.art-strip .song-row { column-gap: 14px; --row-r: 14px; --row-bw: 1px; --art-inset: 5px; border-radius: var(--row-r); }
+/* the cover sits --art-inset inside the card (top, bottom, start), rounded only on the start side, square towards the text.
+   Concentric corners (Apple's rule): inner radius = outer radius − the distance between the two edges
+   (the card's border + the inset), so both curves share one centre and the frame around the cover keeps one width. */
+.art-strip .song-row > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: calc(var(--art-inset) - 10px); margin-inline-start: calc(var(--art-inset) - 10px); border-radius: 0; border-start-start-radius: max(0px, calc(var(--row-r) - var(--row-bw) - var(--art-inset))); border-end-start-radius: max(0px, calc(var(--row-r) - var(--row-bw) - var(--art-inset))); object-fit: cover; object-position: center; }
