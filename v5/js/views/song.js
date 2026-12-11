@@ -9,7 +9,7 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
-import { recRow, mountRecs, loadAllRecs, fmtSec, waveBars, fmtSize } from '../recplayer.js';
+import { toastUndo, recRow, mountRecs, loadAllRecs, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
@@ -160,7 +160,7 @@ export async function openSong(id, opts = {}) {
         <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
         <span class="sm-dd" data-lmore hidden><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: הדבקה מחדש, עריכה, מחיקה"><i class="sm-dots"></i></button>
-          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-editsheet>✏️ עריכת המילים</button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת המילים</button></span></span>
+          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת המילים</button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת המילים</button></span></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
@@ -299,6 +299,7 @@ export async function openSong(id, opts = {}) {
       $('[data-empty]').hidden = has;
       $('[data-ltools]').hidden = !has;
       $('[data-lmore]').hidden = !has;
+      $('[data-structure]').hidden = !has || !song.lyricsOnly;
       $('[data-play]').hidden = !has && !song.sections?.length;
       $('[data-lbar]').hidden = !has && !song.sections?.length;
       $('[data-keybox]').hidden = !has || !key;
@@ -326,6 +327,35 @@ export async function openSong(id, opts = {}) {
       toast(msg);
     };
     $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    // 🧩 preview the words split into verses and chorus; nothing changes until "החל"
+    $('[data-structure]').onclick = async () => {
+      const { structureLyrics } = await import('../structure.js');
+      let synced = '';
+      if (!/\n\s*\n/.test(song.sheet)) {
+        // no blank lines to go by: LRCLIB's timed lines show where the pauses are
+        toast('בודק את מבנה השיר…');
+        try {
+          const r = await (await import('../autolyrics.js')).findLyricsFull(song);
+          const flat = (t) => t.replace(/\s+/g, ' ').trim();
+          if (r.synced && flat(r.text) === flat(song.sheet)) synced = r.synced;
+        } catch { /* offline: go by repeated lines only */ }
+      }
+      const out = structureLyrics(song.sheet, synced);
+      if (!out) { toast('לא מצאתי חלוקה ברורה לשיר הזה'); return; }
+      document.querySelector('#toast')?.classList.remove('show');
+      modal(`<h3 style="margin:0 0 4px">🧩 חלוקה לבית ופזמון</h3>
+        <p class="muted small" style="margin:0 0 10px">ככה השיר ייראה. שום דבר לא ישתנה עד שתלחץ ״החל״.</p>
+        <div class="sheet sm-sheet st-prev" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(out, { transpose })}</div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-apply>החל</button><button class="btn" data-no>סגור</button></div>`,
+      (mm, close) => {
+        mm.querySelector('[data-no]').onclick = close;
+        mm.querySelector('[data-apply]').onclick = async () => {
+          const before = song.sheet;
+          song.sheet = out; await db.put('songs', song); $('[data-sheet]').value = out; drawLyrics(); close();
+          toastUndo('המילים חולקו לבית ופזמון', async () => { song.sheet = before; await db.put('songs', song); $('[data-sheet]').value = before; drawLyrics(); });
+        };
+      });
+    };
     // not happy with what was pasted: clear it and start over (the mashup loop stays)
     $('[data-clearsheet]').onclick = async () => {
       if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
