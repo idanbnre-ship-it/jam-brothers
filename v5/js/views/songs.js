@@ -1,6 +1,6 @@
 // "השירים שלנו" – the whole repertoire in one place: filter, sort, playlists.
 import * as db from '../db.js';
-import { computeStats, allSongs as allSongsList } from '../store.js';
+import { computeStats, allSongs as allSongsList, lyricHit } from '../store.js';
 import { assignToJam } from './assign.js';
 import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh, fillToBottom } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
@@ -39,7 +39,9 @@ export async function renderSongs(el, _p, query) {
     const q = view.q.trim().toLowerCase();
     let rows = st.rows.filter((r) => {
       const s = r.song;
-      if (q && !(s.title + ' ' + s.artist).toLowerCase().includes(q)) return false;
+      r.hit = '';
+      // by name or artist, or by words from the lyrics (shown under the title)
+      if (q && !(s.title + ' ' + s.artist).toLowerCase().includes(q) && !(r.hit = lyricHit(s, q))) return false;
       switch (view.filter) {
         case 'fav': return s.favorite;
         case 'r5': return s.rating === 5;
@@ -60,7 +62,7 @@ export async function renderSongs(el, _p, query) {
       recent: (a, b) => (b.song.addedAt || '').localeCompare(a.song.addedAt || ''),
       abc: (a, b) => a.song.title.localeCompare(b.song.title, 'he'),
     }[view.sort];
-    rows.sort(by);
+    rows.sort((a, b) => !!a.hit - !!b.hit || by(a, b)); // name matches first, then lyrics matches
     const f = rows.filter((r) => fresh.includes(r.song.id)).sort((a, b) => fresh.indexOf(b.song.id) - fresh.indexOf(a.song.id));
     return [...f, ...rows.filter((r) => !fresh.includes(r.song.id))];
   };
@@ -90,7 +92,7 @@ export async function renderSongs(el, _p, query) {
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-jam" data-assign="${s.id}">🎸<small>לג׳אם</small></button><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
-        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         <button class="fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}" aria-label="מועדף">❤️</button>
         ${s.sheet ? `<button class="x" data-play="${s.id}" aria-label="נגן">▶️</button>` : ''}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
     };
@@ -138,7 +140,7 @@ export async function renderSongs(el, _p, query) {
       <div class="fs-search" data-firstsearch></div>
     </div>` : '') + `
     <div class="song-bar" data-sticky ${empty ? 'hidden' : ''}>
-      <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="חיפוש בשירים שלנו" aria-label="חיפוש בשירים שלנו"></label>
+      <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="שם, אמן או מילים מהשיר" aria-label="חיפוש בשירים שלנו לפי שם, אמן או מילים"></label>
       <button class="sb-btn" data-tools type="button" aria-label="סינון ומיון" aria-expanded="false"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i class="sb-dot"></i></button>
       <button class="sb-btn sb-add" data-add type="button" aria-label="הוסף שיר">${ic('add-01')}</button>
       <div class="sb-menu" data-toolsbox hidden>

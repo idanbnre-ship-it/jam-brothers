@@ -33,13 +33,34 @@ export async function ensureSong(s) {
   return song;
 }
 
+// ── search by lyrics: a few words someone remembers from the song find it (chord lines are skipped).
+// Returns the line that matched (to show under the title), or ''. Needs at least 3 letters.
+const lnorm = (s) => String(s || '').toLowerCase().replace(/[\u0591-\u05C7]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const CHORDY = /^\s*([A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-G][#b]?)?\s*|[|:\-x\d()]+\s*)+$/;
+export function lyricHit(song, q) {
+  const nq = lnorm(q);
+  if (nq.replace(/ /g, '').length < 3 || !song.sheet) return '';
+  const lines = String(song.sheet).split('\n').filter((l) => l.trim() && !CHORDY.test(l) && !/^\s*[^:]{0,24}:\s*$/.test(l));
+  const nl = lines.map(lnorm);
+  // the words as typed, also across a line break
+  for (let i = 0; i < nl.length; i++) if ((nl[i] + ' ' + (nl[i + 1] || '')).includes(nq)) return lines[nl[i].includes(nq.split(' ')[0]) ? i : i + 1].trim();
+  // or every word, close together (within three lines), in any order
+  const words = nq.split(' ').filter((w) => w.length > 1);
+  if (words.length < 2) return '';
+  for (let i = 0; i < nl.length; i++) { const win = nl.slice(i, i + 3).join(' '); if (words.every((w) => win.includes(w))) { const k = [0, 1, 2].find((d) => nl[i + d]?.includes(words[0])) ?? 0; return lines[i + k].trim(); } }
+  return '';
+}
+
 export async function searchLocal(q) {
   const nq = norm(q);
   if (!nq) return [];
   const mine = (await allSongs()).map((s) => ({ ...s, source: 'mine' }));
   const keys = new Set(mine.map((s) => songKey(s.title, s.artist)));
   const lib = LIBRARY.filter((s) => !keys.has(songKey(s.title, s.artist))).map((s) => ({ ...s, source: 'library' }));
-  return [...mine, ...lib].filter((s) => norm(s.title + ' ' + s.artist).includes(nq)).slice(0, 6);
+  const byName = [...mine, ...lib].filter((s) => norm(s.title + ' ' + s.artist).includes(nq));
+  // our songs whose lyrics have these words (after the name matches)
+  const byWords = mine.filter((s) => !byName.includes(s)).map((s) => ({ ...s, hit: lyricHit(s, q) })).filter((s) => s.hit);
+  return [...byName.slice(0, 6), ...byWords.slice(0, 6)];
 }
 
 // iTunes Search API via JSONP (works without CORS, no key needed) – the default autocomplete before Spotify is connected.
