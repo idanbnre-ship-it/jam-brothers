@@ -332,7 +332,7 @@ export async function openSong(id, opts = {}) {
     // not happy with what was pasted: clear it and start over (the mashup loop stays)
     $('[data-clearsheet]').onclick = async () => {
       if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
-      song.sheet = ''; delete song.lyricsOnly; song.lyrTry = Date.now(); $('[data-sheet]').value = '';
+      song.sheet = ''; delete song.lyricsOnly; (await import('../autolyrics.js')).noAuto(song); $('[data-sheet]').value = '';
       await db.put('songs', song);
       transpose = 0; delete song.transpose; await db.put('songs', song); showEdit(false);
       toast('המילים נמחקו. אפשר לחפש ולהדביק מחדש');

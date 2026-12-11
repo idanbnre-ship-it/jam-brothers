@@ -122,7 +122,9 @@ export async function renderSongs(el, _p, query) {
   // nothing in the library yet: no purple card and no tools, just an invitation and a yellow button
   // that turns into the search field (and the search opens full screen, keyboard up)
   const empty = !st.songs.length;
-  const noLyr = st.rows.filter((r) => !String(r.song.sheet || '').trim()).length;
+  // the banner asks only about songs the search already tried and missed (the rest are still being looked up quietly)
+  const { askUser } = await import('../autolyrics.js');
+  const noLyr = st.rows.filter((r) => askUser(r.song)).length;
   // the banners sit at the top, above the search bar, and scroll away with the page (not part of the sticky bar)
   el.innerHTML = TABS(false, true) + `<div class="song-bans">
     <button class="qf-ban" data-qf type="button" ${noLyr ? '' : 'hidden'}><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
@@ -156,9 +158,11 @@ export async function renderSongs(el, _p, query) {
   const syncQf = async () => {
     const qf = el.querySelector('[data-qf]'); if (!qf) return;
     const { allSongs } = await import('../store.js');
-    const n = (await allSongs()).filter((x) => !String(x.sheet || '').trim()).length;
+    const n = (await allSongs()).filter(askUser).length;
     qf.hidden = !n; const t = qf.querySelector('.grow'); if (t) t.textContent = `ל-${n} ${n === 1 ? 'שיר' : 'שירים'} עדיין אין מילים`;
   };
+  const onChecked = () => { if (!el.isConnected) { window.removeEventListener('lyrics:checked', onChecked); return; } if (el.querySelector('[data-lj]')?.hidden !== false) syncQf(); };
+  window.addEventListener('lyrics:checked', onChecked);
   LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob }) => {
     const b = el.querySelector('[data-lj]'); if (!b) return;
     const draw = (j) => {
@@ -193,9 +197,11 @@ export async function renderSongs(el, _p, query) {
   el.querySelector('[data-add]').onclick = () => { setTools(false); addInput.focus({ preventScroll: true }); };
 
   el.querySelector('[data-qf]')?.addEventListener('click', async () => {
-    const { quickFill, needsLyrics } = await import('./quickfill.js');
-    // every song without lyrics, most played first
-    quickFill([...st.rows].sort((a, b) => (b.plays || 0) - (a.plays || 0)).map((r) => r.song).filter(needsLyrics), (n) => { if (n) refresh(); });
+    const { quickFill } = await import('./quickfill.js');
+    const { allSongs } = await import('../store.js');
+    // every song the search couldn't find, most played first (fresh: some may have been found since the page was drawn)
+    const plays = new Map(st.rows.map((r) => [r.song.id, r.plays || 0]));
+    quickFill((await allSongs()).filter(askUser).sort((a, b) => (plays.get(b.id) || 0) - (plays.get(a.id) || 0)), (n) => { if (n) refresh(); });
   });
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
