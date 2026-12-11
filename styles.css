@@ -1979,3 +1979,9 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 /* verse/chorus preview: the words scroll inside the sheet, the buttons stay in view */
 .st-prev { max-height: min(55svh, 520px); overflow-y: auto; border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 12px; padding: 10px 12px; }
 .seg button:disabled { opacity: .4; cursor: default; pointer-events: none; }
+/* song row: heart, a small divider, then the stars (heart at the start = the right in RTL) */
+.song-row .rate-line { grid-column: 2; grid-row: 3; justify-self: start; display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.song-row .rate-line .stars { margin-top: 0; }
+.song-row .rate-line .fav { font-size: 1.15rem; padding: 8px 4px; margin-inline-start: -4px; }
+.song-row .rl-sep { width: 1px; height: 18px; background: var(--line); flex: none; }
+.song-row:has(.lyr-hit) .rate-line { grid-row: 4; }
