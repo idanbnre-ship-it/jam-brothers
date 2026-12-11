@@ -357,6 +357,11 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     if (b.dataset.free) {
       const [title, ...rest] = input.value.split(/\s+-\s+/);
       s = { title: title.trim(), artist: rest.join(' - ').trim() };
+      // typed only a title? use the song we already have with that title (one match), not a new artist-less copy
+      if (!s.artist) {
+        const same = (await allSongs()).filter((x) => songKey(x.title, '') === songKey(s.title, ''));
+        if (same.length === 1) s = same[0];
+      }
     } else s = items[+b.dataset.i];
     seq++;
     const already = !b.dataset.free && added.has(songKey(s.title, s.artist));
