@@ -123,7 +123,12 @@ export async function renderSongs(el, _p, query) {
   // that turns into the search field (and the search opens full screen, keyboard up)
   const empty = !st.songs.length;
   const noLyr = st.rows.filter((r) => !String(r.song.sheet || '').trim()).length;
-  el.innerHTML = TABS(false, true) + (empty ? `
+  // the banners sit at the top, above the search bar, and scroll away with the page (not part of the sticky bar)
+  el.innerHTML = TABS(false, true) + `<div class="song-bans">
+    <button class="qf-ban" data-qf type="button" ${noLyr ? '' : 'hidden'}><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
+    <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">✨</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
+    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
+    </div>` + (empty ? `
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
       <p class="fs-text">בוא נוסיף יחד את השיר הראשון🙂</p>
@@ -144,9 +149,6 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
-    <button class="qf-ban" data-qf type="button" ${noLyr ? '' : 'hidden'}><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
-    <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">✨</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
-    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     <div class="list" data-list></div>`;
   // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
   const LJ = import('../autolyrics.js');
