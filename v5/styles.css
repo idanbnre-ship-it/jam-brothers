@@ -2003,3 +2003,5 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .sm-rp.big .rec-stars .stars button.on { color: #04121f; }
 .rec-pin { margin-inline-end: 4px; font-size: .8rem; }
 .rec-herotag { flex: none; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(4,18,31,.16); color: #04121f; }
+.mg-recs .rsw:first-child .sm-rp { margin-top: 0; }
+.mgrid + .mg-recs { margin-top: 10px; }
