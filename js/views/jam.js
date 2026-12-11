@@ -8,6 +8,7 @@ import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
+import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
@@ -50,7 +51,8 @@ export async function renderJam(el, _p, query) {
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
   let alive = true, tick = null, closed = false, moreOpen = false, docOpen = false, swapping = false, busy = false;
-  const rec = { mr: null, stream: null, t0: 0 };
+  // recording goes through the app's one recorder (bgrec), so the strip, the song sheet and play mode all show it
+  const rec = { get mr() { return !!recording(); } };
   const urls = [];
 
   const elapsed = () => {
@@ -158,7 +160,7 @@ export async function renderJam(el, _p, query) {
       <div class="jam-actions3">
         <button class="btn" data-lyrics="${now.id}">📜 מילים</button>
         <a class="btn" href="#/mashup?song=${now.id}">🎧 מאשאפ</a>
-        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלט'}</button>
+        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>${recFmt(recSecs())}</span>' : '🎙️ הקלט'}</button>
       </div>
       <div class="row nowrap" style="margin-top:10px">
         <button class="btn big" data-open="${now.id}" aria-label="פרטי השיר" title="פרטי השיר">ℹ️</button>
@@ -202,12 +204,12 @@ export async function renderJam(el, _p, query) {
       <input type="file" accept="image/*" multiple data-file data-pick="image" hidden><input type="file" accept="video/*" multiple data-file data-pick="video" hidden><input type="file" accept="audio/*" multiple data-file data-pick="audio" hidden>
       ${docMedia.length ? `<div class="doc-thumbs">${docMedia.slice(0, 4).map((m, i) => tile(m, url(m), `data-di="${i}" aria-label="פתיחה"`)).join('')}</div>
       <div class="doc-sum"><span></span>
-        ${rec.mr ? '<button class="btn small rec-on" data-rec>⏹️ <span data-rectime>0:00</span></button>' : '<button class="btn primary small" data-docadd><span class="plus">+</span> הוספה</button>'}</div>`
+        ${rec.mr ? '<button class="btn small rec-on" data-rec>⏹️ <span data-rectime>${recFmt(recSecs())}</span></button>' : '<button class="btn primary small" data-docadd><span class="plus">+</span> הוספה</button>'}</div>`
       : `<div class="doc-acts">
         <button class="btn" data-pickbtn="image">📷 תמונה</button>
         <button class="btn" data-pickbtn="video">🎥 וידאו</button>
         <button class="btn" data-pickbtn="audio">🎵 קובץ אודיו</button>
-        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec>${rec.mr ? '⏹️ <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
+        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec>${rec.mr ? '⏹️ <span data-rectime>${recFmt(recSecs())}</span>' : '🎙️ הקלטה עכשיו'}</button>
       </div>
       <p class="muted small" style="margin:8px 0 0">הכל נשמר על הטלפון שלכם.</p>`}
     ${docMedia.length ? '</details>' : '</div>'}
@@ -480,7 +482,7 @@ export async function renderJam(el, _p, query) {
     if (q('[data-random]')) return randomPick();
     if (q('[data-frompl]')) return fromPlaylist();
     if (q('[data-live]')) return openLive();
-    if (q('[data-rec]')) return rec.mr ? stopRec() : startRec();
+    if (q('[data-rec]')) return rec.mr ? bgStop() : startRec();
     if (q('[data-finish]')) {
       if (rec.mr) { toast('עצרו קודם את ההקלטה 🎙️'); return; }
       const nothing = !ses.now && !ses.entries.length && !d.media.length;
@@ -625,34 +627,18 @@ export async function renderJam(el, _p, query) {
   }
 
   async function startRec() {
-    try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('אין גישה למיקרופון'); return; }
-    const mime = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
-    const chunks = [];
-    const songId = ses.now?.songId || null;
-    const mr = new MediaRecorder(rec.stream, mime ? { mimeType: mime } : undefined);
-    rec.mr = mr;
-    mr.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
-    mr.onstop = async () => {
-      const type = mr.mimeType || 'audio/webm';
-      const blob = new Blob(chunks, { type });
-      const title = songId ? (await db.get('songs', songId))?.title : '';
-      d.media.push({ id: db.uid(), sessionId: ses.id, songId, type: 'audio', name: `${title || 'הקלטה'} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, createdAt: new Date().toISOString() });
-      await save(); toast(songId ? 'ההקלטה נשמרה עם השיר 🎙️' : 'ההקלטה נשמרה בתיעוד 🎙️');
-      if (alive) draw();
-    };
-    mr.start(1000);
-    rec.t0 = Date.now();
-    await draw();
+    const song = (ses.now?.songId && await db.get('songs', ses.now.songId)) || { id: null, title: 'הקלטה מהג׳אם' };
+    if (await bgStart(song)) await draw();
   }
-  function stopRec() { const mr = rec.mr; rec.mr = null; mr?.stop(); rec.stream?.getTracks().forEach((t) => t.stop()); }
+  // a new song starts: stop the take of the song that was playing (a take of another song keeps going)
+  function stopRec() { const r = recording(); if (r && (r.song.id || null) === (ses.now?.songId || null)) bgStop(); }
+  const offRec = onRec((ev) => {
+    if (ev.type === 'saved' && ev.item?.sessionId === ses.id && !d.media.some((x) => x.id === ev.item.id)) d.media.push(ev.item);
+    if (alive && (ev.type === 'start' || ev.type === 'stop')) draw();
+  });
 
   await draw();
-  tick = setInterval(() => {
-    if (!rec.mr) return;
-    const s = Math.floor((Date.now() - rec.t0) / 1000);
-    el.querySelectorAll('[data-rectime]').forEach((t) => { t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
-  }, 500);
-  return () => { alive = false; closeMenu(); clearInterval(tick); if (rec.mr) stopRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
+  return () => { alive = false; closeMenu(); clearInterval(tick); offRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
 }
 
 /** Read-only view of a shared queue link (#/shared?d=...). */

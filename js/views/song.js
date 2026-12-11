@@ -459,10 +459,11 @@ export async function openSong(id, opts = {}) {
     let recTick = 0;
     const paintRec = () => {
       const mine = isRecording(id), other = isRecording() && !mine;
-      recBtn.classList.toggle('on', mine);
+      // the same live dot + running time wherever the take was started (the recorder's loop ticks [data-rectime])
+      recBtn.classList.toggle('on', mine || other);
       clearInterval(recTick);
-      if (mine) { const t = () => { recTxt.textContent = `מקליט… ${fmtRec(recElapsed())}`; }; t(); recTick = setInterval(t, 500); }
-      else recTxt.textContent = other ? 'מקליט שיר אחר' : 'הקלט';
+      if (mine || other) recTxt.innerHTML = `${mine ? 'מקליט…' : 'מקליט שיר אחר ·'} <span data-rectime>${fmtRec(recElapsed())}</span>`;
+      else recTxt.textContent = 'הקלט';
     };
     const offRec = onRec(async (ev) => {
       if (!m.isConnected) return;
