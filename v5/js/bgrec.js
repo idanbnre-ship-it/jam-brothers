@@ -72,7 +72,7 @@ export function stopRec(why) {
       const inJam = !!d?.ses?.startedAt;
       const item = { id: db.uid(), sessionId: inJam ? d.ses.id : null, songId: r.song.id, type: 'audio', name: `${r.song.title} · ${new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}.${type.includes('mp4') ? 'm4a' : 'webm'}`, mime: type, size: blob.size, blob, secs, createdAt: new Date().toISOString() };
       if (inJam) { d.media.push(item); await saveDraft(d); } else await db.put('media', item);
-      toast(why === 'cut' ? 'ההקלטה נקטעה כשהאפליקציה יצאה מהמסך. מה שהוקלט עד אז נשמר 🎙️' : inJam ? 'ההקלטה נשמרה עם השיר ועם הג׳אם 🎙️' : 'ההקלטה נשמרה עם השיר 🎙️');
+      toast(why === 'cut' ? 'ההקלטה נקטעה כשהאפליקציה יצאה מהמסך. מה שהוקלט עד אז נשמר 🎙️' : !r.song.id ? 'ההקלטה נשמרה בתיעוד 🎙️' : inJam ? 'ההקלטה נשמרה עם השיר ועם הג׳אם 🎙️' : 'ההקלטה נשמרה עם השיר 🎙️');
       emit({ type: 'saved', item, song: r.song });
       refresh();
       resolve(item);
