@@ -5,6 +5,7 @@ import * as db from './db.js';
 import { allSongs } from './store.js';
 import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
+import { structureLyrics } from './structure.js';
 
 const API = 'https://lrclib.net/api/search';
 const MAX = 40;                 // songs per run
@@ -14,7 +15,7 @@ export const LYRV = 2;
 const GAPS = [1, 3, 7, 14].map((d) => d * 24 * 3600e3);
 const due = (s) => !s.lyrNo && (s.lyrV !== LYRV || !s.lyrTry || Date.now() - s.lyrTry > GAPS[Math.min((s.lyrN || 1) - 1, GAPS.length - 1)]);
 const markMiss = (s) => { s.lyrN = s.lyrV === LYRV ? (s.lyrN || 0) + 1 : 1; s.lyrV = LYRV; s.lyrTry = Date.now(); };
-const markFound = (s, txt) => { s.sheet = txt; s.lyricsOnly = true; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
+const markFound = (s, txt) => { s.sheet = txt; s.lyricsOnly = true; s.lyrS = 1; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
 /** we only ask the user to paste lyrics for a song the search already tried (with the current search) and missed */
 export const askUser = (s) => !String(s.sheet || '').trim() && (s.lyrNo || (s.lyrV === LYRV && !!s.lyrTry));
 /** the user took the found words off: never look this song up by itself again */
@@ -41,7 +42,8 @@ async function search(params) {
 }
 
 /** the best lyrics for a song, or ''. Tries the title as is, then its clean name, with and without the artist. */
-export async function findLyrics(song) { return (await findLyricsFull(song)).text; }
+/** found words come split into verses and chorus ("בית 1:", "פזמון:") when the split is clear */
+export async function findLyrics(song) { const r = await findLyricsFull(song); return r.text && (structureLyrics(r.text, r.synced) || r.text); }
 
 /** the same search, with LRCLIB's timed lines too: { text, synced } (both '' when not found) */
 export async function findLyricsFull(song) {
@@ -200,6 +202,7 @@ export async function fillLyrics(force = false) {
       await db.put('songs', fresh);
     }
     if (todo.length) window.dispatchEvent(new Event('lyrics:checked'));
+    await structureOld();
     if (done.length) {
       refresh();
       const at = Date.now();
@@ -208,6 +211,35 @@ export async function fillLyrics(force = false) {
     }
   } finally { busy = false; }
   return done.length;
+}
+
+// words found before the split existed: split them too, once per song (lyrS marks it done).
+// Words with blank lines split right here; the others ask LRCLIB again for its timed lines.
+const HAS_HEAD = /^\s*(\[?[^\[\]\n]{1,20}\]?:|\[[^\]\n]+\])\s*$/m;
+async function structureOld() {
+  const todo = (await allSongs()).filter((s) => s.lyricsOnly && !s.lyrS && String(s.sheet || '').trim());
+  let asked = 0, n = 0;
+  for (const s of todo) {
+    let out = '';
+    if (!HAS_HEAD.test(s.sheet)) {
+      let synced = '';
+      if (!/\n\s*\n/.test(s.sheet)) {
+        if (asked >= MAX) continue;                       // the rest next time
+        asked++;
+        try {
+          const r = await findLyricsFull(s), flat = (t) => t.replace(/\s+/g, ' ').trim();
+          if (r.synced && flat(r.text) === flat(s.sheet)) synced = r.synced;
+        } catch { break; }                                 // offline: try again next run
+      }
+      out = structureLyrics(s.sheet, synced);
+    }
+    const fresh = await db.get('songs', s.id);
+    if (!fresh || !fresh.lyricsOnly || fresh.sheet !== s.sheet) continue; // changed meanwhile
+    if (out) { fresh.sheet = out; n++; }
+    fresh.lyrS = 1;
+    await db.put('songs', fresh);
+  }
+  if (n) { refresh(); toast(n === 1 ? '🧩 שיר אחד חולק לבית ופזמון' : `🧩 ${n} שירים חולקו לבית ופזמון`); }
 }
 
 export function setupAutoLyrics() {

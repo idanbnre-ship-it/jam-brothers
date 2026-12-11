@@ -80,7 +80,7 @@ export async function renderJam(el, _p, query) {
     let txt = '';
     try { txt = await (await import('../autolyrics.js')).findLyrics(s); } catch { /* offline */ }
     const f = await db.get('songs', id);
-    if (txt && f && !String(f.sheet || '').trim()) { f.sheet = txt; f.lyricsOnly = true; await db.put('songs', f); playMode(f); }
+    if (txt && f && !String(f.sheet || '').trim()) { f.sheet = txt; f.lyricsOnly = true; f.lyrS = 1; await db.put('songs', f); playMode(f); }
     else openSong(id, { focus: 'lyrics' });
   };
   // "אסף התחיל לנגן": tapping a song in the search plays it now and opens its words. Undo puts everything back.
