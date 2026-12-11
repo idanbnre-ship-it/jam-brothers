@@ -21,6 +21,7 @@ import { renderPastJams } from './sessions.js';
 import { tile, wireTiles, openViewer, jamLabels } from '../media.js';
 
 const BY = ['', 'me', 'partner', 'guest'];
+const SHORT_MIN = 10; // a jam open less than this can be closed without saving (closing after trying things out)
 
 
 /** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
@@ -489,7 +490,21 @@ export async function renderJam(el, _p, query) {
         clearTimeout(el._t); closed = true; await discardDraft(); toast('הג׳אם נסגר'); refresh();
         return;
       }
-      if (!(await confirmDialog(`לסגור את הג׳אם? ${n === 1 ? 'השיר שניגנתם יישמר' : `כל ${n} השירים שניגנתם יישמרו`} ב"ג׳אמים קודמים".`, '🏁 כן, לסגור'))) return;
+      // a jam that's been open only a few minutes (trying the app out) can be closed without saving it
+      const mins = ses.startedAt ? Math.floor((Date.now() - new Date(ses.startedAt)) / 60e3) : 0;
+      if (ses.startedAt && mins < SHORT_MIN) {
+        const songsTxt = n === 1 ? 'השיר שניגנתם' : `${n} השירים שניגנתם`;
+        const pick = await new Promise((res) => {
+          let v = null;
+          modal(`<h2>לסגור את הג׳אם?</h2><p>הג׳אם פתוח רק ${mins < 1 ? 'פחות מדקה' : mins === 1 ? 'דקה' : `${mins} דקות`}. לשמור את ${songsTxt} ב"ג׳אמים קודמים"?${d.media.length ? ` <b>בלי שמירה יימחק גם התיעוד (${d.media.length}).</b>` : ''}</p>
+            <button class="btn primary block" data-v="save">🏁 לסגור ולשמור</button>
+            <button class="btn danger block" data-v="drop" style="margin-top:8px">לסגור בלי לשמור</button>
+            <button class="btn ghost block" data-v="" style="margin-top:8px">ביטול</button>`,
+          (m, close) => { m.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { v = b.dataset.v || null; close(); } }; }, () => res(v));
+        });
+        if (!pick) return;
+        if (pick === 'drop') { clearTimeout(el._t); closed = true; await discardDraft(); toast('הג׳אם נסגר בלי שמירה'); refresh(); return; }
+      } else if (!(await confirmDialog(`לסגור את הג׳אם? ${n === 1 ? 'השיר שניגנתם יישמר' : `כל ${n} השירים שניגנתם יישמרו`} ב"ג׳אמים קודמים".`, '🏁 כן, לסגור'))) return;
       clearTimeout(el._t); el._t = null;
       const expected = n;
       closed = true;
