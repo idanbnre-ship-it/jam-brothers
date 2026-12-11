@@ -2005,3 +2005,8 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .rec-herotag { flex: none; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(4,18,31,.16); color: #04121f; }
 .mg-recs .rsw:first-child .sm-rp { margin-top: 0; }
 .mgrid + .mg-recs { margin-top: 10px; }
+
+/* jam queue: the drag handle stays at the start, then the album art as a full-height strip (5px inside the card),
+   close to the handle; text 14px from the art like the songs list */
+.art-strip .queue .item > .drag { padding-inline: 0; margin-inline-end: -6px; }
+.art-strip .queue .item > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: -5px; margin-inline-end: 4px; border-radius: 8px; object-fit: cover; object-position: center; }
