@@ -98,7 +98,7 @@ export async function showFound(tab) {
   const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="muted">‹</span></div>`;
   const nAsk = missing.filter(askUser).length;
   modal(`<h2>✨ מילים לשירים</h2>
-    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab">נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab">חסרות מילים (${missing.length})</button></div>
+    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות מילים (${missing.length})</button></div>
     <div data-pane="found">
       <p class="muted small" style="margin:8px 0 10px">נמצאו לבד, בלי אקורדים. הקישו על שיר כדי לראות.</p>
       ${rows.length ? `<div class="list lf-list">${rows.map((r) => item(r.song, ago(r.at))).join('')}</div>` : '<p class="muted">עוד לא נוספו מילים לאחרונה.</p>'}
@@ -117,7 +117,7 @@ export async function showFound(tab) {
       m.querySelectorAll('[data-lfseg] button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
       m.querySelectorAll('[data-pane], [data-act]').forEach((x) => { x.hidden = (x.dataset.pane || x.dataset.act) !== t; });
     };
-    m.querySelector('[data-lfseg]').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); };
+    m.querySelector('[data-lfseg]').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b && !b.disabled) show(b.dataset.t); };
     show(tab);
     m.querySelectorAll('.lf-list').forEach((l) => { l.onclick = async (e) => {
       const it = e.target.closest('[data-song]'); if (!it) return;
