@@ -7,11 +7,32 @@ import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
 
 const API = 'https://lrclib.net/api/search';
-const RETRY = 7 * 24 * 3600e3; // a song that wasn't found is tried again after a week
 const MAX = 40;                 // songs per run
+// a song that wasn't found is tried again later, with growing gaps (1, 3, 7, then every 14 days);
+// LYRV marks the search version: a better search tries every song again once
+export const LYRV = 2;
+const GAPS = [1, 3, 7, 14].map((d) => d * 24 * 3600e3);
+const due = (s) => !s.lyrNo && (s.lyrV !== LYRV || !s.lyrTry || Date.now() - s.lyrTry > GAPS[Math.min((s.lyrN || 1) - 1, GAPS.length - 1)]);
+const markMiss = (s) => { s.lyrN = s.lyrV === LYRV ? (s.lyrN || 0) + 1 : 1; s.lyrV = LYRV; s.lyrTry = Date.now(); };
+const markFound = (s, txt) => { s.sheet = txt; s.lyricsOnly = true; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
+/** we only ask the user to paste lyrics for a song the search already tried (with the current search) and missed */
+export const askUser = (s) => !String(s.sheet || '').trim() && (s.lyrNo || (s.lyrV === LYRV && !!s.lyrTry));
+/** the user took the found words off: never look this song up by itself again */
+export const noAuto = (s) => { s.lyrNo = true; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
 
 const norm = (s) => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const same = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
+// the song's own name, without "live", "acoustic", "remastered", "(feat. …)", " - Live at …" and the like
+const EXTRA = /\b(live|acoustic|unplugged|remaster(ed)?|version|edit|radio|demo|mono|stereo|remix|mix|session|feat|ft|with)\b|הופעה חיה|בהופעה|לייב|הקלטה חיה|אקוסטי(ת)?|גרסה|גרסת|רמיקס|מתוך/i;
+export function cleanTitle(t) {
+  let x = String(t || '').replace(/\s*[([{][^)\]}]*[)\]}]/g, (m) => (EXTRA.test(m) || /\d{4}/.test(m) ? ' ' : m));
+  x = x.replace(/\s+[-–—|:]\s+.*$/, (m) => (EXTRA.test(m) || /\d{4}/.test(m) ? '' : m));
+  x = x.replace(/\s+(feat\.?|ft\.?)\s.*$/i, '');
+  return x.replace(/\s+/g, ' ').trim() || String(t || '').trim();
+}
+// the main artist: "A & B", "A feat. B", "A, B", "A ו-B" → A
+const mainArtist = (a) => String(a || '').split(/\s*(?:&|,|\+|\/|\bfeat\.?|\bft\.?|\bwith\b|\bx\b|\sו-?)\s*/i)[0].trim();
+const hebrew = (s) => /[֐-׿]/.test(s || ''), latin = (s) => /[a-z]/i.test(s || '');
 
 async function search(params) {
   const r = await fetch(`${API}?${new URLSearchParams(params)}`);
@@ -19,16 +40,35 @@ async function search(params) {
   return r.json();
 }
 
-/** the best lyrics for a song, or '' */
+/** the best lyrics for a song, or ''. Tries the title as is, then its clean name, with and without the artist. */
 export async function findLyrics(song) {
-  const pick = (list) => {
-    const ok = list.filter((x) => x.plainLyrics && !x.instrumental && same(x.trackName, song.title));
-    return (ok.find((x) => song.artist && same(x.artistName, song.artist)) || (song.artist ? null : ok[0]) || null)?.plainLyrics || '';
+  const title = song.title || '', clean = cleanTitle(title), artist = song.artist || '', main = mainArtist(artist);
+  const titleOk = (x) => same(x.trackName, title) || same(cleanTitle(x.trackName), clean);
+  const artistOk = (x) => !artist || same(x.artistName, artist) || (main && same(x.artistName, main)) || same(mainArtist(x.artistName), main);
+  const usable = (list) => list.filter((x) => x.plainLyrics && !x.instrumental && titleOk(x));
+  const pick = (list) => usable(list).find(artistOk)?.plainLyrics || '';
+  // by the name alone: take it when the artist matches, or when the artist is written in another script
+  // (דני רובס / Danny Robas) and every match is by the same one artist
+  const pickByName = (list) => {
+    // a short name matches inside others ("די" in "ידידי"), so here the clean names must be equal
+    const ok = usable(list).filter((x) => norm(cleanTitle(x.trackName)) === norm(clean)), byArtist = ok.find(artistOk);
+    if (byArtist) return byArtist.plainLyrics;
+    const artists = new Set(ok.map((x) => norm(mainArtist(x.artistName))));
+    const otherScript = !artist || ok.every((x) => (hebrew(artist) && !hebrew(x.artistName)) || (latin(artist) && !hebrew(artist) && hebrew(x.artistName)));
+    return ok.length && artists.size === 1 && otherScript ? ok[0].plainLyrics : '';
   };
-  let txt = '';
-  if (song.artist) txt = pick(await search({ track_name: song.title, artist_name: song.artist }));
-  if (!txt) txt = pick(await search({ q: `${song.title} ${song.artist || ''}`.trim() }));
-  return txt.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  const tries = [];
+  if (artist) tries.push([{ track_name: title, artist_name: artist }, pick]);
+  if (artist && (clean !== title || main !== artist)) tries.push([{ track_name: clean, artist_name: main || artist }, pick]);
+  tries.push([{ q: `${clean} ${main}`.trim() }, pick]);
+  tries.push([{ track_name: clean }, pickByName]);
+  const seen = new Set();
+  for (const [params, how] of tries) {
+    const key = JSON.stringify(params); if (seen.has(key)) continue; seen.add(key);
+    const txt = how(await search(params));
+    if (txt) return txt.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  return '';
 }
 
 // the songs that got their words this way lately, newest first: [{ id, at }]
@@ -59,7 +99,7 @@ export async function showFound() {
     };
     const u = m.querySelector('[data-lfundo]');
     if (u) u.onclick = async () => {
-      for (const r of undoable) { const f = await db.get('songs', r.song.id); if (f?.lyricsOnly) { f.sheet = ''; delete f.lyricsOnly; f.lyrTry = Date.now(); await db.put('songs', f); } }
+      for (const r of undoable) { const f = await db.get('songs', r.song.id); if (f?.lyricsOnly) { f.sheet = ''; delete f.lyricsOnly; noAuto(f); await db.put('songs', f); } }
       writeFound(readFound().filter((x) => !undoable.some((r) => r.song.id === x.id)));
       close(); refresh(); toast('המילים הוסרו');
     };
@@ -102,7 +142,7 @@ export async function startLyricsJob(songs, added = songs.length) {
     try { const cur = await db.get('songs', it.id); txt = cur ? await findLyrics(cur) : ''; } catch (e) { console.warn('lyrics', e); }
     const f = await db.get('songs', it.id);
     if (f && !String(f.sheet || '').trim()) {
-      if (txt) { f.sheet = txt; f.lyricsOnly = true; delete f.lyrTry; found.push(f); } else f.lyrTry = Date.now();
+      if (txt) { markFound(f, txt); found.push(f); } else markMiss(f);
       await db.put('songs', f);
     }
     it.st = txt ? 'found' : 'none'; emit();
@@ -110,6 +150,7 @@ export async function startLyricsJob(songs, added = songs.length) {
   job.running = false; job.at = Date.now();
   if (found.length) { const at = Date.now(); writeFound([...found.map((d) => ({ id: d.id, at })), ...readFound().filter((x) => !found.some((d) => d.id === x.id))]); }
   emit();
+  window.dispatchEvent(new Event('lyrics:checked'));
   // nobody is watching the banner (left the songs page): say it in a toast
   if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', showFound, 8000);
   return true;
@@ -145,16 +186,17 @@ export async function fillLyrics(force = false) {
   busy = true; last = Date.now();
   const done = [];
   try {
-    const todo = (await allSongs()).filter((s) => !(job?.running && job.items.some((it) => it.id === s.id)) && !String(s.sheet || '').trim() && s.title && (!s.lyrTry || Date.now() - s.lyrTry > RETRY)).slice(0, MAX);
+    const todo = (await allSongs()).filter((s) => !(job?.running && job.items.some((it) => it.id === s.id)) && !String(s.sheet || '').trim() && s.title && due(s)).slice(0, MAX);
     for (const s of todo) {
       let txt = '';
       try { txt = await findLyrics(s); } catch (e) { console.warn('lyrics', e); break; } // offline / blocked: stop for now
       const fresh = await db.get('songs', s.id);
       if (!fresh || String(fresh.sheet || '').trim()) continue; // filled meanwhile
-      if (txt) { fresh.sheet = txt; fresh.lyricsOnly = true; delete fresh.lyrTry; done.push(fresh); }
-      else fresh.lyrTry = Date.now();
+      if (txt) { markFound(fresh, txt); done.push(fresh); }
+      else markMiss(fresh);
       await db.put('songs', fresh);
     }
+    if (todo.length) window.dispatchEvent(new Event('lyrics:checked'));
     if (done.length) {
       refresh();
       const at = Date.now();
