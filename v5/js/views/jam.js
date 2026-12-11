@@ -25,17 +25,8 @@ const BY = ['', 'me', 'partner', 'guest'];
 const SHORT_MIN = 10; // a jam open less than this can be closed without saving (closing after trying things out)
 
 
-/** Now-playing cover: spinning record ↔ plain square. When it stops, the record rolls on to upright instead of snapping back. */
-function spin(card, on) {
-  const rot = card.querySelector('.now-rot');
-  if (on) { rot.style.transition = ''; rot.style.transform = ''; card.classList.add('playing'); return; }
-  const m = getComputedStyle(rot).transform.match(/matrix\(([^)]+)\)/);
-  const a = m ? ((Math.atan2(+m[1].split(',')[1], +m[1].split(',')[0]) * 180) / Math.PI + 360) % 360 : 0;
-  card.classList.remove('playing');
-  rot.style.animation = 'none'; rot.style.transition = 'none'; rot.style.transform = `rotate(${a}deg)`; void rot.offsetWidth;
-  rot.style.transition = ''; rot.style.transform = 'rotate(360deg)';
-  setTimeout(() => { if (!card.classList.contains('playing')) { rot.style.transition = 'none'; rot.style.transform = ''; void rot.offsetWidth; rot.style.transition = ''; } rot.style.animation = ''; }, 650);
-}
+/** Now-playing cover: playing (breathing halo + equalizer) ↔ paused. */
+function spin(card, on) { card.classList.toggle('playing', on); }
 
 export async function renderJam(el, _p, query) {
   const tabs = (past) => `<div class="seg"><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
@@ -152,7 +143,7 @@ export async function renderJam(el, _p, query) {
 
     ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(artSize(now.artwork, 300)).replace(/'|&#39;/g, '%27')}')"` : ''}>
       <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
-      <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
+      <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}<span class="eq now-eq" aria-hidden="true"><i></i><i></i><i></i></span></span></button>
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
         <button class="fav ${now.favorite ? 'on' : ''}" data-fav="${now.id}" aria-label="מועדף" style="font-size:1.6rem">❤️</button>
