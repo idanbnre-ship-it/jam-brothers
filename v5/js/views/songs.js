@@ -129,7 +129,7 @@ export async function renderSongs(el, _p, query) {
   const noLyr = st.rows.filter((r) => askUser(r.song)).length;
   // the banners sit at the top, above the search bar, and scroll away with the page (not part of the sticky bar)
   el.innerHTML = TABS(false, true) + `<div class="song-bans">
-    <button class="qf-ban" data-qf type="button" ${noLyr ? '' : 'hidden'}><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
+    <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
     <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">✨</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
     <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     </div>` + (empty ? `
@@ -157,37 +157,39 @@ export async function renderSongs(el, _p, query) {
   // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
   const LJ = import('../autolyrics.js');
   // the quick-fill banner's count, fresh (songs were added since the page was drawn)
-  const syncQf = async () => {
-    const qf = el.querySelector('[data-qf]'); if (!qf) return;
-    const { allSongs } = await import('../store.js');
-    const n = (await allSongs()).filter(askUser).length;
-    qf.hidden = !n; const t = qf.querySelector('.grow'); if (t) t.textContent = `ל-${n} ${n === 1 ? 'שיר' : 'שירים'} עדיין אין מילים`;
-  };
-  const onChecked = () => { if (!el.isConnected) { window.removeEventListener('lyrics:checked', onChecked); return; } if (el.querySelector('[data-lj]')?.hidden !== false) syncQf(); };
-  window.addEventListener('lyrics:checked', onChecked);
-  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob }) => {
-    const b = el.querySelector('[data-lj]'); if (!b) return;
-    const draw = (j) => {
+  // ONE lyrics banner at a time:
+  //  1. a search for just-added songs is running → its progress ("מחפש מילים (2/3)…" · פרטים)
+  //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
+  //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
+  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
+    const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]');
+    if (!lj || !lf || !qf) return;
+    lj.onclick = showJob; lf.onclick = () => showFound();
+    let n = 0;
+    const sync = async () => {
       if (!el.isConnected) return off();
-      // a finished search stays up for a minute after it ends
-      const show = !!j && (j.running || Date.now() - j.at < 60e3);
-      b.hidden = !show;
-      const qf = el.querySelector('[data-qf]'); if (qf) qf.hidden = show;
-      clearTimeout(b._t);
-      if (!show) { syncQf(); return; }
-      if (!j.running) b._t = setTimeout(() => draw(lyricsJob()), 60e3 - (Date.now() - j.at) + 50);
-      b.querySelector('.lj-ic').outerHTML = j.running ? '<span class="lj-ic lj-spin" aria-hidden="true"></span>' : '<span class="lj-ic" aria-hidden="true">✨</span>';
-      b.querySelector('[data-ljn]').textContent = jobLine(j);
+      const j = lyricsJob(), my = ++n;
+      if (j?.running) {
+        lj.hidden = false; lf.hidden = qf.hidden = true;
+        lj.querySelector('.lj-ic').outerHTML = '<span class="lj-ic lj-spin" aria-hidden="true"></span>';
+        lj.querySelector('[data-ljn]').textContent = jobLine(j);
+        return;
+      }
+      lj.hidden = true;
+      const { allSongs } = await import('../store.js');
+      const [found, songs] = await Promise.all([recentFound(), allSongs()]);
+      if (my !== n || !el.isConnected) return;
+      const c = found.length, miss = songs.filter(askUser).length;
+      // the songs the last search just found, while it's fresh
+      const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
+      lf.hidden = !c; qf.hidden = !!c || !miss;
+      if (c) lf.querySelector('[data-lfn]').textContent = (c === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${c} שירים נוספו מילים לאחרונה`) + (now ? ` · ${now} עכשיו` : '');
+      if (miss) qf.querySelector('.grow').textContent = `ל-${miss} ${miss === 1 ? 'שיר' : 'שירים'} עדיין אין מילים`;
     };
-    const off = onLyricsJob(draw);
-    b.onclick = showJob;
-    draw(lyricsJob());
-  });
-  // songs whose lyrics were found by themselves lately
-  LJ.then(async ({ recentFound, showFound }) => {
-    const n = (await recentFound()).length, b = el.querySelector('[data-lf]'); if (!n || !b) return;
-    b.querySelector('[data-lfn]').textContent = n === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${n} שירים נוספו מילים לאחרונה`;
-    b.hidden = false; b.onclick = () => showFound();
+    const off = onLyricsJob(sync);
+    const onChecked = () => { if (!el.isConnected) { window.removeEventListener('lyrics:checked', onChecked); return; } sync(); };
+    window.addEventListener('lyrics:checked', onChecked);
+    sync();
   });
   // filter & sort: a small menu hanging from the bar; tapping outside closes it
   const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');
