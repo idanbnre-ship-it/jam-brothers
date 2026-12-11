@@ -182,7 +182,7 @@ export async function renderJam(el, _p, query) {
           ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
         <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
-        <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿ כדי לשנות את הסדר</div>`
+        <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿, או לחיצה ארוכה על שיר, כדי לשנות את הסדר</div>`
         : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
     </div>
 
@@ -255,13 +255,29 @@ export async function renderJam(el, _p, query) {
   }
 
   // Drag to reorder: the row lifts and follows the finger, the others glide aside to open a gap,
-  // and on release the row settles into its new slot.
+  // and on release the row settles into its new slot. Starts from the ⠿ handle (wide touch zone) at once,
+  // or from a long press anywhere else on the row (held still ~0.4s; moving earlier scrolls as usual).
   function setupDrag(list) {
     if (!list) return;
+    let dragging = false, swallowClick = false;
+    // once a long-press drag runs, keep iPhone from turning the finger's move into a scroll
+    list.addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+    list.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-qi]')) e.preventDefault(); });
+    list.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
     list.addEventListener('pointerdown', (e) => {
-      const h = e.target.closest('[data-drag]'); if (!h) return;
-      e.preventDefault();
-      const item = h.closest('[data-qi]');
+      const item = e.target.closest('[data-qi]'); if (!item || dragging) return;
+      if (e.target.closest('[data-drag]')) { e.preventDefault(); begin(item, e); return; }
+      if (e.target.closest('button, a, input') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+      item.classList.add('pressing');
+      const cancel = () => { clearTimeout(timer); item.classList.remove('pressing'); window.removeEventListener('pointermove', watch); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); };
+      const watch = (ev) => { if (ev.pointerId === id && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) cancel(); };
+      const timer = setTimeout(() => { cancel(); swallowClick = true; begin(item, { clientY: y0 }); }, 420);
+      window.addEventListener('pointermove', watch); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel);
+    });
+
+    function begin(item, e) {
+      dragging = true;
       const rows = [...list.querySelectorAll('[data-qi]')];
       const from = rows.indexOf(item);
       const rects = rows.map((r) => r.getBoundingClientRect());
@@ -296,7 +312,8 @@ export async function renderJam(el, _p, query) {
       raf = requestAnimationFrame(autoScroll);
       const move = (ev) => { ev.preventDefault(); y = ev.clientY; layout(); };
       const up = () => {
-        done = true; cancelAnimationFrame(raf);
+        done = true; dragging = false; cancelAnimationFrame(raf);
+        setTimeout(() => { swallowClick = false; }, 400);
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         // settle into the slot
         item.classList.remove('dragging'); item.classList.add('settling');
@@ -315,7 +332,7 @@ export async function renderJam(el, _p, query) {
         }, 220);
       };
       window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-    });
+    }
   }
 
   async function addPerson(name) {

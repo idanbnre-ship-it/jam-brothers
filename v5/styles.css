@@ -2003,6 +2003,10 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 
 /* jam queue: the drag handle stays at the start, then the album art as a full-height strip (5px inside the card),
    close to the handle; text 14px from the art like the songs list */
-.art-strip .queue .item > .drag { padding-inline: 0; margin-inline-end: -6px; }
+.art-strip .queue .item > .drag { padding-inline: 0; margin-inline-start: -6px; margin-inline-end: -6px; }
+/* the ⠿ handle's touch zone: the row's full height, from the card's edge 44px in (over part of the cover) */
+.queue .item > .drag::before { content: ''; position: absolute; z-index: 1; inset-block: 0; inset-inline-start: 0; width: 44px; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+.queue .item { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.queue .item.pressing { transition: transform .4s ease-out, background .4s; transform: scale(.985); background: rgba(255,255,255,.06); }
 .art-strip .queue .item > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: -5px; margin-inline-end: 4px; border-radius: 8px; object-fit: cover; object-position: center; }
 .rsh-player { margin: 10px 0 4px; }
