@@ -65,6 +65,27 @@ export async function addToCurrentJam(songId) {
   return ok;
 }
 
+// A song that wasn't in the collection, started from the jam search ("אסף התחיל לנגן"): it stays out of the
+// songs list (hidden, tryOut) until it has been played for a minute; then it joins the collection.
+export const TRY_MS = 60e3;
+export async function settleTryOuts(d = null) {
+  const songs = (await db.getAll('songs')).filter((x) => x.tryOut);
+  if (!songs.length) return;
+  d = d || await loadDraft();
+  const s = d.ses, t = Date.now();
+  const line = [...(s.entries || []), ...(s.now ? [s.now] : [])];
+  for (const song of songs) {
+    let played = 0;
+    line.forEach((e, i) => {
+      if (e.songId !== song.id || !e.at) return;
+      const end = line[i + 1]?.at ? +new Date(line[i + 1].at) : e === s.now ? t : 0;
+      if (end) played = Math.max(played, end - new Date(e.at));
+    });
+    if (played >= TRY_MS) { delete song.tryOut; delete song.removed; delete song.removedAt; await db.put('songs', song); }
+    else if (t - song.tryOut > 12 * 3600e3) { delete song.tryOut; await db.put('songs', song); } // played briefly: stays out of the list
+  }
+}
+
 /** Writes the draft as a real session (+ its media), verifies it, and only then drops the draft.
  *  Doesn't mutate the draft, so a failed attempt can simply be retried. Returns the session id. */
 export async function commitDraft(d) {

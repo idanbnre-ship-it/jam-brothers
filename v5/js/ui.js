@@ -225,7 +225,8 @@ export function toTop(el, on) {
 }
 /** the toast, lifted above an open top-layer overlay (and dropped again once nothing is up there) */
 export function liftToast(t = document.getElementById('toast')) {
-  const up = document.querySelector('.search.full:popover-open');
+  // above an open search (top layer) or the full-screen lyrics (play mode), so its undo can be reached
+  const up = document.querySelector('.search.full:popover-open, .play-mode');
   if (up) { toTop(t, false); toTop(t, true); } else toTop(t, false);
 }
 
@@ -250,7 +251,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     doneBtn.hidden = !n;
     doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
-  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>איזה שיר להוסיף?</b><small>${opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
+  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>${esc(opts.hintTitle || 'איזה שיר להוסיף?')}</b><small>${opts.hint ? esc(opts.hint) : opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
@@ -365,6 +366,8 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     } else s = items[+b.dataset.i];
     seq++;
     const already = !b.dataset.free && added.has(songKey(s.title, s.artist));
+    // not in our collection before this tap (the jam keeps such a song only once it's been played a minute)
+    const isNew = !(await allSongs()).some((x) => songKey(x.title, x.artist) === songKey(s.title, s.artist));
     const song = await ensureSong(s);
     input.value = '';
     box.innerHTML = '';
@@ -372,7 +375,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     added.clear();
     syncDone(); syncClear();
     close();
-    if (!already) onPick(song, { keep: false });
+    if (!already) onPick(song, { keep: false, isNew });
     else if (n) toast(n === 1 ? 'השיר נוסף ✅' : `${n} שירים נוספו ✅`);
   });
   return input;
