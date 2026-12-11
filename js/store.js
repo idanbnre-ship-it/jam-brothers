@@ -37,17 +37,34 @@ export async function ensureSong(s) {
 // Returns the line that matched (to show under the title), or ''. Needs at least 3 letters.
 const lnorm = (s) => String(s || '').toLowerCase().replace(/[\u0591-\u05C7]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const CHORDY = /^\s*([A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-G][#b]?)?\s*|[|:\-x\d()]+\s*)+$/;
+// A word counts only as a whole word, or with Hebrew prefix letters stuck to it (ו/ה/ש/כ/ל/ב/מ: "כשהיא" has "היא");
+// the last word may still be half typed. Returns the matching line (two lines joined with " / " when the words
+// run across a line break), so the quote always shows what was searched for.
+const PRE = /^[והשכלבמ]{0,3}$/;
+const wordIs = (tok, w, last) => {
+  const k = tok.indexOf(w);
+  if (k < 0 || !PRE.test(tok.slice(0, k)) || (k > 0 && !/[א-ת]/.test(w))) return false;
+  return last ? true : tok.length === k + w.length;
+};
 export function lyricHit(song, q) {
-  const nq = lnorm(q);
-  if (nq.replace(/ /g, '').length < 3 || !song.sheet) return '';
+  const words = lnorm(q).split(' ').filter(Boolean);
+  if (words.join('').length < 3 || !song.sheet) return '';
   const lines = String(song.sheet).split('\n').filter((l) => l.trim() && !CHORDY.test(l) && !/^\s*[^:]{0,24}:\s*$/.test(l));
-  const nl = lines.map(lnorm);
-  // the words as typed, also across a line break
-  for (let i = 0; i < nl.length; i++) if ((nl[i] + ' ' + (nl[i + 1] || '')).includes(nq)) return lines[nl[i].includes(nq.split(' ')[0]) ? i : i + 1].trim();
-  // or every word, close together (within three lines), in any order
-  const words = nq.split(' ').filter((w) => w.length > 1);
-  if (words.length < 2) return '';
-  for (let i = 0; i < nl.length; i++) { const win = nl.slice(i, i + 3).join(' '); if (words.every((w) => win.includes(w))) { const k = [0, 1, 2].find((d) => nl[i + d]?.includes(words[0])) ?? 0; return lines[i + k].trim(); } }
+  const toks = lines.map((l) => lnorm(l).split(' ').filter(Boolean));
+  const n = words.length;
+  // 1. the words in the order typed, one after another (also running into the next line)
+  for (let i = 0; i < toks.length; i++) {
+    const run = [...toks[i], ...(toks[i + 1] || [])];
+    for (let k = 0; k < toks[i].length; k++) {
+      if (words.every((w, m) => run[k + m] && wordIs(run[k + m], w, m === n - 1))) {
+        return k + n > toks[i].length ? `${lines[i].trim()} / ${lines[i + 1].trim()}` : lines[i].trim();
+      }
+    }
+  }
+  // 2. all the words in one line, in any order ("נושבת הרוח" finds "והרוח נושבת"); only for real words (3+ letters)
+  const real = words.filter((w) => w.length >= 3);
+  if (n < 2 || real.length < n) return '';
+  for (let i = 0; i < toks.length; i++) if (words.every((w, m) => toks[i].some((t) => wordIs(t, w, m === n - 1)))) return lines[i].trim();
   return '';
 }
 
