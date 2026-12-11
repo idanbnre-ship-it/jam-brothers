@@ -6,7 +6,7 @@
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
 import { esc, toast, refresh, modal } from './ui.js';
-import { removeRec, restoreRec, toastUndo, showBack } from './recplayer.js';
+import { removeRec, restoreRec, toastUndo, showBack, recRow, mountRecs, fmtSize } from './recplayer.js';
 import { getY, setY } from './scroller.js';
 
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
@@ -134,11 +134,14 @@ export function setupRecStrip() {
 // ── the recorder sheet: live while recording, a player once saved
 export function openRecSheet(saved = null, savedSong = null) {
   if (!cur && !saved) return;
-  let url = '';
+  let url = '', unPlayer = () => {};
   modal('<div class="rec-sheet" data-rsheet></div>', (m, close) => {
     const box = m.querySelector('[data-rsheet]');
     m.classList.add('rec-modal');
     let item = saved, song = savedSong || cur?.song;
+    let recObj = null;
+    // a take in a running jam lives in the jam's draft until the jam is saved
+    const rec = () => (recObj && recObj.id === item.id ? recObj : (recObj = { ...item, inDraft: !!item.sessionId }));
     const art = (s) => (s?.artwork ? `<img class="rsh-art" src="${esc(s.artwork)}" alt="">` : '<span class="rsh-art">🎙️</span>');
     const draw = () => {
       if (cur && !item) {
@@ -157,9 +160,11 @@ export function openRecSheet(saved = null, savedSong = null) {
       if (!url) url = URL.createObjectURL(item.blob);
       box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song?.title || '')}</b><small>הקלטה חדשה · נשמרה בהקלטות של השיר</small></div></div>
         <div class="rsh-saved">✓ נשמר</div>
-        <audio class="rsh-audio" controls preload="metadata" src="${url}"></audio>
+        <div class="rsh-player" data-rplayer>${recRow(rec(), 0, { url, big: true, sub: `${new Date(item.createdAt).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'short' })} · ${fmtSize(item.size || item.blob.size)}` })}</div>
         <div class="rsh-acts two"><button class="btn" data-rchords>🎸 לאקורדים</button><button class="btn primary" data-ropen>פתח בשיר</button></div>
         <button class="rsh-del" data-rdel>🗑️ לא יצא טוב? מחק את ההקלטה</button>`;
+      // the app's recording player (as in a song's recordings): play, waveform, speed, stars, swipe for download/share
+      unPlayer(); unPlayer = mountRecs(box.querySelector('[data-rplayer]'), { recs: () => [rec()], changed: async () => { close(); refresh(); } });
     };
     const off = onRec((ev) => {
       if (ev.type === 'saved' && !item) { item = ev.item; song = ev.song; }
@@ -170,7 +175,7 @@ export function openRecSheet(saved = null, savedSong = null) {
       if (e.target.closest('[data-rdel]') && item) {
         // a take in a running jam lives in the jam's draft until the jam is saved
         const r = { ...item, inDraft: !!item.sessionId }, s = song;
-        box.querySelector('audio')?.pause();
+        box.querySelectorAll('audio').forEach((a) => a.pause());
         const snap = await removeRec(r); close();
         emit({ type: 'deleted', item }); refresh();
         toastUndo('ההקלטה נמחקה', async () => { if (!(await restoreRec(snap))) return; emit({ type: 'saved', item, song: s }); const y = getY(); await refresh(); setY(y); setTimeout(() => showBack(item.id), 120); toast('ההקלטה חזרה ✅'); });
@@ -182,7 +187,7 @@ export function openRecSheet(saved = null, savedSong = null) {
       if (e.target.closest('[data-ropen]')) { const s = song; close(); document.querySelector('.play-mode [data-x]')?.click(); const { openSong } = await import('./views/song.js'); openSong(s.id); }
     });
     draw();
-  }, () => { if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); });
+  }, () => { unPlayer(); if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); });
 }
 
 // ── recording in the iPhone's own Voice Memos (keeps going with the screen locked), through a Shortcut
