@@ -197,7 +197,8 @@ export async function renderJam(el, _p, query) {
 
     ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
       <div class="list">${played.map((p) => `<div class="item">${songArt(p.s)}
-        <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' <span class="badge gold">🎙️</span>' : ''}</span>${stars(p.s.rating || 0, `data-rate="${p.s.id}"`)}</span>
+        <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' 🎙️' : ''}</span>
+          <span class="s">${esc(p.s.artist)}${p.s.sheet ? ' · 📜' : ''}</span></span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
     ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}<a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a></summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}
