@@ -3,7 +3,7 @@
 //  • swipe left  → reveals .sw-end (on the right). Swiping all the way calls onFullLeft(id).
 //  • swipe right → reveals .sw-start (on the left).
 // Works with touch and mouse; vertical scrolling stays native (touch-action: pan-y).
-export function setupSwipe(list, { onFullLeft } = {}) {
+export function setupSwipe(list, { onFullLeft, onBlockedLeft } = {}) {
   let open = null; // { wrap, x }
   const rowOf = (w) => w.querySelector('.sw-row');
   const setX = (w, x, anim) => { const r = rowOf(w); r.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none'; r.style.transform = x ? `translateX(${x}px)` : ''; w.style.setProperty('--pull', `${Math.max(0, -x)}px`); w.classList.toggle('sw-open-end', x < 0); w.classList.toggle('sw-open-start', x > 0); };
@@ -24,9 +24,10 @@ export function setupSwipe(list, { onFullLeft } = {}) {
       ev.preventDefault();
       x = base + dx;
       if (x > startW) x = startW + (x - startW) * 0.25;            // rubber band past the start actions
+      if (!endW && x < 0) x *= 0.25;                                // nothing on that side (e.g. a protected row): only a rubber band
       if (x < -full) x = -full;
       setX(wrap, x, false);
-      wrap.classList.toggle('sw-full', !!onFullLeft && x < -full * 0.6);
+      wrap.classList.toggle('sw-full', !!onFullLeft && endW > 0 && x < -full * 0.6);
     };
     const up = async () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
@@ -35,6 +36,7 @@ export function setupSwipe(list, { onFullLeft } = {}) {
       // swallow the click that follows a swipe
       const stop = (ce) => { ce.stopPropagation(); ce.preventDefault(); };
       wrap.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => wrap.removeEventListener('click', stop, { capture: true }), 50);
+      if (!endW && x < -20) { setX(wrap, 0, true); onBlockedLeft?.(wrap.dataset.swipe, wrap); return; }
       if (onFullLeft && x < -full * 0.6) {
         wrap.classList.remove('sw-full');
         setX(wrap, -full, true); navigator.vibrate?.(30);

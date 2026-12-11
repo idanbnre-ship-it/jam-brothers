@@ -9,7 +9,7 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
-import { toastUndo, recRow, mountRecs, loadAllRecs, fmtSec, waveBars, fmtSize } from '../recplayer.js';
+import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
@@ -93,7 +93,7 @@ export async function openSong(id, opts = {}) {
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const draft = await loadDraft();
   const live = !!draft?.ses?.startedAt;
-  const loadRecs = () => loadAllRecs((m) => m.songId === id);
+  const loadRecs = async () => heroFirst(await loadAllRecs((m) => m.songId === id));
   let recs = await loadRecs();
   const chordsOf = () => (song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
   const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.sheet && guessLoop(song.sheet); return g ? parseProgression(g) : null; };
@@ -446,9 +446,10 @@ export async function openSong(id, opts = {}) {
       unRecs();
       $('[data-recs]').innerHTML = recs.map((r, i) => {
         const u = URL.createObjectURL(r.blob); urls.push(u);
-        return recRow(r, i, { url: u, big: i === 0, sub: `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}` });
-      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. החליקו הקלטה שמאלה למחיקה או ימינה להורדה. ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
+        return recRow(r, i, { url: u, big: !!r.hero, sub: `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}` });
+      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. החליקו הקלטה שמאלה למחיקה או ימינה להורדה. ${recs.some((r) => r.hero) ? '' : ' כדי להצמיד הקלטה ראשית למעלה: ⋯ עוד ← הצמדה למעלה.'} ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
       unRecs = mountRecs($('[data-recs]'), {
+        pin: true,
         recs: () => recs,
         changed: async () => { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); refresh(); },
       });

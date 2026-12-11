@@ -1995,3 +1995,11 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
    Concentric corners (Apple's rule): inner radius = outer radius − the distance between the two edges
    (the card's border + the inset), so both curves share one centre and the frame around the cover keeps one width. */
 .art-strip .song-row > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: calc(var(--art-inset) - 10px); margin-inline-start: calc(var(--art-inset) - 10px); border-radius: 0; border-start-start-radius: max(0px, calc(var(--row-r) - var(--row-bw) - var(--art-inset))); border-end-start-radius: max(0px, calc(var(--row-r) - var(--row-bw) - var(--art-inset))); object-fit: cover; object-position: center; }
+
+/* recordings: a star rating per take, and the song's pinned (hero) take */
+.rec-stars .stars { margin-top: 2px; }
+.rec-stars .stars button { font-size: .95rem; padding: 6px 3px; min-width: 22px; line-height: 1; }
+.sm-rp.big .rec-stars .stars button { color: rgba(4,18,31,.28); }
+.sm-rp.big .rec-stars .stars button.on { color: #04121f; }
+.rec-pin { margin-inline-end: 4px; font-size: .8rem; }
+.rec-herotag { flex: none; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(4,18,31,.16); color: #04121f; }
