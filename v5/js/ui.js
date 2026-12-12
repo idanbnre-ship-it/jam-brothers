@@ -1,5 +1,5 @@
 import { settle } from './viewport.js';
-import { searchLocal, searchOnline, ensureSong, songKey, artworkFor, allSongs } from './store.js';
+import { searchLocal, searchOnline, ensureSong, songKey, artworkFor, allSongs, isHebrew } from './store.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -290,12 +290,27 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   // two different things, kept apart:
   //  · "באוסף" – the song is in our collection (the songs tab); just a tag, it can still be added here
   //  · opts.taken() → ids already in THIS list (the jam, a playlist…): shown greyed out with opts.takenLabel, not addable
-  let inLib = new Set(), have = new Set();
+  let inLib = new Set(), have = new Set(), lib = [];
+  // the same artist written two ways ("Shlomo Artzi" online, "שלמה ארצי" here): online names map to ours,
+  // so a song we already have never shows again as a new one to add
+  const alias = new Map();
+  const aKey = (a) => songKey('', a);
+  const keyOf = (s) => songKey(s.title, alias.get(aKey(s.artist)) || s.artist);
   const loadHave = async () => {
-    const lib = await allSongs();
-    inLib = new Set(lib.map((x) => songKey(x.title, x.artist)));
+    lib = await allSongs();
+    for (const x of lib) if (x.artistAlt) alias.set(aKey(x.artistAlt), x.artist);
+    inLib = new Set(lib.map(keyOf));
     const ids = opts.taken ? await opts.taken() : null;
-    have = ids ? new Set(lib.filter((x) => ids.has(x.id)).map((x) => songKey(x.title, x.artist))) : new Set();
+    have = ids ? new Set(lib.filter((x) => ids.has(x.id)).map(keyOf)) : new Set();
+  };
+  // an online song with the same title as ours, by an artist in Latin letters where ours is in Hebrew: same artist
+  const learnAliases = (online) => {
+    for (const s of online) {
+      if (!s.artist || isHebrew(s.artist) || alias.has(aKey(s.artist))) continue;
+      const t = songKey(s.title, '');
+      const ours = lib.find((x) => isHebrew(x.artist) && songKey(x.title, '') === t);
+      if (ours) alias.set(aKey(s.artist), ours.artist);
+    }
   };
   const takenLabel = opts.takenLabel || 'כבר ברשימה';
   attachVoice(input, container.querySelector('.search-row'));
@@ -305,9 +320,9 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   const render = (local, online, loading) => {
     items = [...local, ...online];
     const q = input.value.trim();
-    const isHave = (s) => opts.multi && have.has(songKey(s.title, s.artist)) && !added.has(songKey(s.title, s.artist));
+    const isHave = (s) => opts.multi && have.has(keyOf(s)) && !added.has(songKey(s.title, s.artist));
     const rowOf = (s, i) => {
-      const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(k), mine = s.source === 'mine' || inLib.has(k);
+      const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(keyOf(s)), mine = s.source === 'mine' || inLib.has(keyOf(s));
       return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
     };
     const haveRows = items.map((s, i) => [s, i]).filter(([s]) => isHave(s));
@@ -328,8 +343,9 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
       render(local, [], true);
       const online = await searchOnline(q).catch(() => []);
       if (my !== seq) return;
-      const seen = new Set(local.map((s) => songKey(s.title, s.artist)));
-      render(local, online.filter((s) => !seen.has(songKey(s.title, s.artist))), false);
+      learnAliases(online);
+      const seen = new Set([...local.map(keyOf), ...inLib]);
+      render(local, online.filter((s) => !seen.has(keyOf(s))), false);
     }, 280);
   });
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.result')) e.target.click(); });
