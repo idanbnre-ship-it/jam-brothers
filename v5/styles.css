@@ -526,14 +526,14 @@ html, body { overscroll-behavior-y: contain; }
 .now-card:not(.playing) .eq i { animation: none; height: 35%; }
 .now-card.cg { position: relative; isolation: isolate; overflow: hidden; transition: border-color .6s; }
 .now-card.cg::before { content: ''; position: absolute; inset: -40px; z-index: -3; background: var(--cover) center / cover;
-  filter: blur(34px) saturate(1.5); opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+  filter: blur(30px) saturate(1.9) brightness(1.1); opacity: 0; transition: opacity .7s ease; pointer-events: none; }
 .now-card.cg::after { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: 0; transition: opacity .7s ease;
-  background: radial-gradient(120% 70% at 85% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(180deg, rgba(20,12,31,.35), rgba(20,12,31,.72)); }
+  background: radial-gradient(120% 70% at 85% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(180deg, rgba(20,12,31,.18), rgba(20,12,31,.55)); }
 /* frame: soft amber while playing, a quiet light frame when paused */
 .now-card.cg.playing { border-color: rgba(245,158,11,.55); }
 .now-card:not(.playing) { border-color: rgba(255,255,255,.14); }
-.now-card.cg.playing::before { opacity: .2; animation: cardGlow 8s ease-in-out infinite; }
-@keyframes cardGlow { 0%, 100% { opacity: .16; } 50% { opacity: .36; } }
+.now-card.cg.playing::before { opacity: .62; animation: cardGlow 8s ease-in-out infinite; }
+@keyframes cardGlow { 0%, 100% { opacity: .52; } 50% { opacity: .75; } }
 .now-card.cg.playing::after { opacity: 1; }
 .now-card.cg.swap-out::before { opacity: 0; animation: none; }
 .now-card.cg.playing.cg-in::before { animation: cgIn .7s ease both; }
