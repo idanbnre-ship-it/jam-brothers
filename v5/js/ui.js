@@ -1,5 +1,6 @@
 import { settle } from './viewport.js';
 import { searchLocal, searchOnline, ensureSong, songKey, artworkFor, allSongs, isHebrew } from './store.js';
+import { togglePreview, stopPreview, playingUrl, reattach } from './preview.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -268,6 +269,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     if (document.activeElement !== input) input.focus({ preventScroll: true });
   };
   const close = () => {
+    stopPreview();
     if (!root.classList.contains('full')) return;
     root.classList.remove('full');
     toTop(root, false);
@@ -323,13 +325,17 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     const isHave = (s) => opts.multi && have.has(keyOf(s)) && !added.has(songKey(s.title, s.artist));
     const rowOf = (s, i) => {
       const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(keyOf(s)), mine = s.source === 'mine' || inLib.has(keyOf(s));
-      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${songArt(s)}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
+      // a song with a 30-second preview: its cover plays it (a ring fills around it), the row itself still picks the song
+      const art = s.preview && !dis ? `<button type="button" class="r-pv" data-pv="${i}" aria-label="השמע קטע מהשיר">${songArt(s)}<i aria-hidden="true">▶</i></button>` : songArt(s);
+      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${art}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
     };
     const haveRows = items.map((s, i) => [s, i]).filter(([s]) => isHave(s));
     box.innerHTML = (haveRows.length ? `<details class="r-fold more-details"${foldOpen ? ' open' : ''}><summary>${esc(opts.foldLabel || takenLabel)} (${haveRows.length})</summary>${haveRows.map(([s, i]) => rowOf(s, i)).join('')}</details>` : '')
       + items.map((s, i) => (isHave(s) ? '' : rowOf(s, i))).join('')
       + (loading ? `<div class="sk-rows" aria-label="מחפש…">${'<div class="sk-row"><i class="sk-art"></i><span><i></i><i></i></span></div>'.repeat(local.length ? 1 : 3)}</div>` : '')
       + (q ? `<button type="button" class="result" data-free="1"><span class="art"><span class="plus">+</span></span><span class="r-text"><b>הוספה ידנית: ${esc(q)}</b><small>אפשר לכתוב "שם שיר - אמן"</small></span></button>` : '');
+    const now = playingUrl();
+    if (now) box.querySelectorAll('[data-pv]').forEach((b) => { if (items[+b.dataset.pv]?.preview === now) reattach(pvCtl(b)); });
   };
   input.addEventListener('input', () => {
     clearTimeout(timer);
@@ -348,10 +354,14 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
       render(local, online.filter((s) => !seen.has(keyOf(s))), false);
     }, 280);
   });
+  // one control per cover button: paints ▶/❚❚ and the ring (--p, 0–100)
+  const pvCtl = (b) => (b._pv ||= { paint: (on, f) => { b.classList.toggle('on', on); b.style.setProperty('--p', Math.round(f * 100)); b.querySelector('i').textContent = on ? '❚❚' : '▶'; }, fail: () => toast('לא הצלחנו להשמיע את הקטע') });
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.result')) e.target.click(); });
   // tapping ＋ must not touch the keyboard: no focus leaves the field (so it doesn't drop), and none is forced back (so it doesn't pop up)
-  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-add]')) e.preventDefault(); });
+  box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-add], [data-pv]')) e.preventDefault(); });
   box.addEventListener('click', async (e) => {
+    const pv = e.target.closest('[data-pv]');
+    if (pv) { e.stopPropagation(); navigator.vibrate?.(10); togglePreview(items[+pv.dataset.pv].preview, pvCtl(pv)); return; }
     const plus = e.target.closest('[data-add]');
     if (plus) {
       e.stopPropagation();
