@@ -358,7 +358,15 @@ export async function openSong(id, opts = {}) {
         return;
       }
       lsrch.innerHTML = `<b>${failed ? 'החיפוש לא הצליח' : 'לא נמצאו מילים'}</b><small>${failed ? 'יש בעיה בחיבור למאגר המילים. אפשר לנסות שוב.' : 'אפשר לתקן את שם השיר או האמן ולחפש שוב.'}</small>
-        ${asked}<span class="row ls-acts"><button class="btn primary" data-lsagain>${LS_ICON} חפש שוב</button><button class="btn" data-lsback>חזרה</button></span>`;
+        ${asked}<span class="row ls-acts"><button class="btn primary" data-lsagain>${LS_ICON} חפש שוב</button><button class="btn" data-lsback>חזרה</button></span>
+        <small class="ls-or">או למצוא בגוגל, להעתיק ולהדביק כאן:</small>
+        <span class="row ls-acts"><a class="btn" target="_blank" rel="noopener" data-lsgoogle>🔎 חפש בגוגל</a><button class="btn" data-lspaste>📋 הדבקה מהירה</button></span>`;
+      // Google with the fields as they are now ("מילים לשיר X Y"); the app can't read Google itself, so the words come back by pasting
+      const gq = () => `https://www.google.com/search?q=${encodeURIComponent(`מילים לשיר ${lsrch.querySelector('[data-lstitle]').value.trim()} ${lsrch.querySelector('[data-lsartist]').value.trim()}`.trim())}`;
+      const gl = lsrch.querySelector('[data-lsgoogle]');
+      gl.href = gq();
+      lsrch.querySelectorAll('input').forEach((x) => x.addEventListener('input', () => { gl.href = gq(); }));
+      lsrch.querySelector('[data-lspaste]').onclick = () => { lsClose(); doPaste(); };
       const again = () => { lsQuery.title = lsrch.querySelector('[data-lstitle]').value.trim() || song.title; lsQuery.artist = lsrch.querySelector('[data-lsartist]').value.trim(); lsSearch(); };
       lsrch.querySelector('[data-lsagain]').onclick = again;
       lsrch.querySelectorAll('input').forEach((x) => { x.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); again(); } }; });
