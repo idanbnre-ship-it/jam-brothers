@@ -41,6 +41,64 @@ async function search(params) {
   return r.json();
 }
 
+// ── the artist's Hebrew name. Apple's Israeli store often gives Israeli artists in Latin letters
+// ("Hachalonot Hagvohim") and Spotify in English ("The High Windows"). LRCLIB keeps the same song under the
+// Hebrew name too ("החלונות הגבוהים"); we take it only when it is surely the same artist:
+//  1. its letters match the Latin spelling (a consonant skeleton: Hebrew letters and their usual transliterations), or
+//  2. it shares an album with the entry under our (English) name.
+// Exactly one Hebrew name has to pass (the same song by another artist never does).
+const HE_SK = { 'ה': 'K', 'ח': 'K', 'כ': 'K', 'ך': 'K', 'ק': 'K', 'ב': 'B', 'פ': 'P', 'ף': 'P', 'ס': 'S', 'ש': 'S', 'צ': 'S', 'ץ': 'S', 'ז': 'Z', 'ט': 'T', 'ת': 'T', 'ג': 'G', 'ד': 'D', 'ל': 'L', 'מ': 'M', 'ם': 'M', 'נ': 'N', 'ן': 'N', 'ר': 'R' };
+const LA_SK = [[/tsh|ts|tz|sh|s|x/g, 'S'], [/ch|kh|ck|h|k|q|c/g, 'K'], [/ph|f|p/g, 'P'], [/th|t/g, 'T'], [/j|g/g, 'G'], [/b|v|w/g, 'B'], [/z/g, 'Z'], [/d/g, 'D'], [/l/g, 'L'], [/m/g, 'M'], [/n/g, 'N'], [/r/g, 'R']];
+const skeleton = (s) => {
+  s = String(s || '').toLowerCase();
+  if (hebrew(s)) return [...s.replace(/ה(?=[\s,-]|$)/g, '')].map((c) => HE_SK[c] || '').join(''); // a final ה is silent (שלמה, Shlomo)
+  for (const [re, to] of LA_SK) s = s.replace(re, to);
+  return s.replace(/[^A-Z]/g, '');
+};
+const editDist = (a, b) => {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+  return d[b.length];
+};
+const spelledAlike = (he, la) => { const a = skeleton(he), b = skeleton(la); return a.length >= 3 && b.length >= 3 && editDist(a, b) <= Math.max(1, Math.floor(Math.max(a.length, b.length) / 6)); };
+const albumKey = (a) => norm(String(a || '').replace(/\((reissue|remaster(ed)?|deluxe|expanded)[^)]*\)/gi, ''));
+/** the Hebrew name of a Hebrew song's artist written in Latin letters, or '' when not sure */
+export async function hebrewArtistFor(song) {
+  const title = song.title || '', artist = (song.artist || '').trim();
+  if (!hebrew(title) || !artist || hebrew(artist) || mainArtist(artist) !== artist) return '';
+  const clean = cleanTitle(title);
+  const list = (await search({ track_name: clean })).filter((x) => x.trackName && norm(cleanTitle(x.trackName)) === norm(clean));
+  const ours = list.filter((x) => !hebrew(x.artistName) && same(x.artistName, artist));
+  const albums = new Set(ours.map((x) => albumKey(x.albumName)).filter(Boolean));
+  const names = new Map();
+  for (const x of list) {
+    const nm = mainArtist(String(x.artistName || '').trim()); // "אריק איינשטיין, יצחק קלפטר" → the main artist
+    if (!hebrew(nm) || latin(nm)) continue;
+    if (spelledAlike(nm, artist) || albums.has(albumKey(x.albumName))) names.set(norm(nm), nm);
+  }
+  return names.size === 1 ? [...names.values()][0] : '';
+}
+const ART_GAP = 30 * 24 * 3600e3;
+const needsHeArtist = (s) => s.title && hebrew(s.title) && s.artist && latin(s.artist) && !hebrew(s.artist) && !s.artistAlt && (!s.artTry || Date.now() - s.artTry > ART_GAP);
+/** give one song its artist's Hebrew name (the old one stays as artistAlt, for search); true when it changed */
+export async function fixArtist(song) {
+  const cur = await db.get('songs', song.id);
+  if (!cur || !needsHeArtist(cur)) return false;
+  const he = await hebrewArtistFor(cur);
+  const f = await db.get('songs', song.id);
+  if (!f || f.artist !== cur.artist) return false;
+  if (he) { f.artistAlt = f.artist; f.artist = he; delete f.artTry; } else f.artTry = Date.now();
+  await db.put('songs', f);
+  return !!he;
+}
+// songs already in the app: the same, a few at a time, when the app opens
+async function fixArtists() {
+  const todo = (await allSongs()).filter(needsHeArtist).slice(0, MAX);
+  let n = 0;
+  for (const s of todo) { try { if (await fixArtist(s)) n++; } catch { break; } }
+  if (n) { refresh(); toast(n === 1 ? 'שם אמן אחד עודכן לעברית' : `שמות אמנים עודכנו לעברית ב-${n} שירים`); }
+}
+
 /** the best lyrics for a song, or ''. Tries the title as is, then its clean name, with and without the artist. */
 /** found words come split into verses and chorus ("בית 1:", "פזמון:") when the split is clear */
 export async function findLyrics(song) { const r = await findLyricsFull(song); return r.text && (structureLyrics(r.text, r.synced) || r.text); }
@@ -252,6 +310,7 @@ export async function fillLyrics(force = false) {
     }
     if (todo.length) window.dispatchEvent(new Event('lyrics:checked'));
     await structureOld();
+    await fixArtists();
     if (done.length) {
       refresh();
       const at = Date.now();

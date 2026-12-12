@@ -41,7 +41,7 @@ export async function renderSongs(el, _p, query) {
       const s = r.song;
       r.hit = '';
       // by name or artist, or by words from the lyrics (shown under the title)
-      if (q && !(s.title + ' ' + s.artist).toLowerCase().includes(q) && !(r.hit = lyricHit(s, q))) return false;
+      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '')).toLowerCase().includes(q) && !(r.hit = lyricHit(s, q))) return false;
       switch (view.filter) {
         case 'fav': return s.favorite;
         case 'r5': return s.rating === 5;
