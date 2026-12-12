@@ -2145,3 +2145,17 @@ html.kb-open #scroller::after { content: ''; display: block; height: calc(var(--
 .result:has(.r-add) { position: relative; }
 .result .r-add::after { content: ''; position: absolute; inset-block: 0; inset-inline-end: 0; width: 72px; }
 .result .r-add:disabled::after { display: none; }
+
+/* song sheet: the album art washes the top two thirds of the screen with its colours, the same recipe as the
+   playing song's card in the jam (blurred cover at .62 under a soft dark veil), fading into the sheet below */
+.song-modal.has-wash { isolation: isolate; }
+.song-modal.has-wash::before, .song-modal.has-wash::after { content: ''; position: absolute; top: 0; inset-inline: 0; height: 66svh; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.song-modal.has-wash::before { top: -40px; inset-inline: -40px; height: calc(66svh + 40px); background: var(--cov) center / cover;
+  filter: blur(30px) saturate(1.9) brightness(1.1); opacity: .62; animation: cgIn .7s ease both; }
+.song-modal.has-wash::after { background: radial-gradient(120% 70% at 85% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(180deg, rgba(20,12,31,.18), rgba(20,12,31,.55)); }
+/* the header's own small glow and its fade to the sheet colour would cut the wash off under the title */
+.song-modal.has-wash .sm-hd::before, .song-modal.has-wash .sm-hd::after { display: none; }
+/* cards over the wash: a touch of glass so their edges still read */
+.song-modal.has-wash .sm-card { background: color-mix(in srgb, var(--bg2) 82%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (prefers-reduced-motion: reduce) { .song-modal.has-wash::before { animation: none; } }

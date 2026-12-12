@@ -213,6 +213,9 @@ export async function openSong(id, opts = {}) {
       <button class="btn grow" data-close>סגור<small class="sm-pos">${idx + 1} מתוך ${list.length}</small></button>
       <button class="btn sm-nb" data-nav="1" aria-label="השיר הבא" ${idx === list.length - 1 ? 'disabled' : ''}>←</button></div>` : '<button class="btn block" data-close>סגור</button>'}</div>`, (m, close) => {
     m.classList.add('song-modal');
+    // the album art washes the top of the sheet with its colours (like the playing song in the jam)
+    const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash'); };
+    if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
       const go = async (dir) => {
@@ -606,7 +609,7 @@ export async function openSong(id, opts = {}) {
       song.artwork = url;
       const ph = m.querySelector('.sm-art > span.art'), hd = m.querySelector('.sm-hd');
       const im = new Image(); im.className = 'art lg art-in'; im.alt = '';
-      im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); };
+      im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); wash(url); };
       im.src = artSize(url, 300);
     });
     if (opts.focus === 'lyrics') {
