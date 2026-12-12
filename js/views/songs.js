@@ -115,7 +115,7 @@ export async function renderSongs(el, _p, query) {
           <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}">${avatar(a, list)}<span class="grow">${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
           ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
     };
-    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? '<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.</div>' : '';
+    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? `<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.${view.q.trim() ? `<button class="btn primary empty-add" data-addq type="button">${ic('search-01')}<span>חפש את "${esc(view.q.trim())}" להוספה</span></button>` : ''}</div>` : '';
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
     if (view.group) loadArtistPics();
   }
@@ -209,6 +209,13 @@ export async function renderSongs(el, _p, query) {
   });
   drawList();
   el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
+  // nothing in our songs matches: search the same words in the add search (full screen, keyboard up)
+  el.querySelector('[data-list]').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-addq]')) return;
+    addInput.value = view.q.trim();
+    addInput.focus({ preventScroll: true });
+    addInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   el.querySelector('[data-sort]').onchange = (e) => { view.sort = e.target.value; drawList(); };
   el.querySelector('[data-group]').onclick = (e) => {
     const b = e.target.closest('[data-g]'); if (!b) return;

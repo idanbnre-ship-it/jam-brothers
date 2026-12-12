@@ -2038,3 +2038,7 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .sm-findnow { display: inline-flex; align-items: center; gap: 6px; }
 .sm-findnow .lsearch { animation: none; width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) { .lsearch { animation: none; } }
+/* "no results" in our songs: search the same words to add */
+.empty .empty-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; max-width: 100%; }
+.empty .empty-add span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty .empty-add svg { width: 18px; height: 18px; flex: none; }
