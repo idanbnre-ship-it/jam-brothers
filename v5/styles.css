@@ -2079,3 +2079,7 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .sm-lsrch .ls-f .input { font-size: 16px; padding: 9px 12px; }
 .sm-lsrch .ls-acts { gap: 8px; justify-content: center; margin-top: 4px; }
 .sm-lsrch .ls-acts .lsearch { width: 16px; height: 16px; }
+.sm-lsrch .ls-or { font-size: .78rem; margin-top: 6px; }
+/* the panel takes its own height (the card grows with it), so the fields and buttons never get cut */
+.sm-emsg.sm-lsrch { position: relative; inset: auto; min-height: 300px; padding: 22px 12px; }
+.sm-empty:has(> .sm-lsrch:not([hidden])) > .sm-ghost { display: none; }
