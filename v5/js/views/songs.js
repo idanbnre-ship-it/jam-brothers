@@ -10,6 +10,7 @@ import { swipeHint } from '../motion.js';
 import { setupSwipe, collapseRow } from '../swipe.js';
 import { artistPic } from '../artists.js';
 import { ic } from '../icons.js';
+import { nameStartsLike } from '../translit.js';
 
 const FILTERS = [
   ['all', 'הכל'], ['fav', '❤️ מועדפים'], ['r5', '★★★★★'], ['r4', '★4+'], ['r3', '★3+'], ['rec', '🎙️ הוקלטו'],
@@ -41,7 +42,7 @@ export async function renderSongs(el, _p, query) {
       const s = r.song;
       r.hit = '';
       // by name or artist, or by words from the lyrics (shown under the title)
-      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '')).toLowerCase().includes(q) && !(r.hit = lyricHit(s, q))) return false;
+      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '')).toLowerCase().includes(q) && !nameStartsLike(q, s.artist) && !nameStartsLike(q, s.artistAlt) && !(r.hit = lyricHit(s, q))) return false;
       switch (view.filter) {
         case 'fav': return s.favorite;
         case 'r5': return s.rating === 5;
@@ -115,7 +116,7 @@ export async function renderSongs(el, _p, query) {
           <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}">${avatar(a, list)}<span class="grow">${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
           ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
     };
-    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? `<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.${view.q.trim() ? `<button class="btn primary empty-add" data-addq type="button">${ic('search-01')}<span>חפש את "${esc(view.q.trim())}" להוספה</span></button>` : ''}</div>` : '';
+    el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? `<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.${view.q.trim() ? `<button class="btn primary empty-add" data-addq type="button">${ic('add-01')}<span>חפש את "${esc(view.q.trim())}"</span></button>` : ''}</div>` : '';
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
     if (view.group) loadArtistPics();
   }
@@ -130,8 +131,8 @@ export async function renderSongs(el, _p, query) {
   // the banners sit at the top, above the search bar, and scroll away with the page (not part of the sticky bar)
   el.innerHTML = TABS(false, true) + `<div class="song-bans">
     <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
-    <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">✨</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
-    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">✨</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
+    <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
+    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     </div>` + (empty ? `
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
@@ -140,7 +141,7 @@ export async function renderSongs(el, _p, query) {
       <div class="fs-search" data-firstsearch></div>
     </div>` : '') + `
     <div class="song-bar" data-sticky ${empty ? 'hidden' : ''}>
-      <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="שם, אמן או מילים מהשיר" aria-label="חיפוש בשירים שלנו לפי שם, אמן או מילים"></label>
+      <label class="sb-field">${ic('search-01')}<input type="search" data-q autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="שם, אמן או מילים מהשיר" aria-label="חיפוש בשירים שלנו לפי שם, אמן או מילים"><button type="button" class="search-clear sb-clear" data-qclear aria-label="ניקוי" hidden>✕</button></label>
       <button class="sb-btn" data-tools type="button" aria-label="סינון ומיון" aria-expanded="false"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i class="sb-dot"></i></button>
       <button class="sb-btn sb-add" data-add type="button" aria-label="הוסף שיר">${ic('add-01')}</button>
       <div class="sb-menu" data-toolsbox hidden>
@@ -208,7 +209,11 @@ export async function renderSongs(el, _p, query) {
     quickFill((await allSongs()).filter(askUser).sort((a, b) => (plays.get(b.id) || 0) - (plays.get(a.id) || 0)), (n) => { if (n) refresh(); });
   });
   drawList();
-  el.querySelector('[data-q]').oninput = (e) => { view.q = e.target.value; drawList(); };
+  const qIn = el.querySelector('[data-q]'), qClear = el.querySelector('[data-qclear]');
+  qIn.oninput = () => { view.q = qIn.value; qClear.hidden = !qIn.value; drawList(); };
+  // ✕ empties the field; pointerdown + preventDefault keeps the keyboard up (as in the add search)
+  qClear.addEventListener('pointerdown', (e) => e.preventDefault());
+  qClear.onclick = (e) => { e.preventDefault(); qIn.value = ''; qIn.dispatchEvent(new Event('input')); qIn.focus({ preventScroll: true }); };
   // nothing in our songs matches: search the same words in the add search (full screen, keyboard up)
   el.querySelector('[data-list]').addEventListener('click', (e) => {
     if (!e.target.closest('[data-addq]')) return;
@@ -244,7 +249,7 @@ export async function renderSongs(el, _p, query) {
     if (fresh.includes(song.id)) fresh.splice(fresh.indexOf(song.id), 1);
     fresh.push(song.id);
     if (view.filter !== 'all' || view.q) {
-      view.filter = 'all'; view.q = ''; el.querySelector('[data-q]').value = '';
+      view.filter = 'all'; view.q = ''; el.querySelector('[data-q]').value = ''; el.querySelector('[data-qclear]').hidden = true;
       el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x.dataset.f === 'all'));
     }
     st = await computeStats();
