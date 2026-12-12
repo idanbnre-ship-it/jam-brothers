@@ -122,7 +122,7 @@ export async function openSong(id, opts = {}) {
     <div class="sm-hd ${song.artwork ? 'has-cov' : ''}" ${cover}>
       <div class="sm-grip" aria-hidden="true"></div>
       ${back ? `<button class="sm-back" data-back><span class="sm-back-ar" aria-hidden="true">→</span><span class="sm-back-t">חזרה ל-<b>${esc(back.title)}</b></span></button>` : ''}
-      <div class="sm-id">${songArt(song, 'lg')}
+      <div class="sm-id"><span class="sm-art" data-pvart>${songArt(song, 'lg')}</span>
         <div class="grow sm-tt"><h2>${esc(song.title)}</h2><div class="muted">${esc(song.artist)}</div>
           <div class="sm-rate">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div></div>
         <button class="sm-heart ${song.favorite ? 'on' : ''}" data-fav aria-label="${song.favorite ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}">${song.favorite ? '❤️' : '🤍'}</button>
@@ -155,10 +155,6 @@ export async function openSong(id, opts = {}) {
         <div class="c2"><b data-reccount>${recs.length || '–'}</b><span>הקלטות</span></div>
         <div class="c3"><b>${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div></div></div></div>` : ''}
     </div>
-
-    <div class="sm-rp rp-row sm-pv" data-pvrow hidden><span class="sm-pvic" aria-hidden="true">🎧</span>
-      <span class="grow sm-rmid"><b>קטע מהשיר</b><small class="muted">30 שנ׳ מההקלטה המקורית · <span data-cur dir="ltr">0:30</span></small><span class="sm-wave sm" data-wave>${waveBars('pv' + id, 30).map((h) => `<i style="height:${h}%"></i>`).join('')}</span></span>
-      <button class="sm-play sm" data-pp aria-label="השמע קטע מהשיר"><span class="pi">▶</span><span class="pa">❚❚</span></button></div>
 
     <div class="seg sm-tabs" data-tabs role="tablist">
       <button class="on" data-tab="ly" role="tab">מילים</button>
@@ -579,14 +575,17 @@ export async function openSong(id, opts = {}) {
     paintRec();
 
     $('[data-close]').onclick = close;
-    // 30-second preview (iTunes): the row shows only once a preview is found; it plays through the shared preview player
-    const pvRow = $('[data-pvrow]');
+    // 30-second preview (iTunes): once one is found the cover becomes its button (▶ badge, a ring fills while it
+    // plays), the same as a result in the add-song search; it plays through the shared preview player
+    const pvArt = $('[data-pvart]');
     previewFor(song).then((url) => {
       if (!url || !m.isConnected) return;
-      const bars = [...pvRow.querySelectorAll('[data-wave] i')], cur = pvRow.querySelector('[data-cur]');
-      const ctl = { paint: (on, f, left) => { pvRow.classList.toggle('on', on); const k = Math.round(bars.length * f); bars.forEach((b, j) => b.classList.toggle('on', j < k)); cur.textContent = fmtSec(on ? left : 30); }, fail: () => toast('לא הצלחנו להשמיע את הקטע') };
-      pvRow.querySelector('[data-pp]').onclick = (e) => { e.stopPropagation(); togglePreview(url, ctl); };
-      pvRow.hidden = false;
+      pvArt.classList.add('r-pv'); pvArt.setAttribute('role', 'button'); pvArt.tabIndex = 0; pvArt.setAttribute('aria-label', 'השמע קטע מהשיר (30 שניות)');
+      pvArt.insertAdjacentHTML('beforeend', '<i aria-hidden="true">▶</i>');
+      const ctl = { paint: (on, f) => { pvArt.classList.toggle('on', on); pvArt.style.setProperty('--p', Math.round(f * 100)); pvArt.querySelector('i').textContent = on ? '❚❚' : '▶'; }, fail: () => toast('לא הצלחנו להשמיע את הקטע') };
+      const go = (e) => { e.stopPropagation(); navigator.vibrate?.(10); togglePreview(url, ctl); };
+      pvArt.onclick = go;
+      pvArt.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } };
     }).catch(() => {});
     // cleanup when the modal goes away (closing, or a route change wiping it)
     new MutationObserver((_, obs) => {
@@ -605,7 +604,7 @@ export async function openSong(id, opts = {}) {
     if (!song.artwork) artworkFor(song).then((url) => {
       if (!url || !m.isConnected) return;
       song.artwork = url;
-      const ph = m.querySelector('.sm-id > span.art'), hd = m.querySelector('.sm-hd');
+      const ph = m.querySelector('.sm-art > span.art'), hd = m.querySelector('.sm-hd');
       const im = new Image(); im.className = 'art lg art-in'; im.alt = '';
       im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); };
       im.src = artSize(url, 300);
