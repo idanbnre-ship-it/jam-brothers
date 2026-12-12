@@ -2121,3 +2121,7 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
   .sm-lbar .sm-key button { width: 20px; } .sm-lbar .sm-key b { min-width: 22px; }
   .sm-ch.sm-lbar .sm-ico { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
 }
+
+/* keyboard up (typing in the songs filter, for example): the keyboard covers the bottom of #scroller, so add room
+   at its end and the last row can still be scrolled into view above the keyboard and Safari's ✓ bar */
+html.kb-open #scroller::after { content: ''; display: block; height: calc(var(--kb, 0px) + 56px); }
