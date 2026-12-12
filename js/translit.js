@@ -38,7 +38,10 @@ export function spelledAlike(a, b) {
  *  ("אביב ג", "גפן" or "שלמה" → Aviv Geffen / Shlomo Artzi) */
 export function nameStartsLike(q, name) {
   if (!q || !name || hebrew(q) === hebrew(name)) return false;
-  if (skeleton(q).length < 3) return false;
+  // typed in Latin letters: vowels are free against Hebrew (which mostly doesn't write them), so a short word is
+  // almost only consonants and matches too much ("queen" = K·N = "כנען"). Ask for 3 consonants first.
+  const sk = skeleton(q);
+  if (sk.length < 3 || (!hebrew(q) && sk.replace(/[IU]/g, '').length < 3)) return false;
   const words = String(name).split(/\s+/);
   return words.some((w, i) => { if (!startsAlike(q, w)) return false; const [h, l, side] = split(q, words.slice(i).join(' ')); return wdist(h, l, side) === 0; }) || spelledAlike(q, name);
 }
