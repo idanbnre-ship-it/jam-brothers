@@ -2095,3 +2095,14 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 /* the מילים tab: words | chords switch at the top of the card */
 .sm-lmode { margin: 0 0 10px; }
 .sm-lmode button { padding-block: 7px; }
+
+/* "מה מנגנים?": three choices; the gallery in the middle gets a faint sheen every few seconds (preferred, quietly) */
+.now-pick3 { gap: 8px; }
+.now-pick3 .btn { flex: 1 1 0; min-width: 0; padding: 10px 4px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .95rem; line-height: 1.1; }
+.now-pick3 .btn svg { width: 24px; height: 24px; margin: 0; }
+.gal-shine { position: relative; overflow: hidden; isolation: isolate; }
+.gal-shine::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(253,231,176,.16) 45%, rgba(255,255,255,.22) 50%, rgba(253,231,176,.16) 55%, transparent);
+  transform: translateX(340%) skewX(-12deg); animation: galShine 6s ease-in-out 1.2s infinite; }
+@keyframes galShine { 0% { transform: translateX(340%) skewX(-12deg); } 22%, 100% { transform: translateX(-140%) skewX(-12deg); } } /* right to left, like the reading */
+@media (prefers-reduced-motion: reduce) { .gal-shine::after { animation: none; opacity: 0; } }

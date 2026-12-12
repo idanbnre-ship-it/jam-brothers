@@ -169,8 +169,8 @@ export async function renderJam(el, _p, query) {
           <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
           <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button></div>
         <div class="or-sep"><span>או</span></div>`
-        : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מפלייליסט או חפשו שיר למטה ⬇️</div>'}
-      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+        : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מהגלריה או מפלייליסט, או חפשו שיר למטה ⬇️</div>'}
+      <div class="row nowrap now-pick3"><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
     </div>`}
 
     <div class="card"><h2>⏭️ הבאים בתור (${queue.length})</h2>
@@ -239,6 +239,9 @@ export async function renderJam(el, _p, query) {
     if (srow && !srow.querySelector('[data-gallery]')) {
       srow.insertAdjacentHTML('beforeend', '<button type="button" class="sr-gal" data-gallery aria-label="בנה מגלריה"><span aria-hidden="true">🖼</span> גלריה</button>');
     }
+    // "מה מנגנים?" with nothing playing: the same gallery from its middle button
+    const galOpen = el.querySelector('[data-galopen]');
+    if (galOpen) galOpen.onclick = () => srow?.querySelector('[data-gallery]')?.click();
     const galBtn = srow?.querySelector('[data-gallery]');
     if (galBtn) galBtn.onclick = async () => {
       const { openGallery } = await import('./gallery.js');
