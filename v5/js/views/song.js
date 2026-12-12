@@ -71,7 +71,9 @@ const LOVED_MIN = 10; // "שיר אהוב!" only above this many plays
 const shortKey = (k, t = 0) => (k ? chordName({ root: (k.root + t + 120) % 12, quality: k.mode === 'min' ? 'min' : 'maj' }) : '');
 export { fmtSec, waveBars };
 export function searchLinks(song) {
-  const q = `${song.title} ${song.artist || ''}`.trim();
+  // a Hebrew song: its name with the artist only when the artist is written in Hebrew (a Latin spelling finds nothing there)
+  const he = song.lang === 'he', artist = !he || /[\u0590-\u05FF]/.test(song.artist || '') ? song.artist || '' : '';
+  const q = `${song.title} ${artist}`.trim();
   const g = (site) => `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`)}`;
   const all = { tab4u: ['Tab4U', g('tab4u.com')], nagnu: ['נגנו', g('nagnu.co.il')], ug: ['Ultimate Guitar', `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`] };
   const first = song.lang === 'he' ? 'tab4u' : 'ug';

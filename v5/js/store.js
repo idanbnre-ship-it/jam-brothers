@@ -11,9 +11,12 @@ export const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes(
 /** songs in the repertoire (a deleted song is only marked `removed`, so past jams still show it) */
 export const allSongs = async () => (await db.getAll('songs')).filter((s) => !s.removed);
 
+// redraw the page for a change made in the background, unless a full-screen search is open over it
+const refreshSoon = () => { if (!document.querySelector('.search.full')) import('./ui.js').then((m) => m.refresh()).catch(() => {}); };
+
 export async function ensureSong(s) {
   const songs = await db.getAll('songs');
-  const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist));
+  const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist) || (x.artistAlt && songKey(x.title, x.artistAlt) === songKey(s.title, s.artist)));
   if (ex) {
     let changed = false;
     for (const k of ['spotifyId', 'spotifyUri', 'artwork']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
@@ -31,7 +34,11 @@ export async function ensureSong(s) {
   };
   await db.put('songs', song);
   // look its words up right away (a strip shows the search; the song sheet and the jam queue show it too)
-  if (navigator.onLine) import('./autolyrics.js').then((m) => m.startLyricsJob([song], 1)).catch(() => {});
+  // first the artist's Hebrew name when it came in Latin letters (the words are then searched with it too)
+  if (navigator.onLine) import('./autolyrics.js').then(async (m) => {
+    if (await m.fixArtist(song).catch(() => false)) { const f = await db.get('songs', song.id); if (f) song.artist = f.artist; refreshSoon(); }
+    m.startLyricsJob([song], 1);
+  }).catch(() => {});
   return song;
 }
 
