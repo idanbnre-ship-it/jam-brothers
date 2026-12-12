@@ -142,7 +142,7 @@ export async function renderJam(el, _p, query) {
     </div>
 
     ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(artSize(now.artwork, 300)).replace(/'|&#39;/g, '%27')}')"` : ''}>
-      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label">מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
+      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
       <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
         <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
           <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
@@ -460,6 +460,14 @@ export async function renderJam(el, _p, query) {
     if (q('[data-spin]') && ses.now) {
       const card = q('[data-spin]').closest('.now-card'), on = !card.classList.contains('playing');
       spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
+    }
+    // a tap on the card's equalizer strip (not on a button in it) pauses / resumes, like a tap on the cover
+    if (ses.now && q('.now-card') && !q('button, a, input, [data-open], [data-rate]')) {
+      const card = q('.now-card'), v = card.querySelector('.now-viz'), r = v?.getBoundingClientRect();
+      if (r && e.clientY >= r.top && e.clientY <= r.bottom) {
+        const on = !card.classList.contains('playing');
+        spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
+      }
     }
     if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
