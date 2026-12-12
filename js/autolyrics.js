@@ -66,7 +66,7 @@ export async function hebrewArtistFor(song) {
   return names.size === 1 ? [...names.values()][0] : '';
 }
 const ART_GAP = 30 * 24 * 3600e3;
-const needsHeArtist = (s) => s.title && hebrew(s.title) && s.artist && latin(s.artist) && !hebrew(s.artist) && !s.artistAlt && (!s.artTry || Date.now() - s.artTry > ART_GAP);
+const needsHeArtist = (s) => s.title && hebrew(s.title) && s.artist && latin(s.artist) && !hebrew(s.artist) && !s.artistAlt && !s.artNo && (!s.artTry || Date.now() - s.artTry > ART_GAP);
 /** give one song its artist's Hebrew name (the old one stays as artistAlt, for search); true when it changed */
 export async function fixArtist(song) {
   const cur = await db.get('songs', song.id);
@@ -76,14 +76,69 @@ export async function fixArtist(song) {
   if (!f || f.artist !== cur.artist) return false;
   if (he) { f.artistAlt = f.artist; f.artist = he; delete f.artTry; } else f.artTry = Date.now();
   await db.put('songs', f);
+  if (he) logArtist({ id: f.id, title: f.title, from: f.artistAlt, to: he, at: Date.now() });
   return !!he;
 }
-// songs already in the app: the same, a few at a time, when the app opens
+/** a name that came out wrong: back to the old one, and never changed by itself again */
+export async function undoArtist(id) {
+  const f = await db.get('songs', id);
+  if (!f?.artistAlt) return false;
+  f.artist = f.artistAlt; delete f.artistAlt; f.artNo = true;
+  await db.put('songs', f);
+  writeArtLog(readArtLog().filter((x) => x.id !== id));
+  return true;
+}
+// the names changed lately (for the songs page row and its sheet), newest first
+const ART_LOG = K('artFixed');
+const readArtLog = () => { try { return JSON.parse(localStorage.getItem(ART_LOG) || '[]').filter((x) => Date.now() - x.at < 14 * 24 * 3600e3); } catch { return []; } };
+const writeArtLog = (a) => { try { localStorage.setItem(ART_LOG, JSON.stringify(a.slice(0, 200))); } catch { /* */ } };
+const logArtist = (x) => writeArtLog([x, ...readArtLog().filter((y) => y.id !== x.id)]);
+export const artistLog = readArtLog;
+// the run over the songs already in the app, followed live by the songs page: { total, done, changed, running, at }
+let art = null;
+const artSubs = new Set();
+const artEmit = () => artSubs.forEach((f) => { try { f(art); } catch (e) { console.warn(e); } });
+export const artistJob = () => art;
+export const onArtistJob = (f) => { artSubs.add(f); return () => artSubs.delete(f); };
+// songs already in the app: the same, a batch at a time, when the app opens
 async function fixArtists() {
-  const todo = (await allSongs()).filter(needsHeArtist).slice(0, MAX);
-  let n = 0;
-  for (const s of todo) { try { if (await fixArtist(s)) n++; } catch { break; } }
-  if (n) { refresh(); toast(n === 1 ? 'שם אמן אחד עודכן לעברית' : `שמות אמנים עודכנו לעברית ב-${n} שירים`); }
+  const todo = (await allSongs()).filter(needsHeArtist).slice(0, 80);
+  if (!todo.length) return;
+  art = { total: todo.length, done: 0, changed: 0, running: true, at: Date.now() }; artEmit();
+  for (const s of todo) {
+    try { if (await fixArtist(s)) art.changed++; } catch { break; }
+    art.done++; artEmit();
+  }
+  art.running = false; art.at = Date.now(); artEmit();
+  const n = art.changed;
+  if (n && !document.querySelector('.search.full')) refresh();
+  if (n && !ownBanner()) toast(n === 1 ? 'שם אמן אחד עודכן לעברית' : `שמות אמנים עודכנו לעברית ב-${n} שירים`);
+}
+/** a sheet with the names that were changed: old → new, and "בטל" for one that came out wrong */
+export function showArtists() {
+  const rows = () => {
+    const log = readArtLog();
+    return log.length ? log.map((x) => `<div class="item lj-row" data-song="${x.id}"><span class="grow"><b>${esc(x.title)}</b><small><bdi dir="ltr">${esc(x.from)}</bdi> ← <bdi>${esc(x.to)}</bdi></small></span><button class="btn small" data-undo="${x.id}">בטל</button></div>`).join('')
+      : '<p class="muted small">עוד לא הוחלפו שמות.</p>';
+  };
+  modal(`<h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 10px"></p><div class="list lf-list ar-list">${rows()}</div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
+    m.querySelector('[data-close]').onclick = close;
+    const draw = () => { if (!m.isConnected) return off(); m.querySelector('.ar-list').innerHTML = rows(); m.querySelector('.ar-sum').textContent = artistLine(); };
+    const off = onArtistJob(draw); draw();
+    m.querySelector('.ar-list').onclick = async (e) => {
+      const u = e.target.closest('[data-undo]');
+      if (u) { e.stopPropagation(); await undoArtist(u.dataset.undo); draw(); refresh(); toast('השם הוחזר'); return; }
+      const it = e.target.closest('[data-song]'); if (!it) return;
+      const { openSong } = await import('./views/song.js'); openSong(it.dataset.song);
+    };
+  });
+}
+/** the row's text */
+export function artistLine(j = art) {
+  if (!j) return '';
+  if (j.running) return `מעדכן שמות אמנים לעברית (${j.done}/${j.total})…`;
+  return j.changed ? `עודכנו שמות אמנים ב-${j.changed} מתוך ${j.total} שירים` : `נבדקו ${j.total} שירים · לא נמצאו שמות בעברית`;
 }
 
 /** the best lyrics for a song, or ''. Tries the title as is, then its clean name, with and without the artist. */
@@ -285,6 +340,7 @@ export async function fillLyrics(force = false) {
   busy = true; last = Date.now();
   const done = [];
   try {
+    await fixArtists().catch((e) => console.warn('artists', e)); // first: the words are then searched with the Hebrew names too
     const todo = (await allSongs()).filter((s) => !(job?.running && job.items.some((it) => it.id === s.id)) && !String(s.sheet || '').trim() && s.title && due(s)).slice(0, MAX);
     for (const s of todo) {
       let txt = '';
@@ -297,7 +353,6 @@ export async function fillLyrics(force = false) {
     }
     if (todo.length) window.dispatchEvent(new Event('lyrics:checked'));
     await structureOld();
-    await fixArtists();
     if (done.length) {
       refresh();
       const at = Date.now();

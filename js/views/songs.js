@@ -130,6 +130,7 @@ export async function renderSongs(el, _p, query) {
   const noLyr = st.rows.filter((r) => askUser(r.song)).length;
   // the banners sit at the top, above the search bar, and scroll away with the page (not part of the sticky bar)
   el.innerHTML = TABS(false, true) + `<div class="song-bans">
+    <button class="qf-ban lf-ban ar-ban" data-art type="button" hidden><span class="lj-ic" aria-hidden="true"></span><span class="grow" data-artn></span><b>פרטים ←</b></button>
     <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
     <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
     <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
@@ -191,6 +192,20 @@ export async function renderSongs(el, _p, query) {
     const onChecked = () => { if (!el.isConnected) { window.removeEventListener('lyrics:checked', onChecked); return; } sync(); };
     window.addEventListener('lyrics:checked', onChecked);
     sync();
+  });
+  // the run that gives Hebrew songs their artist's Hebrew name: progress while it runs, then the result (for 10 minutes)
+  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists }) => {
+    const b = el.querySelector('[data-art]'); if (!b) return;
+    b.onclick = showArtists;
+    const sync = () => {
+      if (!el.isConnected) return off();
+      const j = artistJob();
+      b.hidden = !j || (!j.running && Date.now() - j.at > 10 * 60e3);
+      if (b.hidden) return;
+      b.querySelector('.lj-ic').innerHTML = j.running ? '<span class="lj-spin"></span>' : ic('checkmark-circle-02');
+      b.querySelector('[data-artn]').textContent = artistLine(j);
+    };
+    const off = onArtistJob(sync); sync();
   });
   // filter & sort: a small menu hanging from the bar; tapping outside closes it
   const toolsBtn = el.querySelector('[data-tools]'), toolsBox = el.querySelector('[data-toolsbox]');

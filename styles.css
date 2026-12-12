@@ -2063,3 +2063,7 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .sb-field .sb-clear .hi { width: 14px; height: 14px; }
 .sb-field input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .lf-ban .hi[data-hi="idea-01"] { width: 20px; height: 20px; color: var(--accent); }
+/* songs page: the row following the artist names turning Hebrew */
+.ar-ban .lj-ic { display: grid; place-items: center; flex: none; }
+.ar-ban .lj-ic .hi { width: 18px; height: 18px; color: var(--accent); }
+.ar-ban .lj-spin { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(167,139,250,.35); border-top-color: #c4b5fd; animation: spin .8s linear infinite; }
