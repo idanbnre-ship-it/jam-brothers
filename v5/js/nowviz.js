@@ -1,14 +1,30 @@
-// Now-playing cover equalizer: 20 thin bars rising from the cover's bottom edge (fading upward), each with a thin
-// peak line that holds and falls slowly. The motion is a simulated spectrum: smooth noise that never loops,
+// Now-playing card equalizer: 40 thin bars in the card's background, rising from its bottom edge to just above the
+// "next song" button, faint (22% → 0) and behind everything. The motion is a simulated spectrum: smooth noise that never loops,
 // bass (start side) taller, a light kick on every beat, fast rise / slow fall. Bars take a light tint of the cover's colour.
 
 const BEAT = 0.55; // seconds per beat (no tempo is stored per song yet; ~110 BPM)
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let raf = 0;
 
-export const vizMarkup = () => `<span class="now-viz" aria-hidden="true">${'<span><i></i><b></b></span>'.repeat(20)}</span>`;
+export const vizMarkup = () => `<span class="now-viz" aria-hidden="true">${'<span><i></i></span>'.repeat(40)}</span>`;
 
-/** Start the loop if a cover equalizer is on screen; it stops by itself when none is left. */
+/** Add the bars to the card (last, behind everything). Height: from the card's bottom to 8px above the "next song" button; follows layout changes. */
+export function fitViz(card) {
+  const btn = card.querySelector('[data-next]');
+  if (!btn) return;
+  if (!card.querySelector('.now-viz')) card.insertAdjacentHTML('beforeend', vizMarkup());
+  const v = card.querySelector('.now-viz');
+  // from layout offsets, not on-screen boxes, so a slide-in animation on the card's rows doesn't skew it
+  const fit = () => {
+    let y = 0;
+    for (let e = btn; e && e !== card; e = e.offsetParent) y += e.offsetTop;
+    v.style.height = `${Math.max(40, card.clientHeight - y + 8)}px`;
+  };
+  fit();
+  new ResizeObserver(fit).observe(card);
+}
+
+/** Start the loop if a card equalizer is on screen; it stops by itself when none is left. */
 export function startViz() { if (!raf) raf = requestAnimationFrame(tick); }
 
 function tick(t) {
@@ -16,7 +32,7 @@ function tick(t) {
   if (!all.length) { raf = 0; return; }
   all.forEach((v) => {
     const cols = v.children, n = cols.length;
-    if (!v._h) { v._h = new Float32Array(n).fill(0.06); v._pk = new Float32Array(n).fill(0.06); }
+    if (!v._h) v._h = new Float32Array(n).fill(0.06);
     const playing = !!v.closest('.playing');
     const kick = Math.exp(-((t / 1000 / BEAT) % 1) * 5);
     for (let i = 0; i < n; i++) {
@@ -28,9 +44,7 @@ function tick(t) {
       if (!playing) target = 0.06;
       target = Math.min(1, Math.max(0.06, target));
       const h = (v._h[i] += (target - v._h[i]) * (target > v._h[i] ? 0.4 : 0.07));
-      v._pk[i] = Math.max(v._pk[i] - 0.005, h);
       cols[i].firstChild.style.transform = `scaleY(${h.toFixed(3)})`;
-      cols[i].lastChild.style.bottom = `calc(${(v._pk[i] * 100).toFixed(1)}% + 2px)`;
     }
   });
   raf = requestAnimationFrame(tick);
