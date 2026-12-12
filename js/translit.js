@@ -23,10 +23,14 @@ function wdist(h, l, prefix) {
   if (!prefix) return m[h.length][l.length];
   return prefix === 'l' ? Math.min(...m[h.length]) : Math.min(...m.map((r) => r[l.length]));
 }
+// א and ע at the start of a word stand for a vowel, which the skeleton drops: "אריק" (Arik) would read like
+// "ריק" and match "Richie". So a name in one script starts with a vowel exactly when it does in the other.
+const vowelStart = (w) => (hebrew(w) ? /^[אע]/.test(w) : /^[aeiou]/i.test(w));
+const startsAlike = (a, b) => vowelStart(String(a).trim()) === vowelStart(String(b).trim());
 const split = (a, b) => (hebrew(a) ? [skeleton(a), skeleton(b), 'l'] : [skeleton(b), skeleton(a), 'h']);
 /** the same name written in Hebrew and in Latin letters (short names must match exactly) */
 export function spelledAlike(a, b) {
-  if (!a || !b || hebrew(a) === hebrew(b)) return false;
+  if (!a || !b || hebrew(a) === hebrew(b) || !startsAlike(a, b)) return false;
   const [h, l] = split(a, b);
   return h.length >= 3 && l.length >= 3 && wdist(h, l) <= Math.floor(h.length / 8);
 }
@@ -36,5 +40,5 @@ export function nameStartsLike(q, name) {
   if (!q || !name || hebrew(q) === hebrew(name)) return false;
   if (skeleton(q).length < 3) return false;
   const words = String(name).split(/\s+/);
-  return words.some((_, i) => { const [h, l, side] = split(q, words.slice(i).join(' ')); return wdist(h, l, side) === 0; }) || spelledAlike(q, name);
+  return words.some((w, i) => { if (!startsAlike(q, w)) return false; const [h, l, side] = split(q, words.slice(i).join(' ')); return wdist(h, l, side) === 0; }) || spelledAlike(q, name);
 }
