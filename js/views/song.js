@@ -9,6 +9,7 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
+import { LS_ICON, searching, onLyricsJob, startLyricsJob } from '../autolyrics.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
@@ -166,7 +167,9 @@ export async function openSong(id, opts = {}) {
       <div class="chips sm-strip" data-strip hidden></div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
-        <div class="sm-emsg"><b>אין מילים / אקורדים להצגה</b><small>מאתרים את השיר, מעתיקים וחוזרים להדביק כאן.</small>
+        <div class="sm-emsg sm-looking" data-looking hidden><i class="sm-lsic">${LS_ICON}</i><b>מחפש מילים לשיר…</b><small>זה לוקח כמה שניות. אפשר להמשיך בינתיים.</small></div>
+        <div class="sm-emsg" data-emsg><b>אין מילים / אקורדים להצגה</b><small>מאתרים את השיר, מעתיקים וחוזרים להדביק כאן.</small>
+          <button class="btn sm-findnow" data-findnow>${LS_ICON} חפש מילים עכשיו</button>
           <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
             <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
           <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
@@ -297,6 +300,8 @@ export async function openSong(id, opts = {}) {
       const key = seq.length ? keyFromChords(seq) : null;
       $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
       $('[data-empty]').hidden = has;
+      const look = !has && searching(song.id);
+      $('[data-looking]').hidden = !look; $('[data-emsg]').hidden = look;
       $('[data-ltools]').hidden = !has;
       $('[data-lmore]').hidden = !has;
       $('[data-structure]').hidden = !has || !song.lyricsOnly;
@@ -308,6 +313,14 @@ export async function openSong(id, opts = {}) {
       $('[data-strip]').hidden = !loop;
       $('[data-strip]').innerHTML = loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '';
     };
+    // the lyrics search: "searching…" while it runs; found words appear here by themselves
+    const offLj = onLyricsJob(async (j) => {
+      if (!m.isConnected) { offLj(); return; }
+      const it = j?.items.find((x) => x.id === song.id); if (!it) return;
+      if (it.st === 'found' && !song.sheet) { const f = await db.get('songs', song.id); if (f?.sheet) Object.assign(song, f); }
+      drawLyrics();
+    });
+    $('[data-findnow]').onclick = async () => { if (!navigator.onLine) { toast('אין חיבור לרשת כרגע'); return; } await startLyricsJob([song], 1); drawLyrics(); };
     $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); };
     $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); };
     const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };

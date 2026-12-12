@@ -9,6 +9,7 @@ import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
 import { startViz, fitViz, coverTint } from '../nowviz.js';
+import { searching, onLyricsJob, LS_ICON } from '../autolyrics.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
@@ -175,12 +176,12 @@ export async function renderJam(el, _p, query) {
     <div class="card"><h2>⏭️ הבאים בתור (${queue.length})</h2>
       <div data-search style="margin-bottom:10px"></div>
       ${now && queue.length ? '<div class="queue-tools"><button class="btn small" data-random>🎲 הגרל לתור</button><button class="btn small" data-frompl>📜 מפלייליסט</button></div>' : ''}
-      ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}">
+      ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}" data-sid="${q.s.id}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
           <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
           ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
-        <button class="q-play" data-playq="${q.i}" aria-label="נגן עכשיו"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
+        <button class="q-play${searching(q.s.id) ? ' lsearching' : ''}" data-playq="${q.i}" aria-label="נגן עכשיו"><i class="qp-look" title="מחפש מילים…">${LS_ICON}</i><svg class="qp-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
         <div class="muted small" style="margin-top:6px">גוררים בעזרת ⠿, או לחיצה ארוכה על שיר, כדי לשנות את הסדר</div>`
         : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
@@ -660,7 +661,11 @@ export async function renderJam(el, _p, query) {
   });
 
   await draw();
-  return () => { alive = false; closeMenu(); clearInterval(tick); offRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
+  // the queue's play circles follow the lyrics search
+  const offLj = onLyricsJob((j) => {
+    el.querySelectorAll('[data-queue] [data-sid]').forEach((r) => r.querySelector('.q-play')?.classList.toggle('lsearching', searching(r.dataset.sid)));
+  });
+  return () => { alive = false; offLj(); closeMenu(); clearInterval(tick); offRec(); if (el._t) { clearTimeout(el._t); el._t = null; save(); } urls.forEach((u) => URL.revokeObjectURL(u)); };
 }
 
 /** Read-only view of a shared queue link (#/shared?d=...). */
