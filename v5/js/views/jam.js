@@ -70,7 +70,7 @@ export async function renderJam(el, _p, query) {
   // the words of a song, full screen; a song without words gets them looked up on the spot, else its sheet opens to paste
   const openLyrics = async (id) => {
     const s = await db.get('songs', id); if (!s) return;
-    if (s.sheet || s.sections?.length) { playMode(s); return; }
+    if (s.sheet || s.chords || s.sections?.length) { playMode(s); return; }
     toast('מחפש מילים…');
     let txt = '';
     try { txt = await (await import('../autolyrics.js')).findLyrics(s); } catch { /* offline */ }
@@ -179,7 +179,7 @@ export async function renderJam(el, _p, query) {
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}" data-sid="${q.s.id}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
-          <span class="s">${esc(q.s.artist)}${q.s.sheet ? ' · 📜' : ''}</span>
+          <span class="s">${esc(q.s.artist)}${q.s.sheet || q.s.chords ? ' · 📜' : ''}</span>
           ${SHOW_BY ? `<button class="by-chip ${q.by ? 'set' : ''}" data-by="${q.i}">🙋 ${esc(byLabel(q.by))}</button>` : ''}</span>
         <button class="q-play${searching(q.s.id) ? ' lsearching' : ''}" data-playq="${q.i}" aria-label="נגן עכשיו"><i class="qp-look" title="מחפש מילים…">${LS_ICON}</i><svg class="qp-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button>
         <button class="x" data-rmq="${q.i}" aria-label="הסר">✕</button></div>`).join('')}</div>
@@ -190,7 +190,7 @@ export async function renderJam(el, _p, query) {
     ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
       <div class="list">${played.map((p) => `<div class="item">${songArt(p.s)}
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' 🎙️' : ''}</span>
-          <span class="s">${esc(p.s.artist)}${p.s.sheet ? ' · 📜' : ''}</span></span>
+          <span class="s">${esc(p.s.artist)}${p.s.sheet || p.s.chords ? ' · 📜' : ''}</span></span>
         <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
 
     ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}<a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a></summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}

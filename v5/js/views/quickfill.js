@@ -6,11 +6,11 @@
 import * as db from '../db.js';
 import { esc, songArt, toast, confetti } from '../ui.js';
 import { burst } from '../celebrate.js';
-import { cleanPastedSheet, guessLoop } from '../sheet.js';
+import { cleanPastedSheet, guessLoop, putSheet } from '../sheet.js';
 import { searchLinks, openSong } from './song.js';
 import { bookmarkReady, setInboxTarget, checkInbox, openSendSetup } from '../inbox.js';
 
-export const needsLyrics = (s) => !String(s.sheet || '').trim();
+export const needsLyrics = (s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim();
 
 const clean = (t) => t.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 
@@ -83,8 +83,8 @@ export function quickFill(list, onDone) {
     const { text, removed } = cleanPastedSheet(raw, { title: s.title, artist: s.artist });
     const sheet = clean(text);
     if (!sheet) { toast('ההדבקה ריקה – העתיקו שוב מהאתר'); return; }
-    last = { song: s, before: { sheet: s.sheet, sections: s.sections } };
-    s.sheet = sheet; delete s.lyricsOnly;
+    last = { song: s, before: { sheet: s.sheet, chords: s.chords, sections: s.sections } };
+    putSheet(s, sheet);
     if (!s.sections?.length) { const loop = guessLoop(sheet); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
     await db.put('songs', s);
     saved++; done.push(s);
@@ -141,7 +141,7 @@ export function quickFill(list, onDone) {
     if (ds) { openSong(ds.dataset.song, { list: [...ov.querySelectorAll('.qf-done [data-song]')].map((x) => x.dataset.song) }); return; }
     if (t.closest('[data-undo]') && last) {
       const { song, before } = last;
-      song.sheet = before.sheet || ''; if (before.sections) song.sections = before.sections; else delete song.sections;
+      song.sheet = before.sheet || ''; if (before.chords) song.chords = before.chords; else delete song.chords; if (before.sections) song.sections = before.sections; else delete song.sections;
       await db.put('songs', song);
       saved--; done.splice(done.indexOf(song) >>> 0, 1); i = songs.indexOf(song); last = null; draw();
       toast('בוטל – אפשר להדביק שוב');

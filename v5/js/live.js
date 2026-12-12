@@ -34,7 +34,7 @@ export async function unpack(s) {
 }
 
 // ---------- host ----------
-const sheetOf = (s) => s.sheet || (s.sections || []).map((x) => `${x.name ? x.name + ':' : ''}\n${x.chords}`).join('\n\n');
+const sheetOf = (s) => s.chords || s.sheet || (s.sections || []).map((x) => `${x.name ? x.name + ':' : ''}\n${x.chords}`).join('\n\n');
 async function payload(d) {
   const ses = d.ses, now = ses.now && await db.get('songs', ses.now.songId);
   const next = ses.queue[0] && await db.get('songs', ses.queue[0].songId);

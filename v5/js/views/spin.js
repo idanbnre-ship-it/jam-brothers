@@ -6,7 +6,7 @@ import { addToCurrentJam } from '../jamdraft.js';
 import { artSize, esc, modal, toast, confetti } from '../ui.js';
 import { openSong, playMode } from './song.js';
 
-const defaultActions = (r) => `${r.song.sheet ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
+const defaultActions = (r) => `${r.song.sheet || r.song.chords ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
   <button class="btn grow" data-go="jam">🔴 לתור של הג׳אם</button>
   <button class="btn" data-go="again">🎲 הגרל שוב</button>
   <button class="btn ghost" data-go="info">ℹ️</button>`;

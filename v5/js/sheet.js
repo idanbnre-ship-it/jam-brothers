@@ -123,3 +123,21 @@ export function cleanPastedSheet(raw, { title = '', artist = '' } = {}) {
   if (chordCount(text) !== chordCount(src)) return { text: src.trim(), removed: 0 }; // safety net: never lose a chord
   return { text, removed };
 }
+
+// ---- words vs chords: song.sheet holds the words, song.chords a sheet with chords (from a chords site)
+/** enough chords in a text to call it a chords sheet */
+export const hasChordsIn = (text) => sheetChords(text || '').length >= 4;
+/** the words of a chords sheet: chord lines and [Am] marks taken out */
+export function lyricsFrom(text) {
+  return String(text || '').split('\n').filter((l) => !isChordLine(l))
+    .map((l) => l.replace(/\[([^\]\s]{1,10})\]/g, (m, c) => (isChordToken(c) ? '' : m)).replace(/\s+$/, ''))
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+/** what to show / play: the chords when there are, else the words */
+export const playText = (s) => s.chords || s.sheet || (s.sections || []).map((x) => `${x.name ? x.name + ':' : ''}\n${x.chords}`).join('\n\n');
+export const hasText = (s) => !!(String(s.sheet || '').trim() || String(s.chords || '').trim());
+/** a pasted text goes where it belongs: with chords → chords, without → words. Returns 'ch' or 'ly'. */
+export function putSheet(s, text) {
+  if (hasChordsIn(text)) { s.chords = text; return 'ch'; }
+  s.sheet = text; delete s.lyricsOnly; return 'ly';
+}

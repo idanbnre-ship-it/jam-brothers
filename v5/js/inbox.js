@@ -5,7 +5,7 @@
 import * as db from './db.js';
 import { inboxKeys, takeInbox, isOn } from './cloud.js';
 import { allSongs, ensureSong } from './store.js';
-import { cleanPastedSheet, guessLoop } from './sheet.js';
+import { cleanPastedSheet, guessLoop, putSheet } from './sheet.js';
 import { modal, toast, refresh } from './ui.js';
 import { toastUndo } from './recplayer.js';
 import { K } from './config.js';
@@ -86,11 +86,12 @@ export async function checkInbox(force = false) {
     const songs = await allSongs(), undo = [];
     for (const p of items) {
       let s = matchSong(p, songs), created = false;
-      if (!s && target) { const t = songs.find((x) => x.id === target); if (t && !String(t.sheet || '').trim()) s = t; }
+      if (!s && target) { const t = songs.find((x) => x.id === target); if (t && !String(t.chords || '').trim()) s = t; }
       if (!s) { s = await ensureSong(guessFromPage(p)); created = true; songs.push(s); }
-      const before = { sheet: s.sheet, sections: s.sections };
-      s.sheet = cleanPastedSheet(p.text, { title: s.title, artist: s.artist }).text;
-      if (!s.sections?.length) { const loop = guessLoop(s.sheet); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
+      const before = { sheet: s.sheet, chords: s.chords, sections: s.sections };
+      const txt = cleanPastedSheet(p.text, { title: s.title, artist: s.artist }).text;
+      putSheet(s, txt);
+      if (!s.sections?.length) { const loop = guessLoop(txt); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
       await db.put('songs', s);
       undo.push({ s, before, created });
     }
@@ -99,7 +100,7 @@ export async function checkInbox(force = false) {
     toastUndo(msg, async () => {
       for (const u of undo) {
         if (u.created) { await db.del('songs', u.s.id); continue; }
-        u.s.sheet = u.before.sheet || ''; if (u.before.sections) u.s.sections = u.before.sections; else delete u.s.sections;
+        u.s.sheet = u.before.sheet || ''; if (u.before.chords) u.s.chords = u.before.chords; else delete u.s.chords; if (u.before.sections) u.s.sections = u.before.sections; else delete u.s.sections;
         await db.put('songs', u.s);
       }
       refresh(); toast('בוטל');
