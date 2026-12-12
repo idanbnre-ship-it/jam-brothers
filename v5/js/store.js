@@ -30,6 +30,8 @@ export async function ensureSong(s) {
     addedAt: new Date().toISOString(),
   };
   await db.put('songs', song);
+  // look its words up right away (a strip shows the search; the song sheet and the jam queue show it too)
+  if (navigator.onLine) import('./autolyrics.js').then((m) => m.startLyricsJob([song], 1)).catch(() => {});
   return song;
 }
 

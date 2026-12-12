@@ -155,19 +155,37 @@ let job = null;
 const subs = new Set();
 const emit = () => subs.forEach((f) => { try { f(job); } catch (e) { console.warn(e); } });
 export const lyricsJob = () => job;
+/** a magnifier that circles while it looks (the "searching for lyrics" sign, used on the strip, the queue and the song) */
+export const LS_ICON = '<svg class="lsearch" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l4.5 4.5"/></svg>';
+/** this song is waiting for, or in, a lyrics search right now */
+export const searching = (id) => !!job?.running && job.items.some((it) => it.id === id && (it.st === 'wait' || it.st === 'look'));
+// the songs page shows its own live banner; everywhere else a strip (the app's toast) follows the search
+const ownBanner = () => location.hash.startsWith('#/songs');
+function stripLooking() {
+  if (ownBanner() || !job?.running) return;
+  const it = job.items.find((x) => x.st === 'look') || job.items.find((x) => x.st === 'wait'); if (!it) return;
+  const n = job.items.length, k = job.items.indexOf(it) + 1;
+  const t = document.querySelector('#toast');
+  t.classList.remove('ok', 'has-act');
+  t.innerHTML = `<i class="toast-ls">${LS_ICON}</i><span>מחפש מילים ל"${esc(it.title)}"…${n > 1 ? ` (${k}/${n})` : ''}</span>`;
+  liftToast(t); t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 20000);
+}
 export const onLyricsJob = (f) => { subs.add(f); return () => subs.delete(f); };
 export async function startLyricsJob(songs, added = songs.length) {
   const fresh = (await Promise.all(songs.map((x) => db.get('songs', x.id)))).filter((x) => x && !String(x.sheet || '').trim() && x.title);
   if (!fresh.length) return false;
-  if (job?.running) { // still busy with an earlier batch: queue these behind it
-    for (const x of fresh) if (!job.items.some((it) => it.id === x.id)) job.items.push({ id: x.id, title: x.title, artist: x.artist || '', st: 'wait' });
-    job.added += added; emit(); return true;
+  if (job?.running) { // still busy with an earlier batch: queue these behind it (each song once)
+    const more = fresh.filter((x) => !job.items.some((it) => it.id === x.id));
+    if (!more.length) return true;
+    for (const x of more) job.items.push({ id: x.id, title: x.title, artist: x.artist || '', st: 'wait' });
+    job.added += Math.min(added, more.length); emit(); stripLooking(); return true;
   }
   job = { items: fresh.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '', st: 'wait' })), added, running: true, at: Date.now() };
   emit();
   const found = [];
   for (let k = 0; k < job.items.length; k++) {
-    const it = job.items[k]; it.st = 'look'; emit();
+    const it = job.items[k]; it.st = 'look'; emit(); stripLooking();
     let txt = '';
     try { const cur = await db.get('songs', it.id); txt = cur ? await findLyrics(cur) : ''; } catch (e) { console.warn('lyrics', e); }
     const f = await db.get('songs', it.id);
@@ -183,8 +201,12 @@ export async function startLyricsJob(songs, added = songs.length) {
   // redraw the page: the found songs get their 📜 and the "נוספו מילים לאחרונה" count grows
   if (found.length) refresh();
   window.dispatchEvent(new Event('lyrics:checked'));
-  // nobody is watching the banner (left the songs page): say it in a toast
-  if (!subs.size && found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, 'הצג', () => showFound(), 8000);
+  // away from the songs page (its banner says it): the strip turns into the result
+  if (!ownBanner()) {
+    const miss = job.items.filter((x) => x.st === 'none'), openOne = async (sid) => { const { openSong } = await import('./views/song.js'); openSong(sid, { focus: 'lyrics' }); };
+    if (found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, found.length === 1 ? 'פתח' : 'הצג', () => (found.length === 1 ? openOne(found[0].id) : showFound()), 8000);
+    else if (miss.length) toastAct(miss.length === 1 ? `לא נמצאו מילים ל"${miss[0].title}"` : `לא נמצאו מילים ל-${miss.length} שירים`, 'הדבקה', () => (miss.length === 1 ? openOne(miss[0].id) : showFound('miss')), 8000);
+  }
   return true;
 }
 const ST = { wait: ['ממתין', 'lj-wait'], look: ['מחפש מילים…', 'lj-look'], found: ['✓ נמצאו מילים', 'lj-ok'], none: ['לא נמצאו · אפשר להדביק', 'lj-no'] };

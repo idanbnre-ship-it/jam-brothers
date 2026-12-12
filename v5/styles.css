@@ -520,6 +520,8 @@ html, body { overscroll-behavior-y: contain; }
   --bar: color-mix(in srgb, var(--tint, var(--accent)) 55%, #fff);
   -webkit-mask: linear-gradient(to top, rgba(0,0,0,.22), rgba(0,0,0,.13) 72%, transparent); mask: linear-gradient(to top, rgba(0,0,0,.22), rgba(0,0,0,.13) 72%, transparent); }
 .now-viz > span { flex: 1; position: relative; height: 100%; }
+.now-viz { transition: opacity .5s ease; }
+.now-card:not(.playing) .now-viz { opacity: 0; transition-delay: .35s; }
 .now-viz i { position: absolute; inset: 0; background: var(--bar); border-radius: 2px 2px 0 0; transform-origin: bottom; transform: scaleY(.06); }
 .now-card:not(.playing) .eq i { animation: none; height: 35%; }
 .now-card.cg { position: relative; isolation: isolate; overflow: hidden; transition: border-color .6s; }
@@ -527,7 +529,9 @@ html, body { overscroll-behavior-y: contain; }
   filter: blur(34px) saturate(1.5); opacity: 0; transition: opacity .7s ease; pointer-events: none; }
 .now-card.cg::after { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; opacity: 0; transition: opacity .7s ease;
   background: radial-gradient(120% 70% at 85% 0%, rgba(255,255,255,.07), transparent 60%), linear-gradient(180deg, rgba(20,12,31,.35), rgba(20,12,31,.72)); }
-.now-card.cg.playing { border-color: rgba(255,255,255,.14); }
+/* frame: soft amber while playing, a quiet light frame when paused */
+.now-card.cg.playing { border-color: rgba(245,158,11,.55); }
+.now-card:not(.playing) { border-color: rgba(255,255,255,.14); }
 .now-card.cg.playing::before { opacity: .2; animation: cardGlow 8s ease-in-out infinite; }
 @keyframes cardGlow { 0%, 100% { opacity: .16; } 50% { opacity: .36; } }
 .now-card.cg.playing::after { opacity: 1; }
@@ -2019,3 +2023,22 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .queue .item.pressing { transition: transform .4s ease-out, background .4s; transform: scale(.985); background: rgba(255,255,255,.06); }
 .art-strip .queue .item > .art { align-self: stretch; height: auto; min-height: 44px; margin-block: -5px; margin-inline-end: 4px; border-radius: 8px; object-fit: cover; object-position: center; }
 .rsh-player { margin: 10px 0 4px; }
+
+/* lyrics search sign (js/autolyrics.js LS_ICON): a magnifier circling while it looks */
+.lsearch { animation: lsOrbit 1.3s linear infinite; }
+@keyframes lsOrbit { from { transform: rotate(0deg) translate(2.5px) rotate(0deg); } to { transform: rotate(360deg) translate(2.5px) rotate(-360deg); } }
+.toast-ls { display: grid; place-items: center; color: var(--accent); flex: none; }
+.q-play .qp-look { display: none; }
+.q-play.lsearching { background: rgba(245,158,11,.16); color: var(--accent); box-shadow: inset 0 0 0 1.5px rgba(245,158,11,.5); }
+.q-play.lsearching .qp-ic { display: none; }
+.q-play.lsearching .qp-look { display: grid; place-items: center; }
+.sm-emsg[hidden] { display: none; }
+.sm-looking .sm-lsic { display: grid; place-items: center; color: var(--accent); }
+.sm-looking .sm-lsic .lsearch { width: 34px; height: 34px; }
+.sm-findnow { display: inline-flex; align-items: center; gap: 6px; }
+.sm-findnow .lsearch { animation: none; width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .lsearch { animation: none; } }
+/* "no results" in our songs: search the same words to add */
+.empty .empty-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; max-width: 100%; }
+.empty .empty-add span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty .empty-add svg { width: 18px; height: 18px; flex: none; }
