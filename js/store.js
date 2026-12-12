@@ -57,8 +57,9 @@ const wordIs = (tok, w, last) => {
 };
 export function lyricHit(song, q) {
   const words = lnorm(q).split(' ').filter(Boolean);
-  if (words.join('').length < 3 || !song.sheet) return '';
-  const lines = String(song.sheet).split('\n').filter((l) => l.trim() && !CHORDY.test(l) && !/^\s*[^:]{0,24}:\s*$/.test(l));
+  const words0 = song.sheet || song.chords; // the words, or the words inside the chords sheet
+  if (words.join('').length < 3 || !words0) return '';
+  const lines = String(words0).split('\n').filter((l) => l.trim() && !CHORDY.test(l) && !/^\s*[^:]{0,24}:\s*$/.test(l));
   const toks = lines.map((l) => lnorm(l).split(' ').filter(Boolean));
   const n = words.length;
   // 1. the words in the order typed, one after another (also running into the next line)
@@ -214,7 +215,7 @@ export function songWeight(r) {
   if (!r.plays) w *= 1.3;
   else if (r.last) w *= 1 + Math.min((Date.now() - new Date(r.last + 'T12:00:00')) / 86400000 / 21, 2);
   if (r.song.favorite) w *= 1.4;
-  if (r.song.sheet) w *= 1.3;
+  if (r.song.sheet || r.song.chords) w *= 1.3;
   return w;
 }
 export function weightedPick(rows) {

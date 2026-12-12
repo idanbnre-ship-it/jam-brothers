@@ -7,6 +7,7 @@ import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
 import { structureLyrics } from './structure.js';
 import { hebrew, latin, spelledAlike } from './translit.js';
+import { hasChordsIn } from './sheet.js';
 
 const API = 'https://lrclib.net/api/search';
 const MAX = 40;                 // songs per run
@@ -18,7 +19,7 @@ const due = (s) => !s.lyrNo && (s.lyrV !== LYRV || !s.lyrTry || Date.now() - s.l
 const markMiss = (s) => { s.lyrN = s.lyrV === LYRV ? (s.lyrN || 0) + 1 : 1; s.lyrV = LYRV; s.lyrTry = Date.now(); };
 const markFound = (s, txt) => { s.sheet = txt; s.lyricsOnly = true; s.lyrS = 1; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
 /** we only ask the user to paste lyrics for a song the search already tried (with the current search) and missed */
-export const askUser = (s) => !String(s.sheet || '').trim() && (s.lyrNo || (s.lyrV === LYRV && !!s.lyrTry));
+export const askUser = (s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim() && (s.lyrNo || (s.lyrV === LYRV && !!s.lyrTry));
 /** the user took the found words off: never look this song up by itself again */
 export const noAuto = (s) => { s.lyrNo = true; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
 
@@ -258,7 +259,7 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 2
  *  Tapping a song opens it (and you can browse that tab's songs). */
 export async function showFound(tab) {
   const rows = await recentFound();
-  const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
+  const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
   if (!rows.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
   if (!tab) tab = rows.length ? 'found' : 'miss';
   const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="muted">‹</span></div>`;
@@ -452,7 +453,23 @@ async function structureOld() {
   if (n) { refresh(); toast(n === 1 ? '🧩 שיר אחד חולק לבית ופזמון' : `🧩 ${n} שירים חולקו לבית ופזמון`); }
 }
 
+// words and chords live apart now: a sheet with chords in it moves to song.chords, and the song's words are then
+// looked up like any song without words (until they're found, the words view shows the ones inside the chords)
+async function splitChords() {
+  let n = 0;
+  for (const s of await allSongs()) {
+    if (s.chords || !hasChordsIn(s.sheet)) continue;
+    const f = await db.get('songs', s.id); if (!f || f.chords || !hasChordsIn(f.sheet)) continue;
+    f.chords = f.sheet; f.sheet = '';
+    for (const k of ['lyricsOnly', 'lyrS', 'lyrNo', 'lyrTry', 'lyrN', 'lyrV']) delete f[k];
+    await db.put('songs', f); n++;
+  }
+  if (n) { refresh(); toast(n === 1 ? '🎸 גיליון אקורדים אחד עבר ללשונית אקורדים' : `🎸 ${n} גיליונות אקורדים עברו ללשונית אקורדים`); }
+  return n;
+}
+
 export function setupAutoLyrics() {
+  splitChords().catch((e) => console.warn('split', e));
   setTimeout(() => fillLyrics(true), 3000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fillLyrics(); });
 }

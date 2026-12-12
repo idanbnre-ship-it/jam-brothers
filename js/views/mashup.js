@@ -19,7 +19,7 @@ const rotKey = (loop) => loop.map((_, r) => progName(loop.slice(r).concat(loop.s
 function songLoop(song) {
   const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2);
   if (sec) return parseProgression(sec.chords);
-  if (song.sheet) { const g = guessLoop(song.sheet); if (g) return parseProgression(g); }
+  if (song.chords || song.sheet) { const g = guessLoop(song.chords || song.sheet); if (g) return parseProgression(g); }
   return null;
 }
 

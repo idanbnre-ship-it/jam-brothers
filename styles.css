@@ -2091,3 +2091,7 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .ar-edit { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ar-edit .input { font-size: 16px; padding: 8px 10px; }
 .ar-left { gap: 6px; }
+
+/* the מילים tab: words | chords switch at the top of the card */
+.sm-lmode { margin: 0 0 10px; }
+.sm-lmode button { padding-block: 7px; }

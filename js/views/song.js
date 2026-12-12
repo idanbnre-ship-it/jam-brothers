@@ -5,7 +5,7 @@ import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
 import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
-import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.js';
+import { renderSheet, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
@@ -98,12 +98,17 @@ export async function openSong(id, opts = {}) {
   const live = !!draft?.ses?.startedAt;
   const loadRecs = async () => heroFirst(await loadAllRecs((m) => m.songId === id));
   let recs = await loadRecs();
-  const chordsOf = () => (song.sheet ? sheetChords(song.sheet) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
-  const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.sheet && guessLoop(song.sheet); return g ? parseProgression(g) : null; };
+  const chordsOf = () => (song.chords ? sheetChords(song.chords) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
+  const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.chords && guessLoop(song.chords); return g ? parseProgression(g) : null; };
   const pool = await mashupPool();
   const matchesFor = (loop) => (loop ? findMatches(loop, pool).filter((m) => songKey(m.song.title, m.song.artist) !== songKey(song.title, song.artist)).slice(0, 12) : []);
   // the key you play it in is remembered per song (song.transpose), here and in the full-screen view
   let transpose = song.transpose || 0;
+  // the מילים tab: a switch between the words and the chords (opens on the chords when the song has them)
+  let mode = opts.focus === 'lyrics' || !song.chords ? 'ly' : 'ch';
+  const lyText = () => song.sheet || (song.chords ? lyricsFrom(song.chords) : '');
+  const cur = () => (mode === 'ch' ? song.chords || '' : lyText());
+  let target = mode; // where the editor saves: 'ly', 'ch', or 'auto' (a paste goes by whether it has chords)
   const keepTranspose = () => { if ((song.transpose || 0) === transpose) return; song.transpose = transpose || undefined; if (!transpose) delete song.transpose; db.put('songs', song); };
   let matches = matchesFor(loopOf());
   const cover = song.artwork ? `style="--cov:url('${esc(artSize(song.artwork, 300))}')"` : '';
@@ -151,32 +156,39 @@ export async function openSong(id, opts = {}) {
     </div>
 
     <div class="seg sm-tabs" data-tabs role="tablist">
-      <button class="on" data-tab="ly" role="tab">מילים ואקורדים</button>
+      <button class="on" data-tab="ly" role="tab">מילים</button>
       <button data-tab="ma" role="tab">מאשאפ<em class="sm-badge" data-macount></em></button>
       <button data-tab="rc" role="tab" data-rctab hidden>הקלטות (<span data-rcn>0</span>)</button>
     </div>
 
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
+      <div class="seg sm-lmode" data-lmode role="tablist" aria-label="מילים או אקורדים"><button data-lm="ly" role="tab">מילים</button><button data-lm="ch" role="tab">אקורדים</button></div>
       <div class="sm-ch sm-lbar" data-lbar>
         <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
           <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
         <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
         <span class="sm-dd" data-lmore hidden><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: הדבקה מחדש, עריכה, מחיקה"><i class="sm-dots"></i></button>
-          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת המילים</button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת המילים</button></span></span>
+          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת <span data-lwhat>המילים</span></button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת <span data-lwhat>המילים</span></button></span></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
         <div class="sm-emsg sm-looking" data-looking hidden><i class="sm-lsic">${LS_ICON}</i><b>מחפש מילים לשיר…</b><small>זה לוקח כמה שניות. אפשר להמשיך בינתיים.</small></div>
-        <div class="sm-emsg" data-emsg><b>אין מילים / אקורדים להצגה</b><small>מאתרים את השיר, מעתיקים וחוזרים להדביק כאן.</small>
+        <div class="sm-emsg" data-emsg><b>אין עדיין מילים לשיר</b><small>אפשר לחפש במאגר המילים, או למצוא את השיר, להעתיק ולהדביק כאן.</small>
           <button class="btn sm-findnow" data-findnow>${LS_ICON} חפש מילים עכשיו</button>
           <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
             <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
           <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
-          <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div>
+        </div>
         <div class="sm-emsg sm-lsrch" data-lsrch hidden></div></div>
+      <div class="sm-empty sm-chempty" data-chempty hidden>${GHOST}
+        <div class="sm-emsg"><b>אין עדיין אקורדים לשיר</b><small>מוצאים את השיר באחד מאתרי האקורדים, מעתיקים וחוזרים להדביק כאן.</small>
+          <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
+            <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
+          <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
+          <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div data-sheetedit hidden style="margin-top:10px">
         <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
@@ -235,6 +247,7 @@ export async function openSong(id, opts = {}) {
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
     };
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+    $('[data-lmode]').onclick = (e) => { const b = e.target.closest('[data-lm]'); if (!b || b.dataset.lm === mode) return; mode = b.dataset.lm; showEdit(false); };
 
     // ── dropdowns: one open at a time, close on outside tap
     const closeMenus = (except) => m.querySelectorAll('.sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
@@ -298,23 +311,27 @@ export async function openSong(id, opts = {}) {
 
     // ── lyrics & chords
     const drawLyrics = () => {
-      const has = !!song.sheet;
+      const ch = mode === 'ch';
+      const txt = cur(), has = !!txt.trim();
       const seq = chordsOf();
       const key = seq.length ? keyFromChords(seq) : null;
-      $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
-      $('[data-empty]').hidden = has;
-      const look = !has && searching(song.id);
+      m.querySelectorAll('[data-lm]').forEach((b) => { b.classList.toggle('on', b.dataset.lm === mode); b.setAttribute('aria-selected', b.dataset.lm === mode); });
+      m.querySelectorAll('[data-lwhat]').forEach((x) => { x.textContent = ch ? 'האקורדים' : 'המילים'; });
+      $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(txt, { transpose: ch ? transpose : 0 })}</div>` : '';
+      $('[data-empty]').hidden = has || ch;
+      $('[data-chempty]').hidden = has || !ch;
+      const look = !has && !ch && searching(song.id);
       const busy = !$('[data-lsrch]').hidden; // the search panel is open over the card
       $('[data-looking]').hidden = !look || busy; $('[data-emsg]').hidden = look || busy;
-      $('[data-ltools]').hidden = !has;
-      $('[data-lmore]').hidden = !has;
-      $('[data-structure]').hidden = !has || !song.lyricsOnly;
-      $('[data-play]').hidden = !has && !song.sections?.length;
-      $('[data-lbar]').hidden = !has && !song.sections?.length;
-      $('[data-keybox]').hidden = !has || !key;
+      $('[data-ltools]').hidden = !has || !ch;
+      $('[data-lmore]').hidden = !has || (!ch && !song.sheet); // words read from the chords: edit them there
+      $('[data-structure]').hidden = ch || !song.sheet || !song.lyricsOnly;
+      $('[data-play]').hidden = !has;
+      $('[data-lbar]').hidden = !has;
+      $('[data-keybox]').hidden = !ch || !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();
-      $('[data-strip]').hidden = !loop;
+      $('[data-strip]').hidden = !loop || !ch;
       $('[data-strip]').innerHTML = loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '';
     };
     // the lyrics search: "searching…" while it runs; found words appear here by themselves
@@ -375,24 +392,28 @@ export async function openSong(id, opts = {}) {
     $('[data-findnow]').onclick = lsSearch;
     $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); };
     $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); };
-    const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };
+    const showEdit = (on, text) => {
+      $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on;
+      if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; } else drawLyrics();
+    };
     const saveSheet = async (text) => {
-      song.sheet = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-      song.sheet = (await import('../structure.js')).renumberVerses(song.sheet); // repeated verse numbers → in order
-      delete song.lyricsOnly;
-      let msg = 'המילים נשמרו 📜';
-      if (song.sheet && !song.sections?.length) {
-        const loop = guessLoop(song.sheet);
+      let t = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      t = (await import('../structure.js')).renumberVerses(t); // repeated verse numbers → in order
+      const where = hasChordsIn(t) ? 'ch' : target === 'auto' ? 'ly' : target; // the words never hold chords
+      if (where === 'ch') { if (t) song.chords = t; else delete song.chords; } else { song.sheet = t; delete song.lyricsOnly; }
+      mode = where;
+      let msg = where === 'ch' ? 'האקורדים נשמרו 🎸' : 'המילים נשמרו 📜';
+      if (where === 'ch' && t && !song.sections?.length) {
+        const loop = guessLoop(t);
         if (loop) { song.sections = [{ name: 'מהשיר', chords: loop }]; $('[data-chords]').value = sectionsToText(song.sections); msg += ' · הלופ נוסף למאשאפ'; }
       }
       await db.put('songs', song);
       try { sessionStorage.removeItem(K('pendingSheet')); } catch { /* */ }
-      $('[data-sheet]').value = song.sheet;
       showEdit(false);
       drawMashup();
       toast(msg);
     };
-    $('[data-editsheet]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    $('[data-editsheet]').onclick = () => { target = mode; showEdit(true); $('[data-sheet]').focus(); };
     // 🧩 preview the words split into verses and chorus; nothing changes until "החל"
     $('[data-structure]').onclick = async () => {
       const { structureLyrics } = await import('../structure.js');
@@ -417,20 +438,27 @@ export async function openSong(id, opts = {}) {
         mm.querySelector('[data-no]').onclick = close;
         mm.querySelector('[data-apply]').onclick = async () => {
           const before = song.sheet;
-          song.sheet = out; await db.put('songs', song); $('[data-sheet]').value = out; drawLyrics(); close();
-          toastUndo('המילים חולקו לבית ופזמון', async () => { song.sheet = before; await db.put('songs', song); $('[data-sheet]').value = before; drawLyrics(); });
+          song.sheet = out; await db.put('songs', song); drawLyrics(); close();
+          toastUndo('המילים חולקו לבית ופזמון', async () => { song.sheet = before; await db.put('songs', song); drawLyrics(); });
         };
       });
     };
     // not happy with what was pasted: clear it and start over (the mashup loop stays)
     $('[data-clearsheet]').onclick = async () => {
-      if (!(await confirmDialog('למחוק את המילים והאקורדים של השיר? הלופ למאשאפ נשאר.', 'כן, למחוק'))) return;
-      song.sheet = ''; delete song.lyricsOnly; (await import('../autolyrics.js')).noAuto(song); $('[data-sheet]').value = '';
-      await db.put('songs', song);
-      transpose = 0; delete song.transpose; await db.put('songs', song); showEdit(false);
+      if (mode === 'ch') {
+        if (!(await confirmDialog('למחוק את האקורדים של השיר? המילים והלופ למאשאפ נשארים.', 'כן, למחוק'))) return;
+        if (!song.sheet) song.sheet = lyricsFrom(song.chords); // the words that were inside stay
+        delete song.chords; transpose = 0; delete song.transpose;
+        await db.put('songs', song); showEdit(false);
+        toast('האקורדים נמחקו. אפשר לחפש ולהדביק מחדש');
+        return;
+      }
+      if (!(await confirmDialog('למחוק את המילים של השיר? האקורדים והלופ למאשאפ נשארים.', 'כן, למחוק'))) return;
+      song.sheet = ''; delete song.lyricsOnly; (await import('../autolyrics.js')).noAuto(song);
+      await db.put('songs', song); showEdit(false);
       toast('המילים נמחקו. אפשר לחפש ולהדביק מחדש');
     };
-    $('[data-write]').onclick = () => { showEdit(true); $('[data-sheet]').focus(); };
+    m.querySelectorAll('[data-write]').forEach((b) => { b.onclick = () => { target = mode; showEdit(true, ''); $('[data-sheet]').focus(); }; });
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
     const PENDING = K('pendingSheet');
@@ -448,11 +476,11 @@ export async function openSong(id, opts = {}) {
         const t = await navigator.clipboard.readText();
         if (!t.trim()) throw new Error('empty');
         const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
-        $('[data-sheet]').value = text;
-        showEdit(true);
+        target = 'auto'; // with chords → the chords, without → the words
+        showEdit(true, text);
         if (big) big.hidden = true;
         toast(removed ? `הודבק · נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו) – בדקו ולחצו שמירה` : 'הודבק – בדקו ולחצו שמירה');
-      } catch { showEdit(true); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
+      } catch { target = 'auto'; showEdit(true, ''); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
     };
     m.querySelectorAll('[data-paste]').forEach((b) => { b.onclick = doPaste; });
     $('[data-sheet]').addEventListener('paste', (e) => {
@@ -464,7 +492,7 @@ export async function openSong(id, opts = {}) {
       ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
       toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
     });
-    $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); });
+    $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); }, cur());
 
     // ── mashup
     const showLoopEdit = (on) => { $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on; if (on) $('[data-chords]').focus(); };
@@ -575,9 +603,9 @@ export async function openSong(id, opts = {}) {
 }
 
 /** Full-screen performance view with auto-scroll, font size, transpose and screen wake-lock. */
-export function playMode(song, onClose) {
+export function playMode(song, onClose, shown) {
   const he = song.lang === 'he';
-  const text = song.sheet || (song.sections || []).map((s) => `${s.name ? s.name + ':' : ''}\n${s.chords}`).join('\n\n');
+  const text = shown || playText(song); // what the sheet was showing, else the chords, else the words
   let speed = song.scrollSpeed ?? 20; // px per second
   let font = song.fontSize ?? 22;
   let transpose = song.transpose || 0;
