@@ -1,7 +1,20 @@
 # Jam Brothers – design system
 
-Living notes on the app's visual language. Today this covers **colours**; type, spacing,
-radius, elevation and motion get their own sections as they are turned into tokens.
+Living notes on the app's visual language. Today this covers **colours** and **type families**;
+type sizes, spacing, radius, elevation and motion get their own sections as they are turned into tokens.
+
+## Type families
+
+| Token | Stack | Use |
+| --- | --- | --- |
+| `--font-body` | Rubik, system fallbacks | everything by default (set on `body`) |
+| `--font-display` | Fredoka, then Rubik | headings, titles, big numbers. Fredoka has no Hebrew, so Hebrew falls through to Rubik |
+| `--font-mono` | ui-monospace, SF Mono, Menlo, Consolas | chord lines, the sheet editor, times |
+| `--font-mono-rtl` | the mono stack plus Rubik | Hebrew lyric lines in a chord sheet, kept aligned with their chords |
+
+In a `font:` shorthand, write the family as a token too: `font: 700 .88rem var(--font-body)`.
+Rubik and Fredoka are loaded from Google Fonts in `index.html`; `celebrate.js` draws on a canvas with Rubik by name.
+
 
 ## Colours
 
