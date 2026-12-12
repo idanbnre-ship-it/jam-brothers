@@ -88,6 +88,20 @@ export function recRow(r, i, o) {
 export function mountRecs(root, o) {
   const recOf = (el) => o.recs()[+el.closest('[data-ri]').dataset.ri];
   const audios = () => root.querySelectorAll('[data-rp] audio');
+  // iPhone: a recording read back from IndexedDB often won't load from its blob: URL (the stored file can't be
+  // streamed), so the audio element errors and ▶ does nothing. A copy of the bytes in memory plays fine.
+  const memUrls = [];
+  const toMemory = async (au, rp) => {
+    if (au.dataset.mem) return false;
+    const r = recOf(rp); if (!r?.blob) return false;
+    au.dataset.mem = '1';
+    try {
+      const type = String(r.blob.type || r.mime || 'audio/mp4').split(';')[0];
+      const u = URL.createObjectURL(new Blob([await r.blob.arrayBuffer()], { type }));
+      memUrls.push(u); au.src = u; au.load();
+      return true;
+    } catch (e) { console.warn('rec copy', e); return false; }
+  };
 
   // ── playback: one at a time; the waveform fills as it plays and a tap on it jumps there
   root.querySelectorAll('[data-rp]').forEach((rp) => {
@@ -100,10 +114,19 @@ export function mountRecs(root, o) {
       else cur.textContent = au.currentTime > 0 && !au.ended ? `${fmtSec(au.currentTime)} / ${fmtSec(d)}` : fmtSec(d);
     };
     ['timeupdate', 'loadedmetadata', 'durationchange'].forEach((ev) => au.addEventListener(ev, paint));
+    au.addEventListener('error', () => { toMemory(au, rp); }); // fixed before the first tap, as a rule
     au.addEventListener('play', () => { audios().forEach((x) => x !== au && x.pause()); rp.classList.add('on'); });
     au.addEventListener('pause', () => rp.classList.remove('on'));
     au.addEventListener('ended', () => { rp.classList.remove('on'); au.currentTime = 0; paint(); });
-    rp.querySelector('[data-pp]').onclick = (e) => { e.stopPropagation(); au.paused ? au.play() : au.pause(); };
+    rp.querySelector('[data-pp]').onclick = async (e) => {
+      e.stopPropagation();
+      if (!au.paused) { au.pause(); return; }
+      try { await au.play(); } catch (err) {
+        if (err?.name !== 'AbortError' && (await toMemory(au, rp))) { try { await au.play(); return; } catch (e2) { err = e2; } }
+        console.warn('rec play', err);
+        if (err?.name !== 'AbortError') toast(err?.name === 'NotAllowedError' ? 'הטלפון חסם את הניגון. נסו ללחוץ שוב ▶' : 'לא הצלחתי לנגן את ההקלטה הזו');
+      }
+    };
     rp.querySelector('[data-wave]').onclick = (e) => { e.stopPropagation(); const d = au.duration; if (!Number.isFinite(d)) return; const r = e.currentTarget.getBoundingClientRect(); au.currentTime = d * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); paint(); };
     const spd = rp.querySelector('[data-spd]');
     if (spd) spd.onclick = (e) => { e.stopPropagation(); const s = [1, 1.25, 1.5, .75]; const n = s[(s.indexOf(au.playbackRate) + 1) % s.length]; au.playbackRate = n; spd.textContent = n + '×'; };
@@ -193,7 +216,7 @@ export function mountRecs(root, o) {
     onFullLeft: async (i, wrap) => { const r = o.recs()[+i]; if (r.hero) return false; await remove(r, wrap); return true; },
     onBlockedLeft: (i) => { if (o.recs()[+i]?.hero) toast('ההקלטה מוצמדת למעלה. בטלו את ההצמדה כדי למחוק אותה 📌'); },
   });
-  return () => sw.destroy();
+  return () => { sw.destroy(); memUrls.splice(0).forEach((u) => URL.revokeObjectURL(u)); };
 }
 
 /** after "בטל": bring the restored row into view and light it up for a moment */
