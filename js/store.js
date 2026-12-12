@@ -19,7 +19,7 @@ export async function ensureSong(s) {
   const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist) || (x.artistAlt && songKey(x.title, x.artistAlt) === songKey(s.title, s.artist)));
   if (ex) {
     let changed = false;
-    for (const k of ['spotifyId', 'spotifyUri', 'artwork']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
+    for (const k of ['spotifyId', 'spotifyUri', 'artwork', 'preview']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
     if (!ex.sections?.length && s.sections?.length) { ex.sections = s.sections; changed = true; }
     if (ex.removed) { delete ex.removed; delete ex.removedAt; delete ex.tryOut; changed = true; }
     if (changed) await db.put('songs', ex);
@@ -27,7 +27,7 @@ export async function ensureSong(s) {
   }
   const song = {
     id: db.uid(), title: s.title.trim(), artist: (s.artist || '').trim(),
-    spotifyId: s.spotifyId || null, spotifyUri: s.spotifyUri || null, artwork: s.artwork || null,
+    spotifyId: s.spotifyId || null, spotifyUri: s.spotifyUri || null, artwork: s.artwork || null, preview: s.preview || null,
     sections: s.sections || [], favorite: false,
     lang: isHebrew(s.title + ' ' + (s.artist || '')) ? 'he' : 'en',
     addedAt: new Date().toISOString(),
@@ -93,7 +93,7 @@ export async function searchLocal(q) {
 }
 
 // iTunes Search API via JSONP (works without CORS, no key needed) – the default autocomplete before Spotify is connected.
-function itunes(q, limit = 8) {
+export function itunes(q, limit = 8) {
   return new Promise((resolve, reject) => {
     const cb = 'itunes_cb_' + Math.random().toString(36).slice(2);
     const script = document.createElement('script');
@@ -101,7 +101,7 @@ function itunes(q, limit = 8) {
     const timer = setTimeout(() => { done(); reject(new Error('timeout')); }, 6000);
     window[cb] = (j) => {
       done();
-      resolve((j.results || []).map((t) => ({ title: t.trackName, artist: t.artistName, artwork: t.artworkUrl100?.replace('100x100', '120x120'), source: 'itunes' })));
+      resolve((j.results || []).map((t) => ({ title: t.trackName, artist: t.artistName, artwork: t.artworkUrl100?.replace('100x100', '120x120'), preview: t.previewUrl || null, source: 'itunes' })));
     };
     script.onerror = () => { done(); reject(new Error('network')); };
     script.src = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: 'song', limit: String(limit), country: 'IL', callback: cb })}`;

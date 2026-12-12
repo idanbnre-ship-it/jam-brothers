@@ -2125,3 +2125,14 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 /* keyboard up (typing in the songs filter, for example): the keyboard covers the bottom of #scroller, so add room
    at its end and the last row can still be scrolled into view above the keyboard and Safari's ✓ bar */
 html.kb-open #scroller::after { content: ''; display: block; height: calc(var(--kb, 0px) + 56px); }
+
+/* 30-second preview — add-song search: the cover is the button; a ring fills around it while it plays */
+.result .r-pv { position: relative; flex: none; padding: 3px; margin: -3px; border: 0; border-radius: 12px; background: none; cursor: pointer; display: grid; place-items: center; }
+.result .r-pv.on { background: conic-gradient(var(--accent) calc(var(--p, 0) * 1%), rgba(255,255,255,.12) 0); }
+.result .r-pv .art { display: block; border-radius: 9px; }
+.result .r-pv i { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #1b1200; font-style: normal; font-size: 9px; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.result .r-pv.on i { inset: 3px; width: auto; height: auto; border-radius: 9px; background: rgba(0,0,0,.4); color: #fff; font-size: 13px; box-shadow: none; }
+.result .r-pv:active { transform: scale(.94); }
+/* song sheet: the preview row, same look as a recording row */
+.sm-pv { margin: 0 0 12px; }
+.sm-pvic { width: 40px; height: 40px; border-radius: 10px; background: rgba(245,158,11,.14); display: grid; place-items: center; font-size: 1.2rem; flex: none; }

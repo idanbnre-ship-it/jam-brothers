@@ -10,6 +10,7 @@ import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
+import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
@@ -154,6 +155,10 @@ export async function openSong(id, opts = {}) {
         <div class="c2"><b data-reccount>${recs.length || '–'}</b><span>הקלטות</span></div>
         <div class="c3"><b>${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div></div></div></div>` : ''}
     </div>
+
+    <div class="sm-rp rp-row sm-pv" data-pvrow hidden><span class="sm-pvic" aria-hidden="true">🎧</span>
+      <span class="grow sm-rmid"><b>קטע מהשיר</b><small class="muted">30 שנ׳ מההקלטה המקורית · <span data-cur dir="ltr">0:30</span></small><span class="sm-wave sm" data-wave>${waveBars('pv' + id, 30).map((h) => `<i style="height:${h}%"></i>`).join('')}</span></span>
+      <button class="sm-play sm" data-pp aria-label="השמע קטע מהשיר"><span class="pi">▶</span><span class="pa">❚❚</span></button></div>
 
     <div class="seg sm-tabs" data-tabs role="tablist">
       <button class="on" data-tab="ly" role="tab">מילים</button>
@@ -574,11 +579,20 @@ export async function openSong(id, opts = {}) {
     paintRec();
 
     $('[data-close]').onclick = close;
+    // 30-second preview (iTunes): the row shows only once a preview is found; it plays through the shared preview player
+    const pvRow = $('[data-pvrow]');
+    previewFor(song).then((url) => {
+      if (!url || !m.isConnected) return;
+      const bars = [...pvRow.querySelectorAll('[data-wave] i')], cur = pvRow.querySelector('[data-cur]');
+      const ctl = { paint: (on, f, left) => { pvRow.classList.toggle('on', on); const k = Math.round(bars.length * f); bars.forEach((b, j) => b.classList.toggle('on', j < k)); cur.textContent = fmtSec(on ? left : 30); }, fail: () => toast('לא הצלחנו להשמיע את הקטע') };
+      pvRow.querySelector('[data-pp]').onclick = (e) => { e.stopPropagation(); togglePreview(url, ctl); };
+      pvRow.hidden = false;
+    }).catch(() => {});
     // cleanup when the modal goes away (closing, or a route change wiping it)
     new MutationObserver((_, obs) => {
       if (m.isConnected) return;
       obs.disconnect();
-      clearInterval(recTick); offRec(); unRecs();
+      clearInterval(recTick); offRec(); unRecs(); stopPreview();
       m.querySelectorAll('audio').forEach((a) => a.pause());
       setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);
