@@ -2092,9 +2092,15 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .ar-edit .input { font-size: 16px; padding: 8px 10px; }
 .ar-left { gap: 6px; }
 
-/* the מילים tab: words | chords switch at the top of the card */
-.sm-lmode { margin: 0 0 10px; }
-.sm-lmode button { padding-block: 7px; }
+/* the מילים tab: an iPhone-style "אקורדים" switch at the start of the tools row (off: words · on: chords) */
+.sm-tg { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: .92rem; font-weight: 700; color: var(--muted); cursor: pointer; transition: color .25s; }
+.sm-tg i { position: relative; width: 46px; height: 28px; border-radius: 999px; background: rgba(255,255,255,.14); transition: background .25s; }
+.sm-tg u { position: absolute; top: 2px; inset-inline-start: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .25s cubic-bezier(.3,.9,.4,1.1); }
+.sm-tg.on { color: #fde7b0; }
+.sm-tg.on i { background: var(--accent); }
+.sm-tg.on u { transform: translateX(-18px); }
+[dir="ltr"] .sm-tg.on u { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) { .sm-tg i, .sm-tg u { transition: none; } }
 
 /* "מה מנגנים?": three choices; the gallery in the middle gets a faint sheen every few seconds (preferred, quietly) */
 .now-pick3 { gap: 8px; }
@@ -2106,3 +2112,12 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
   transform: translateX(340%) skewX(-12deg); animation: galShine 6s ease-in-out 1.2s infinite; }
 @keyframes galShine { 0% { transform: translateX(340%) skewX(-12deg); } 22%, 100% { transform: translateX(-140%) skewX(-12deg); } } /* right to left, like the reading */
 @media (prefers-reduced-motion: reduce) { .gal-shine::after { animation: none; opacity: 0; } }
+/* narrow phones (iPhone SE): the switch, the key and the two icon buttons share one row */
+@media (max-width: 380px) {
+  .sm-lbar { gap: 3px; }
+  .sm-lbar .sm-key { padding-inline: 2px; }
+  .sm-tg { gap: 6px; font-size: .85rem; }
+  .sm-tg i { width: 40px; height: 24px; } .sm-tg u { width: 20px; height: 20px; } .sm-tg.on u { transform: translateX(-16px); }
+  .sm-lbar .sm-key button { width: 20px; } .sm-lbar .sm-key b { min-width: 22px; }
+  .sm-ch.sm-lbar .sm-ico { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
+}
