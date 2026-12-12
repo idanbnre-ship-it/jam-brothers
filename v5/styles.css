@@ -2042,3 +2042,19 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .empty .empty-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; max-width: 100%; }
 .empty .empty-add span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty .empty-add svg { width: 18px; height: 18px; flex: none; }
+
+/* recording just saved: a lower card, stars at the bottom where the speed button was (no speed button) */
+.sm-rp.big.compact { padding: 12px 14px 8px; }
+.sm-rp.big.compact .sm-wave { height: 30px; margin: 8px 0 4px; }
+.sm-rp.big.compact .rec-stars .stars { margin-top: 0; }
+
+/* home "jam in progress": two stage beams from the top, both on the left, swaying slowly and crossing now and then */
+.hb-live { isolation: isolate; }
+.hb-beams { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.hb-beams .bm { position: absolute; top: -24px; width: 150px; height: 170%; transform-origin: 50% 0; filter: blur(7px); mix-blend-mode: screen; }
+.hb-beams .bm::before { content: ''; position: absolute; inset: 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: var(--bm); }
+.hb-beams .bm.a { inset-inline-end: 4%; margin-inline-end: -75px; --bm: linear-gradient(rgba(255,196,92,.85), rgba(245,158,11,.28) 45%, transparent 85%); transform: rotate(-22deg); animation: hbBmA 7s ease-in-out infinite; }
+.hb-beams .bm.b { inset-inline-end: 30%; margin-inline-end: -75px; --bm: linear-gradient(rgba(255,150,130,.8), rgba(255,122,102,.24) 45%, transparent 85%); transform: rotate(-30deg); animation: hbBmB 9s ease-in-out infinite; }
+@keyframes hbBmA { 0%, 100% { transform: rotate(-22deg); } 40% { transform: rotate(-40deg); } 75% { transform: rotate(-10deg); } }
+@keyframes hbBmB { 0%, 100% { transform: rotate(-30deg); } 45% { transform: rotate(-8deg); } 80% { transform: rotate(-42deg); } }
+@media (prefers-reduced-motion: reduce) { .hb-beams .bm { animation: none; } }

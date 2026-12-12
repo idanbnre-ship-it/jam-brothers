@@ -71,10 +71,10 @@ export function recRow(r, i, o) {
   const pin = r.hero ? '<span class="rec-pin" title="מוצמדת למעלה">📌</span>' : '';
   const play = `<button class="sm-play${o.big ? '' : ' sm'}" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>`;
   const inner = o.big
-    ? `<div class="sm-rp big" data-rp><audio preload="metadata" src="${u}"></audio>
-        <div class="sm-rtop"><span class="grow"><b>${esc(o.title || baseName(r))}</b><small>${esc(o.sub)}</small>${rate}</span>${r.hero ? '<span class="rec-herotag">📌 מוצמדת</span>' : ''}</div>
+    ? `<div class="sm-rp big${o.compact ? ' compact' : ''}" data-rp><audio preload="metadata" src="${u}"></audio>
+        <div class="sm-rtop"><span class="grow"><b>${esc(o.title || baseName(r))}</b><small>${esc(o.sub)}</small>${o.compact ? '' : rate}</span>${r.hero ? '<span class="rec-herotag">📌 מוצמדת</span>' : ''}</div>
         <div class="sm-wave" data-wave>${bars}</div>
-        <div class="sm-rctl">${play}<span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span><button class="sm-spd" data-spd>1×</button></div></div>`
+        <div class="sm-rctl">${play}<span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span>${o.compact ? rate.replace('class="rec-stars"', 'class="rec-stars" dir="rtl"') : '<button class="sm-spd" data-spd>1×</button>'}</div></div>`
     : `<div class="sm-rp rp-row" data-rp><audio preload="metadata" src="${u}"></audio>${o.lead || ''}
         <span class="grow sm-rmid"><b>${pin}${esc(o.title || baseName(r))}</b><small class="muted">${esc(o.sub)} · <span data-cur dir="ltr">–:––</span></small>${rate}<span class="sm-wave sm" data-wave>${bars}</span></span>
         ${play}</div>`;
