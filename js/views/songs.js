@@ -194,16 +194,23 @@ export async function renderSongs(el, _p, query) {
     sync();
   });
   // the run that gives Hebrew songs their artist's Hebrew name: progress while it runs, then the result (for 10 minutes)
-  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists }) => {
+  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists, artistsLeft }) => {
     const b = el.querySelector('[data-art]'); if (!b) return;
     b.onclick = showArtists;
-    const sync = () => {
+    // always there while Hebrew songs still have a Latin-letter artist; progress while the names are looked up
+    let n = 0;
+    const sync = async () => {
       if (!el.isConnected) return off();
-      const j = artistJob();
-      b.hidden = !j || (!j.running && Date.now() - j.at > 10 * 60e3);
+      const j = artistJob(), my = ++n;
+      const { allSongs } = await import('../store.js');
+      const left = artistsLeft(await allSongs()).reduce((t, x) => t + x.n, 0);
+      if (my !== n || !el.isConnected) return;
+      const recent = j && !j.running && Date.now() - j.at < 10 * 60e3;
+      b.hidden = !j?.running && !left && !recent;
       if (b.hidden) return;
-      b.querySelector('.lj-ic').innerHTML = j.running ? '<span class="lj-spin"></span>' : ic('checkmark-circle-02');
-      b.querySelector('[data-artn]').textContent = artistLine(j);
+      b.querySelector('.lj-ic').innerHTML = j?.running ? '<span class="lj-spin"></span>' : left ? ic('alert-02') : ic('checkmark-circle-02');
+      b.querySelector('[data-artn]').textContent = j?.running ? artistLine(j) : left ? `עוד ${left} ${left === 1 ? 'שיר' : 'שירים'} עם שם אמן באנגלית` : artistLine(j);
+      b.querySelector('b').textContent = left && !j?.running ? 'תיקון ←' : 'פרטים ←';
     };
     const off = onArtistJob(sync); sync();
   });

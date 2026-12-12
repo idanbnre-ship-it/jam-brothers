@@ -76,8 +76,34 @@ export async function fixArtist(song) {
   if (!f || f.artist !== cur.artist) return false;
   if (he) { f.artistAlt = f.artist; f.artist = he; delete f.artTry; } else f.artTry = Date.now();
   await db.put('songs', f);
-  if (he) logArtist({ id: f.id, title: f.title, from: f.artistAlt, to: he, at: Date.now() });
+  if (he) { logArtist({ id: f.id, title: f.title, from: f.artistAlt, to: he, at: Date.now() }); await renameArtist(f.artistAlt, he); }
   return !!he;
+}
+/** every song by `from` (as written in Latin letters) gets the Hebrew name `to`; the old one stays as artistAlt. Returns how many. */
+export async function renameArtist(from, to) {
+  const key = norm(from); let n = 0;
+  if (!key || !to.trim()) return 0;
+  for (const s of await allSongs()) {
+    if (norm(s.artist) !== key || s.artist === to) continue;
+    const f = await db.get('songs', s.id);
+    f.artistAlt = f.artist; f.artist = to.trim(); delete f.artTry; delete f.artNo;
+    await db.put('songs', f);
+    logArtist({ id: f.id, title: f.title, from: f.artistAlt, to: f.artist, at: Date.now() });
+    n++;
+  }
+  if (n) artEmit();
+  return n;
+}
+/** Hebrew songs whose artist is still in Latin letters, one entry per artist: [{ artist, n }], most songs first */
+export function artistsLeft(songs) {
+  const g = new Map();
+  for (const s of songs) {
+    if (s.removed || !s.title || !hebrew(s.title) || !s.artist || hebrew(s.artist) || !latin(s.artist) || s.artNo) continue;
+    const k = norm(s.artist);
+    if (!g.has(k)) g.set(k, { artist: s.artist.trim(), n: 0 });
+    g.get(k).n++;
+  }
+  return [...g.values()].sort((a, b) => b.n - a.n || a.artist.localeCompare(b.artist));
 }
 /** a name that came out wrong: back to the old one, and never changed by itself again */
 export async function undoArtist(id) {
@@ -102,6 +128,10 @@ export const artistJob = () => art;
 export const onArtistJob = (f) => { artSubs.add(f); return () => artSubs.delete(f); };
 // songs already in the app: the same, a batch at a time, when the app opens
 async function fixArtists() {
+  // names already known from another song of the same artist: no search needed
+  const known = new Map();
+  for (const s of await allSongs()) if (s.artistAlt && hebrew(s.artist)) known.set(norm(s.artistAlt), s.artist);
+  for (const [from, to] of known) await renameArtist(from, to);
   const todo = (await allSongs()).filter(needsHeArtist).slice(0, 80);
   if (!todo.length) return;
   art = { total: todo.length, done: 0, changed: 0, running: true, at: Date.now() }; artEmit();
@@ -114,21 +144,42 @@ async function fixArtists() {
   if (n && !document.querySelector('.search.full')) refresh();
   if (n && !ownBanner()) toast(n === 1 ? 'שם אמן אחד עודכן לעברית' : `שמות אמנים עודכנו לעברית ב-${n} שירים`);
 }
-/** a sheet with the names that were changed: old → new, and "בטל" for one that came out wrong */
+/** a sheet: the artists still in Latin letters (fix one → all its songs), then the names changed lately (with "בטל") */
 export function showArtists() {
-  const rows = () => {
-    const log = readArtLog();
-    return log.length ? log.map((x) => `<div class="item lj-row" data-song="${x.id}"><span class="grow"><b>${esc(x.title)}</b><small><bdi dir="ltr">${esc(x.from)}</bdi> ← <bdi>${esc(x.to)}</bdi></small></span><button class="btn small" data-undo="${x.id}">בטל</button></div>`).join('')
-      : '<p class="muted small">עוד לא הוחלפו שמות.</p>';
-  };
-  modal(`<h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 10px"></p><div class="list lf-list ar-list">${rows()}</div>
+  const leftRows = (left) => left.map((x) => `<div class="item lj-row ar-left" data-artist="${esc(x.artist)}"><span class="grow"><b dir="auto">${esc(x.artist)}</b><small>${x.n === 1 ? 'שיר אחד' : `${x.n} שירים`}</small></span><button class="btn small" data-fixart>תקן</button></div>`).join('');
+  const doneRows = (log) => log.map((x) => `<div class="item lj-row" data-song="${x.id}"><span class="grow"><b>${esc(x.title)}</b><small><bdi dir="ltr">${esc(x.from)}</bdi> ← <bdi>${esc(x.to)}</bdi></small></span><button class="btn small" data-undo="${x.id}">בטל</button></div>`).join('');
+  modal(`<h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 10px"></p><div class="ar-body"></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
-    const draw = () => { if (!m.isConnected) return off(); m.querySelector('.ar-list').innerHTML = rows(); m.querySelector('.ar-sum').textContent = artistLine(); };
-    const off = onArtistJob(draw); draw();
-    m.querySelector('.ar-list').onclick = async (e) => {
+    let editing = '';
+    const draw = async () => {
+      if (!m.isConnected) return off();
+      const left = artistsLeft(await allSongs()), log = readArtLog();
+      m.querySelector('.ar-sum').textContent = art?.running ? artistLine() : left.length ? `${left.reduce((t, x) => t + x.n, 0)} שירים עדיין עם שם אמן באנגלית` : 'כל שמות האמנים בשירים העבריים כתובים בעברית';
+      m.querySelector('.ar-body').innerHTML = (left.length ? `<h3 class="ar-h">עדיין באנגלית</h3><p class="muted small ar-hint">"תקן" משנה את השם בכל השירים של האמן.</p><div class="list lf-list">${leftRows(left)}</div>` : '')
+        + (log.length ? `<h3 class="ar-h">עודכנו לאחרונה</h3><div class="list lf-list">${doneRows(log)}</div>` : '');
+      if (editing) openEdit(editing);
+    };
+    const openEdit = (artist) => {
+      const row = [...m.querySelectorAll('.ar-left')].find((x) => x.dataset.artist === artist); if (!row) { editing = ''; return; }
+      editing = artist;
+      row.innerHTML = `<span class="grow ar-edit"><small dir="auto">${esc(artist)} ←</small><input class="input" data-arname placeholder="השם בעברית" dir="rtl"></span><button class="btn primary small" data-arsave>שמור</button><button class="btn small" data-arcancel>ביטול</button>`;
+      const inp = row.querySelector('[data-arname]'); inp.focus();
+      const save = async () => {
+        const to = inp.value.trim(); if (!to) { inp.focus(); return; }
+        const n = await renameArtist(artist, to); editing = '';
+        toast(n === 1 ? `עודכן שיר אחד ל"${to}"` : `עודכנו ${n} שירים ל"${to}"`); refresh(); draw();
+      };
+      row.querySelector('[data-arsave]').onclick = save;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+      row.querySelector('[data-arcancel]').onclick = () => { editing = ''; draw(); };
+    };
+    const off = onArtistJob(() => { if (!editing) draw(); }); draw();
+    m.querySelector('.ar-body').onclick = async (e) => {
+      const fx = e.target.closest('[data-fixart]');
+      if (fx) { e.stopPropagation(); openEdit(fx.closest('[data-artist]').dataset.artist); return; }
       const u = e.target.closest('[data-undo]');
-      if (u) { e.stopPropagation(); await undoArtist(u.dataset.undo); draw(); refresh(); toast('השם הוחזר'); return; }
+      if (u) { e.stopPropagation(); await undoArtist(u.dataset.undo); artEmit(); refresh(); toast('השם הוחזר'); return; }
       const it = e.target.closest('[data-song]'); if (!it) return;
       const { openSong } = await import('./views/song.js'); openSong(it.dataset.song);
     };
