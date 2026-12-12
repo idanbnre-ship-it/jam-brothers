@@ -8,6 +8,7 @@ import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
+import { startViz, fitViz, coverTint } from '../nowviz.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
@@ -252,6 +253,11 @@ export async function renderJam(el, _p, query) {
     el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
     el.querySelector('[data-docfold]')?.addEventListener('toggle', (ev) => { docOpen = ev.target.open; });
     setupDrag(el.querySelector('[data-queue]'));
+    const nowCard = el.querySelector('.now-card');
+    if (nowCard) {
+      fitViz(nowCard); startViz();
+      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) nowCard.style.setProperty('--tint', c); });
+    }
   }
 
   // Drag to reorder: the row lifts and follows the finger, the others glide aside to open a gap,
