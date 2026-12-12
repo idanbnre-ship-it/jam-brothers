@@ -2058,3 +2058,8 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 @keyframes hbBmA { 0%, 100% { transform: rotate(-22deg); } 40% { transform: rotate(-40deg); } 75% { transform: rotate(-10deg); } }
 @keyframes hbBmB { 0%, 100% { transform: rotate(-30deg); } 45% { transform: rotate(-8deg); } 80% { transform: rotate(-42deg); } }
 @media (prefers-reduced-motion: reduce) { .hb-beams .bm { animation: none; } }
+/* songs search field: ✕ clears it (the add search's round button, sitting in the bar's row) */
+.sb-field .sb-clear { position: static; transform: none; flex: none; width: 26px; height: 26px; }
+.sb-field .sb-clear .hi { width: 14px; height: 14px; }
+.sb-field input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.lf-ban .hi[data-hi="idea-01"] { width: 20px; height: 20px; color: var(--accent); }

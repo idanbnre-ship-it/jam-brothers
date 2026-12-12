@@ -6,6 +6,7 @@ import { allSongs } from './store.js';
 import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
 import { structureLyrics } from './structure.js';
+import { hebrew, latin, spelledAlike } from './translit.js';
 
 const API = 'https://lrclib.net/api/search';
 const MAX = 40;                 // songs per run
@@ -33,7 +34,7 @@ export function cleanTitle(t) {
 }
 // the main artist: "A & B", "A feat. B", "A, B", "A ו-B" → A
 const mainArtist = (a) => String(a || '').split(/\s*(?:&|,|\+|\/|\bfeat\.?|\bft\.?|\bwith\b|\bx\b|\sו-?)\s*/i)[0].trim();
-const hebrew = (s) => /[֐-׿]/.test(s || ''), latin = (s) => /[a-z]/i.test(s || '');
+
 
 async function search(params) {
   const r = await fetch(`${API}?${new URLSearchParams(params)}`);
@@ -47,20 +48,6 @@ async function search(params) {
 //  1. its letters match the Latin spelling (a consonant skeleton: Hebrew letters and their usual transliterations), or
 //  2. it shares an album with the entry under our (English) name.
 // Exactly one Hebrew name has to pass (the same song by another artist never does).
-const HE_SK = { 'ה': 'K', 'ח': 'K', 'כ': 'K', 'ך': 'K', 'ק': 'K', 'ב': 'B', 'פ': 'P', 'ף': 'P', 'ס': 'S', 'ש': 'S', 'צ': 'S', 'ץ': 'S', 'ז': 'Z', 'ט': 'T', 'ת': 'T', 'ג': 'G', 'ד': 'D', 'ל': 'L', 'מ': 'M', 'ם': 'M', 'נ': 'N', 'ן': 'N', 'ר': 'R' };
-const LA_SK = [[/tsh|ts|tz|sh|s|x/g, 'S'], [/ch|kh|ck|h|k|q|c/g, 'K'], [/ph|f|p/g, 'P'], [/th|t/g, 'T'], [/j|g/g, 'G'], [/b|v|w/g, 'B'], [/z/g, 'Z'], [/d/g, 'D'], [/l/g, 'L'], [/m/g, 'M'], [/n/g, 'N'], [/r/g, 'R']];
-const skeleton = (s) => {
-  s = String(s || '').toLowerCase();
-  if (hebrew(s)) return [...s.replace(/ה(?=[\s,-]|$)/g, '')].map((c) => HE_SK[c] || '').join(''); // a final ה is silent (שלמה, Shlomo)
-  for (const [re, to] of LA_SK) s = s.replace(re, to);
-  return s.replace(/[^A-Z]/g, '');
-};
-const editDist = (a, b) => {
-  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
-  return d[b.length];
-};
-const spelledAlike = (he, la) => { const a = skeleton(he), b = skeleton(la); return a.length >= 3 && b.length >= 3 && editDist(a, b) <= Math.max(1, Math.floor(Math.max(a.length, b.length) / 6)); };
 const albumKey = (a) => norm(String(a || '').replace(/\((reissue|remaster(ed)?|deluxe|expanded)[^)]*\)/gi, ''));
 /** the Hebrew name of a Hebrew song's artist written in Latin letters, or '' when not sure */
 export async function hebrewArtistFor(song) {
