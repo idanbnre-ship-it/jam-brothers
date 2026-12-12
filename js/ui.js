@@ -337,6 +337,18 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     const now = playingUrl();
     if (now) box.querySelectorAll('[data-pv]').forEach((b) => { if (items[+b.dataset.pv]?.preview === now) reattach(pvCtl(b)); });
   };
+  // results that arrive while a finger is on the list (online results come a moment after ours) wait for it to
+  // lift: redrawing under the finger moved the rows, so a tap aimed at ＋ landed on a row and picked the song
+  let held = false, waiting = null, downAdd = null;
+  const draw = (...a) => { if (held) waiting = a; else render(...a); };
+  const lift = () => { held = false; if (waiting) { const a = waiting; waiting = null; requestAnimationFrame(() => render(...a)); } };
+  box.addEventListener('pointerdown', (e) => {
+    held = true;
+    const plus = e.target.closest('[data-add]');
+    downAdd = plus ? { k: songKey(items[+plus.dataset.add].title, items[+plus.dataset.add].artist), t: Date.now() } : null;
+  });
+  // (touch pointers are captured by their target, so the lift always reaches the list; the click comes right after)
+  box.addEventListener('pointerup', () => setTimeout(lift, 350)); box.addEventListener('pointercancel', () => setTimeout(lift, 350));
   input.addEventListener('input', () => {
     clearTimeout(timer);
     const q = input.value.trim();
@@ -346,12 +358,12 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
       await loadHave();
       const local = await searchLocal(q);
       if (my !== seq) return;
-      render(local, [], true);
+      draw(local, [], true);
       const online = await searchOnline(q).catch(() => []);
       if (my !== seq) return;
       learnAliases(online);
       const seen = new Set([...local.map(keyOf), ...inLib]);
-      render(local, online.filter((s) => !seen.has(keyOf(s))), false);
+      draw(local, online.filter((s) => !seen.has(keyOf(s))), false);
     }, 280);
   });
   // one control per cover button: paints ▶/❚❚ and the ring (--p, 0–100)
@@ -362,7 +374,14 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   box.addEventListener('click', async (e) => {
     const pv = e.target.closest('[data-pv]');
     if (pv) { e.stopPropagation(); navigator.vibrate?.(10); togglePreview(items[+pv.dataset.pv].preview, pvCtl(pv)); return; }
-    const plus = e.target.closest('[data-add]');
+    let plus = e.target.closest('[data-add]');
+    // the finger went down on ＋ but the click came out elsewhere (the row moved or was redrawn): it's still ＋
+    if (!plus && downAdd && Date.now() - downAdd.t < 900) {
+      const j = items.findIndex((x) => songKey(x.title, x.artist) === downAdd.k);
+      plus = j >= 0 ? box.querySelector(`[data-add="${j}"]`) : null;
+      if (!plus) { downAdd = null; return; }
+    }
+    downAdd = null;
     if (plus) {
       e.stopPropagation();
       const s = items[+plus.dataset.add];

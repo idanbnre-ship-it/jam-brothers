@@ -2139,3 +2139,7 @@ html.kb-open #scroller::after { content: ''; display: block; height: calc(var(--
 .sm-id .r-pv .art { border-radius: 18px; }
 .sm-id .r-pv i { width: 28px; height: 28px; font-size: 12px; inset-inline-end: -4px; bottom: -4px; }
 .sm-id .r-pv.on i { inset: 3px; width: auto; height: auto; border-radius: 18px; font-size: 22px; }
+
+/* add search: ＋ gets a bigger touch area than it shows, so a tap just beside it doesn't open the song instead */
+.result .r-add { position: relative; }
+.result .r-add::after { content: ''; position: absolute; inset: -10px -8px; }
