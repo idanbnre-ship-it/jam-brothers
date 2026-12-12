@@ -9,7 +9,7 @@ import { renderSheet, sheetChords, guessLoop, cleanPastedSheet } from '../sheet.
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
-import { LS_ICON, searching, onLyricsJob, startLyricsJob } from '../autolyrics.js';
+import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
@@ -175,7 +175,8 @@ export async function openSong(id, opts = {}) {
           <span class="sm-split"><a class="btn primary" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite>🔎 חפש ב-${links.first[0]}</a><span class="sm-dd"><button class="btn primary" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
             <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
           <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
-          <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
+          <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div>
+        <div class="sm-emsg sm-lsrch" data-lsrch hidden></div></div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
       <div data-sheetedit hidden style="margin-top:10px">
         <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
@@ -303,7 +304,8 @@ export async function openSong(id, opts = {}) {
       $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(song.sheet, { transpose })}</div>` : '';
       $('[data-empty]').hidden = has;
       const look = !has && searching(song.id);
-      $('[data-looking]').hidden = !look; $('[data-emsg]').hidden = look;
+      const busy = !$('[data-lsrch]').hidden; // the search panel is open over the card
+      $('[data-looking]').hidden = !look || busy; $('[data-emsg]').hidden = look || busy;
       $('[data-ltools]').hidden = !has;
       $('[data-lmore]').hidden = !has;
       $('[data-structure]').hidden = !has || !song.lyricsOnly;
@@ -322,7 +324,47 @@ export async function openSong(id, opts = {}) {
       if (it.st === 'found' && !song.sheet) { const f = await db.get('songs', song.id); if (f?.sheet) Object.assign(song, f); }
       drawLyrics();
     });
-    $('[data-findnow]').onclick = async () => { if (!navigator.onLine) { toast('אין חיבור לרשת כרגע'); return; } await startLyricsJob([song], 1); drawLyrics(); };
+    // "חפש מילים עכשיו": a panel over the card follows the search (song · artist · progress), always ends with
+    // found / not found, shows what was searched, and lets either field be changed for another try
+    const lsrch = $('[data-lsrch]');
+    const lsQuery = { title: song.title || '', artist: song.artist || '' };
+    const lsClose = () => { lsrch.hidden = true; drawLyrics(); };
+    const lsSearch = async () => {
+      if (!navigator.onLine) { toast('אין חיבור לרשת כרגע'); return; }
+      $('[data-emsg]').hidden = $('[data-looking]').hidden = true; lsrch.hidden = false;
+      lsrch.innerHTML = `<i class="sm-lsic">${LS_ICON}</i><b>מחפש מילים לשיר</b>
+        <span class="ls-who"><bdi>"${esc(lsQuery.title)}"</bdi>${lsQuery.artist ? ` של <bdi>${esc(lsQuery.artist)}</bdi>` : ''}</span>
+        <span class="ls-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></span><small class="ls-step">מתחיל…</small>`;
+      const bar = lsrch.querySelector('.ls-prog i'), step = lsrch.querySelector('.ls-step');
+      const t0 = Date.now();
+      let txt = '', failed = false;
+      try {
+        txt = await searchSongLyrics(song.id, lsQuery, (k, n) => {
+          bar.style.width = `${Math.max(6, Math.round(100 * k / n))}%`;
+          lsrch.querySelector('.ls-prog').setAttribute('aria-valuenow', Math.round(100 * k / n));
+          step.textContent = k < n ? `בודק במאגר המילים · שלב ${k + 1} מתוך ${n}` : 'מסיים…';
+        });
+      } catch (e) { console.warn(e); failed = true; }
+      bar.style.width = '100%';
+      await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (Date.now() - t0)))); // long enough to be seen
+      if (!m.isConnected) return;
+      const asked = `<span class="ls-asked">חיפשתי לפי</span>
+        <label class="ls-f"><span>שם השיר</span><input class="input" data-lstitle dir="auto" value="${esc(lsQuery.title)}"></label>
+        <label class="ls-f"><span>אמן / להקה</span><input class="input" data-lsartist dir="auto" value="${esc(lsQuery.artist)}"></label>`;
+      if (txt) {
+        const f = await db.get('songs', song.id); if (f) Object.assign(song, f);
+        lsrch.innerHTML = `<i class="ls-ok">✓</i><b>נמצאו מילים לשיר</b><span class="ls-who"><bdi>"${esc(lsQuery.title)}"</bdi>${lsQuery.artist ? ` של <bdi>${esc(lsQuery.artist)}</bdi>` : ''}</span>`;
+        setTimeout(() => { if (m.isConnected) lsClose(); }, 1300);
+        return;
+      }
+      lsrch.innerHTML = `<b>${failed ? 'החיפוש לא הצליח' : 'לא נמצאו מילים'}</b><small>${failed ? 'יש בעיה בחיבור למאגר המילים. אפשר לנסות שוב.' : 'אפשר לתקן את שם השיר או האמן ולחפש שוב.'}</small>
+        ${asked}<span class="row ls-acts"><button class="btn primary" data-lsagain>${LS_ICON} חפש שוב</button><button class="btn" data-lsback>חזרה</button></span>`;
+      const again = () => { lsQuery.title = lsrch.querySelector('[data-lstitle]').value.trim() || song.title; lsQuery.artist = lsrch.querySelector('[data-lsartist]').value.trim(); lsSearch(); };
+      lsrch.querySelector('[data-lsagain]').onclick = again;
+      lsrch.querySelectorAll('input').forEach((x) => { x.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); again(); } }; });
+      lsrch.querySelector('[data-lsback]').onclick = lsClose;
+    };
+    $('[data-findnow]').onclick = lsSearch;
     $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); };
     $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); };
     const showEdit = (on) => { $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on; if (on) $('[data-empty]').hidden = true; else drawLyrics(); };

@@ -146,7 +146,7 @@ export function artistLine(j = art) {
 export async function findLyrics(song) { const r = await findLyricsFull(song); return r.text && (structureLyrics(r.text, r.synced) || r.text); }
 
 /** the same search, with LRCLIB's timed lines too: { text, synced } (both '' when not found) */
-export async function findLyricsFull(song) {
+export async function findLyricsFull(song, o = {}) {
   const title = song.title || '', clean = cleanTitle(title), artist = song.artist || '', main = mainArtist(artist);
   const titleOk = (x) => same(x.trackName, title) || same(cleanTitle(x.trackName), clean);
   const artistOk = (x) => !artist || same(x.artistName, artist) || (main && same(x.artistName, main)) || same(mainArtist(x.artistName), main);
@@ -167,13 +167,29 @@ export async function findLyricsFull(song) {
   if (artist && (clean !== title || main !== artist)) tries.push([{ track_name: clean, artist_name: main || artist }, pick]);
   tries.push([{ q: `${clean} ${main}`.trim() }, pick]);
   tries.push([{ track_name: clean }, pickByName]);
-  const seen = new Set();
-  for (const [params, how] of tries) {
-    const key = JSON.stringify(params); if (seen.has(key)) continue; seen.add(key);
+  const seen = new Set(), list = tries.filter(([params]) => { const key = JSON.stringify(params); if (seen.has(key)) return false; seen.add(key); return true; });
+  for (const [k, [params, how]] of list.entries()) {
+    o.onStep?.(k, list.length);
     const hit = how(await search(params));
+    o.onStep?.(k + 1, list.length);
     if (hit) return { text: hit.plainLyrics.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim(), synced: hit.syncedLyrics || '' };
   }
   return { text: '', synced: '' };
+}
+
+/** the search the user started from a song's page, with the name and artist they may have corrected.
+ *  onStep(done, total) follows it; the song gets the words (or another miss) as in the quiet search. Returns the words or ''. */
+export async function searchSongLyrics(id, q, onStep) {
+  const cur = await db.get('songs', id);
+  if (!cur) return '';
+  const r = await findLyricsFull({ ...cur, title: q.title, artist: q.artist }, { onStep });
+  const txt = r.text ? structureLyrics(r.text, r.synced) || r.text : '';
+  const f = await db.get('songs', id);
+  if (f && !String(f.sheet || '').trim()) {
+    if (txt) { markFound(f, txt); const at = Date.now(); writeFound([{ id, at }, ...readFound().filter((x) => x.id !== id)]); } else markMiss(f);
+    await db.put('songs', f);
+  }
+  return txt;
 }
 
 // the songs that got their words this way lately, newest first: [{ id, at }]

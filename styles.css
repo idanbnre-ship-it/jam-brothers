@@ -2067,3 +2067,15 @@ body.guest #scroller, body.guest .tabbar { display: none !important; }
 .ar-ban .lj-ic { display: grid; place-items: center; flex: none; }
 .ar-ban .lj-ic .hi { width: 18px; height: 18px; color: var(--accent); }
 .ar-ban .lj-spin { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(167,139,250,.35); border-top-color: #c4b5fd; animation: spin .8s linear infinite; }
+/* song page: the lyrics search the user started (a panel over the card: who, progress, result, fields to correct) */
+.sm-emsg.sm-lsrch { background: rgba(26,17,40,.97); z-index: 2; gap: 8px; }
+.sm-lsrch .ls-who { font-size: .92rem; color: var(--text); max-width: 100%; overflow-wrap: anywhere; }
+.sm-lsrch .ls-prog { display: block; width: min(240px, 80%); height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px; }
+.sm-lsrch .ls-prog i { display: block; height: 100%; width: 6%; border-radius: inherit; background: var(--accent); transition: width .35s ease; }
+.sm-lsrch .ls-step { font-size: .78rem; }
+.sm-lsrch .ls-ok { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(52,211,153,.16); color: #34d399; font-style: normal; font-size: 1.3rem; font-weight: 700; }
+.sm-lsrch .ls-asked { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+.sm-lsrch .ls-f { display: flex; flex-direction: column; gap: 3px; width: min(280px, 100%); text-align: start; font-size: .78rem; color: var(--muted); }
+.sm-lsrch .ls-f .input { font-size: 16px; padding: 9px 12px; }
+.sm-lsrch .ls-acts { gap: 8px; justify-content: center; margin-top: 4px; }
+.sm-lsrch .ls-acts .lsearch { width: 16px; height: 16px; }
