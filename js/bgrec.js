@@ -158,10 +158,9 @@ export function openRecSheet(saved = null, savedSong = null) {
       }
       if (!item) { box.innerHTML = '<div class="rsh-saved">שומר…</div>'; return; }
       if (!url) url = URL.createObjectURL(item.blob);
-      box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song?.title || '')}</b><small>הקלטה חדשה · נשמרה בהקלטות של השיר</small></div></div>
-        <div class="rsh-saved">✓ נשמר</div>
-        <div class="rsh-player" data-rplayer>${recRow(rec(), 0, { url, big: true, sub: `${new Date(item.createdAt).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'short' })} · ${fmtSize(item.size || item.blob.size)}` })}</div>
-        <div class="rsh-acts two"><button class="btn" data-rchords>🎸 לאקורדים</button><button class="btn primary" data-ropen>פתח בשיר</button></div>
+      box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song?.title || '')}</b><small><span class="rsh-ok">✓ נשמרה</span> בהקלטות של השיר</small></div></div>
+        <div class="rsh-player" data-rplayer>${recRow(rec(), 0, { url, big: true, title: 'הקלטה חדשה', sub: `${new Date(item.createdAt).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'short' })} · ${new Date(item.createdAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} · ${fmtSize(item.size || item.blob.size)}` })}</div>
+        <div class="rsh-acts two"><button class="btn primary" data-ropen>פתח בשיר</button><button class="btn" data-rchords>🎸 לאקורדים</button></div>
         <button class="rsh-del" data-rdel>🗑️ לא יצא טוב? מחק את ההקלטה</button>`;
       // the app's recording player (as in a song's recordings): play, waveform, speed, stars, swipe for download/share
       unPlayer(); unPlayer = mountRecs(box.querySelector('[data-rplayer]'), { recs: () => [rec()], changed: async () => { close(); refresh(); } });

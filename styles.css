@@ -1211,8 +1211,8 @@ body[data-tab="more"]::before { -webkit-mask: none; mask: none; background: radi
 .sm-rp:not(.big) .sm-wave i { background: rgba(255,255,255,.18); }
 .sm-rp:not(.big) .sm-wave i.on { background: var(--accent); }
 .sm-rctl { display: flex; align-items: center; gap: 10px; direction: ltr; }
-.sm-tm { font: 600 12px ui-monospace, Menlo, monospace; direction: ltr; white-space: nowrap; color: var(--muted); }
-.sm-tm b { font: inherit; color: inherit; }
+.sm-tm { font: 600 12.5px Rubik, sans-serif; font-variant-numeric: tabular-nums; direction: ltr; white-space: nowrap; color: var(--muted); }
+.sm-tm b, .sm-rp.big .sm-tm b { font: inherit; color: inherit; }
 .sm-rp.big .sm-tm { color: rgba(4,18,31,.75); }
 .sm-rp:not(.big) .sm-tm { font-size: 11px; }
 .sm-rmid { min-width: 0; display: flex; flex-direction: column; }
@@ -1405,6 +1405,7 @@ body.is-recording #toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bo
 .rsh-stop::before { content: ''; width: 22px; height: 22px; border-radius: 5px; background: #fff; }
 .rsh-note { margin: 0; color: var(--muted); font-size: .82rem; text-align: center; }
 .rsh-saved { text-align: center; color: var(--good); font-weight: 700; }
+.rsh-ok { color: var(--good); font-weight: 700; }
 .rsh-audio { width: 100%; }
 /* chords screen: floating mic (hold to record) + recording shelf above the bar */
 .pm-bar { position: relative; }
