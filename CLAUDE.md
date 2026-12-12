@@ -61,3 +61,8 @@
   **"הטמע עכשיו"** (sends to Claude now) or **"הכנס לתור החלפות"**. The swap queue lives in the artifact's db
   (collection `swaps`, one doc per decision), shows as a bar at the top of the page with ✕ per item, and
   **"הטמע את התור עכשיו"** sends all queued swaps to Claude at once. A queued card reads "✓ בתור ההחלפות · הסר".
+
+## Colours
+- Every colour in `styles.css` goes through a role token from `:root` (`var(--accent)`, `rgb(var(--c-over) / .12)`).
+  The roles and how to write each kind are in `DESIGN.md`. Need a colour no token covers? Add a role token first.
+- After touching CSS, run `node tests/colors.js`: it fails on a literal that duplicates a token or a new literal colour.
