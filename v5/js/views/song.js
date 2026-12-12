@@ -162,14 +162,14 @@ export async function openSong(id, opts = {}) {
     </div>
 
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
-      <div class="seg sm-lmode" data-lmode role="tablist" aria-label="מילים או אקורדים"><button data-lm="ly" role="tab">מילים</button><button data-lm="ch" role="tab">אקורדים</button></div>
       <div class="sm-ch sm-lbar" data-lbar>
+        <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
         <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
           <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
         <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
         <span class="sm-dd" data-lmore hidden><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: הדבקה מחדש, עריכה, מחיקה"><i class="sm-dots"></i></button>
-          <span class="sm-menu end" role="menu"><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת <span data-lwhat>המילים</span></button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת <span data-lwhat>המילים</span></button></span></span>
+          <span class="sm-menu end" role="menu"><a role="menuitem" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite data-lsite hidden>🔎 חפש ב-${links.first[0]}</a><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת <span data-lwhat>המילים</span></button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת <span data-lwhat>המילים</span></button></span></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
@@ -247,7 +247,7 @@ export async function openSong(id, opts = {}) {
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
     };
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
-    $('[data-lmode]').onclick = (e) => { const b = e.target.closest('[data-lm]'); if (!b || b.dataset.lm === mode) return; mode = b.dataset.lm; showEdit(false); };
+    $('[data-lmode]').onclick = () => { mode = mode === 'ch' ? 'ly' : 'ch'; showEdit(false); }; // off: the words · on: the chords
 
     // ── dropdowns: one open at a time, close on outside tap
     const closeMenus = (except) => m.querySelectorAll('.sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
@@ -315,7 +315,8 @@ export async function openSong(id, opts = {}) {
       const txt = cur(), has = !!txt.trim();
       const seq = chordsOf();
       const key = seq.length ? keyFromChords(seq) : null;
-      m.querySelectorAll('[data-lm]').forEach((b) => { b.classList.toggle('on', b.dataset.lm === mode); b.setAttribute('aria-selected', b.dataset.lm === mode); });
+      $('[data-lmode]').classList.toggle('on', ch); $('[data-lmode]').setAttribute('aria-checked', ch);
+      $('[data-lsite]').hidden = !ch;
       m.querySelectorAll('[data-lwhat]').forEach((x) => { x.textContent = ch ? 'האקורדים' : 'המילים'; });
       $('[data-sheetview]').innerHTML = has ? `<div class="sheet sm-sheet" dir="${he ? 'rtl' : 'ltr'}">${renderSheet(txt, { transpose: ch ? transpose : 0 })}</div>` : '';
       $('[data-empty]').hidden = has || ch;
@@ -323,11 +324,11 @@ export async function openSong(id, opts = {}) {
       const look = !has && !ch && searching(song.id);
       const busy = !$('[data-lsrch]').hidden; // the search panel is open over the card
       $('[data-looking]').hidden = !look || busy; $('[data-emsg]').hidden = look || busy;
-      $('[data-ltools]').hidden = !has || !ch;
+      $('[data-ltools]').hidden = true; // the site search: in the empty chords view and in ⋯
       $('[data-lmore]').hidden = !has || (!ch && !song.sheet); // words read from the chords: edit them there
       $('[data-structure]').hidden = ch || !song.sheet || !song.lyricsOnly;
       $('[data-play]').hidden = !has;
-      $('[data-lbar]').hidden = !has;
+      $('[data-lbar]').hidden = false; // holds the אקורדים switch
       $('[data-keybox]').hidden = !ch || !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();
