@@ -210,7 +210,6 @@ export async function showFound(tab) {
   const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
   if (!rows.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
   if (!tab) tab = rows.length ? 'found' : 'miss';
-  const undoable = rows.filter((r) => r.song.lyricsOnly);
   const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="muted">‹</span></div>`;
   const nAsk = missing.filter(askUser).length;
   modal(`<h2>✨ מילים לשירים</h2>
@@ -224,7 +223,7 @@ export async function showFound(tab) {
       ${missing.length ? `<div class="list lf-list">${missing.map((s) => item(s, askUser(s) ? 'לא נמצאו, צריך להדביק' : 'עוד מחפשים לבד')).join('')}</div>` : ''}
     </div>
     <div class="row" style="margin-top:12px;justify-content:space-between">
-      <span data-act="found">${undoable.length ? `<button class="btn ghost small sm-red" data-lfundo>הסר את המילים שנוספו (${undoable.length})</button>` : ''}</span>
+      <span data-act="found"></span>
       <span data-act="miss">${nAsk ? `<button class="btn primary small" data-lfqf>📋 השלמה מהירה (${nAsk})</button>` : ''}</span>
       <button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
@@ -243,12 +242,6 @@ export async function showFound(tab) {
     }; });
     const q = m.querySelector('[data-lfqf]');
     if (q) q.onclick = async () => { close(); const { quickFill } = await import('./views/quickfill.js'); quickFill(missing.filter(askUser), (n) => { if (n) refresh(); }); };
-    const u = m.querySelector('[data-lfundo]');
-    if (u) u.onclick = async () => {
-      for (const r of undoable) { const f = await db.get('songs', r.song.id); if (f?.lyricsOnly) { f.sheet = ''; delete f.lyricsOnly; noAuto(f); await db.put('songs', f); } }
-      writeFound(readFound().filter((x) => !undoable.some((r) => r.song.id === x.id)));
-      close(); refresh(); toast('המילים הוסרו');
-    };
   });
 }
 
