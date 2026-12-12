@@ -221,7 +221,8 @@ export async function renderSongs(el, _p, query) {
   const outside = (e) => { if (!el.isConnected) { document.removeEventListener('pointerdown', outside); return; } if (!toolsBox.hidden && !e.target.closest('[data-toolsbox], [data-tools]')) setTools(false); };
   document.addEventListener('pointerdown', outside);
   // the yellow + opens the full-screen add search (its own field stays out of sight in the bar)
-  el.querySelector('[data-add]').onclick = () => { setTools(false); addInput.focus({ preventScroll: true }); };
+  // with words in the songs search, ＋ searches them right away (as if typed in the add search)
+  el.querySelector('[data-add]').onclick = () => { setTools(false); addSearch(view.q.trim()); };
 
   el.querySelector('[data-qf]')?.addEventListener('click', async () => {
     const { quickFill } = await import('./quickfill.js');
@@ -237,12 +238,7 @@ export async function renderSongs(el, _p, query) {
   qClear.addEventListener('pointerdown', (e) => e.preventDefault());
   qClear.onclick = (e) => { e.preventDefault(); qIn.value = ''; qIn.dispatchEvent(new Event('input')); qIn.focus({ preventScroll: true }); };
   // nothing in our songs matches: search the same words in the add search (full screen, keyboard up)
-  el.querySelector('[data-list]').addEventListener('click', (e) => {
-    if (!e.target.closest('[data-addq]')) return;
-    addInput.value = view.q.trim();
-    addInput.focus({ preventScroll: true });
-    addInput.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  el.querySelector('[data-list]').addEventListener('click', (e) => { if (e.target.closest('[data-addq]')) addSearch(view.q.trim()); });
   el.querySelector('[data-sort]').onchange = (e) => { view.sort = e.target.value; drawList(); };
   el.querySelector('[data-group]').onclick = (e) => {
     const b = e.target.closest('[data-g]'); if (!b) return;
@@ -256,6 +252,12 @@ export async function renderSongs(el, _p, query) {
     el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
     drawList();
   };
+  // open the add search (full screen, keyboard up), already searching q when given
+  function addSearch(q) {
+    if (q) addInput.value = q;
+    addInput.focus({ preventScroll: true });
+    if (q) addInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   // songs added in this search; when it closes they get their lyrics looked up (the banner shows it)
   let pending = [];
   const flush = async () => {
