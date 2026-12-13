@@ -66,3 +66,7 @@
 - Every colour in `styles.css` goes through a role token from `:root` (`var(--accent)`, `rgb(var(--c-over) / .12)`).
   The roles and how to write each kind are in `DESIGN.md`. Need a colour no token covers? Add a role token first.
 - After touching CSS, run `node tests/colors.js`: it fails on a literal that duplicates a token or a new literal colour.
+
+## Type sizes
+- Every `font-size` uses a `--fs-*` token (7 sizes, see `DESIGN.md`); fields stay `--fs-input` (16px) so iPhone doesn't zoom.
+- After touching CSS, also run `node tests/type.js`.

@@ -1,7 +1,7 @@
 # Jam Brothers – design system
 
-Living notes on the app's visual language. Today this covers **colours** and **type families**;
-type sizes, spacing, radius, elevation and motion get their own sections as they are turned into tokens.
+Living notes on the app's visual language. Today this covers **colours**, **type families** and **type sizes**;
+spacing, radius, elevation and motion get their own sections as they are turned into tokens.
 
 ## Type families
 
@@ -15,6 +15,29 @@ type sizes, spacing, radius, elevation and motion get their own sections as they
 In a `font:` shorthand, write the family as a token too: `font: 700 .88rem var(--font-body)`.
 Rubik and Fredoka are loaded from Google Fonts in `index.html`; `celebrate.js` draws on a canvas with Rubik by name.
 
+
+## Type sizes
+
+Seven sizes, about 12% apart, in `:root`. Every `font-size` in `styles.css` uses one of them.
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--fs-caption` | 12px | badges, tab labels, timestamps: the smallest text in the app |
+| `--fs-small` | 13.5px | secondary lines (artist, hints, meta), chips |
+| `--fs-body` | 15px | body text, list titles, buttons (set on `body`) |
+| `--fs-lead` | 17px | card headings, emphasized lines |
+| `--fs-title` | 20px | top bar title, section titles |
+| `--fs-heading` | 24px | screen and hero headings |
+| `--fs-display` | 32px | large titles |
+| `--fs-input` | 16px | fields (`input`, `textarea`, `select`): iPhone zooms into any field under 16px |
+
+Free sizes are allowed only for:
+- **display numbers and big glyphs from 33px up**, such as the countdown, timers, big chords and empty-state emoji;
+- **icon glyphs fitted to a fixed box**: `.sm-car`, `.mt-pl`, `.gal-car`, `.r-pv i`.
+
+`em` and `%` sizes are relative and fine (chord lines in a sheet use `.92em`).
+
+`node tests/type.js` fails on any other literal size.
 
 ## Colours
 
