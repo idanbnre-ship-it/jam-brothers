@@ -1,6 +1,6 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
-import { coverTint, glowOf } from '../nowviz.js';
+import { coverTint, glowOf, coverPalette } from '../nowviz.js';
 import { growFromCard } from '../motion.js';
 import * as db from '../db.js';
 import { autoScroll } from '../autoscroll.js';
@@ -220,7 +220,15 @@ export async function openSong(id, opts = {}) {
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
     const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
       // stage side version: the cover's own colour lights the spot behind it
-      coverTint(url).then((c) => { if (c) { m.style.setProperty('--spot', glowOf(c)); m.querySelector('.sm-hd')?.classList.add('spot-in'); } }); };
+      coverTint(url).then((c) => { if (c) { m.style.setProperty('--spot', glowOf(c)); m.querySelector('.sm-hd')?.classList.add('spot-in'); } });
+      // the cover's most vivid colours light the top of the sheet, so grey-ish covers still glow
+      coverPalette(url).then((pal) => {
+        const [a, b = a] = pal?.cols || [];
+        // a light cover (white sleeves) is dimmed, so the white title over it stays readable
+        if (pal) m.style.setProperty('--wash-dim', pal.lum > 0.55 ? (1.05 - (pal.lum - 0.55) * 1.1).toFixed(2) : '1.05');
+        if (a) { m.style.setProperty('--pal1', a.c); m.style.setProperty('--pal1-at', `${a.x}% ${a.y}%`); m.style.setProperty('--pal2', b.c); m.style.setProperty('--pal2-at', `${b.x}% ${b.y}%`); }
+        m.classList.toggle('has-pal', !!a);
+      }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
