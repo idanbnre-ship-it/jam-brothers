@@ -336,7 +336,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* ===== Splash: a 9:16 stage (full screen on a phone, centred on desktop) over the music background.
    Layers: bg 1 · warm glow 2 · ring 3 · the two characters, masked to the ring's inner circle 4 · logo 5.
    It waits for its images (max 1.5s), then plays: bg zoom 0s · logo .32s · ring + glow .58s ·
-   both characters .92s · two breaths from 1.6s. The inline script in index.html runs it.
+   both characters .92s. The inline script in index.html runs it.
    Layer 4 is not a round mask: see .sp-cast. */
 #splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--splash-night); transition: opacity .35s ease; cursor: pointer; }
 #splash.hide { opacity: 0; pointer-events: none; }
@@ -407,8 +407,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* the slogan fades in word by word, the last word landing as the ring fill completes (2.85s) */
 #splash.go .sp-tag { animation: sp-word .4s ease-out both; }
 #splash.go .sp-tag.t1 { animation-delay: 2.05s; } #splash.go .sp-tag.t2 { animation-delay: 2.25s; } #splash.go .sp-tag.t3 { animation-delay: 2.45s; }
-/* both rise together, then breathe twice and rest */
-#splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both, sp-breathe 1.3s 1.6s ease-in-out 2; }
+/* both rise together, once */
+#splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
 @keyframes sp-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.06); } }
 @keyframes sp-logo { from { opacity: 0; transform: translateY(70%) scale(.85); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
@@ -421,7 +421,6 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-spark { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
 @keyframes sp-word { from { opacity: 0; transform: translateY(35%); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes sp-breathe { 0%, 100% { transform: none; } 45% { transform: translateY(-1%) scale(1.035); } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-fill { --sp-p: 220deg; } }
 
 /* v1.5 – backups */
