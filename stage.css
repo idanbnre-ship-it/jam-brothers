@@ -379,3 +379,14 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .card.mx-alt { background: none; border: 0; box-shadow: none; padding: 0; margin: 26px 0 8px; }
 .mx-alt .mx-alt-t { font-size: var(--fs-lead); font-weight: 800; color: var(--text); margin-bottom: 12px; }
 .mx-alt .mx-seg { margin-bottom: 12px; }
+
+/* song card → recordings: the rows are flat like the app's other lists (no frame), the play button sits on the
+   start-opposite side centred on the row, and the note under the list is quiet */
+.song-modal .rp-row { background: var(--s-surface); border: 0; border-radius: 20px; padding: 12px 14px; gap: 12px; }
+.song-modal .rp-row.on { background: rgb(var(--c-accent) / .1); }
+.song-modal .rp-row .sm-rmid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.song-modal .rp-row .sm-rmid > b { font-size: var(--fs-body); }
+.song-modal .rp-row .sm-rmid small { color: var(--s-dim); }
+.song-modal .rp-row .sm-wave.sm { margin-top: 6px; }
+.song-modal .rp-row .sm-play { flex: none; align-self: center; }
+.song-modal .sm-recnote { color: var(--s-dim); font-size: var(--fs-caption); margin-top: 12px; }
