@@ -373,7 +373,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
   -webkit-mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw));
   mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw)); }
 .sp-chars { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; height: auto; translate: -50% 0; transform-origin: 50% 100%; }
-.sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; height: auto; translate: -50% -50%;
+.sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
   border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35); color: var(--text-hi);
@@ -391,6 +391,10 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-done:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-edge); }
 .sp-done.again { background: var(--inverse); color: var(--ink-dark); box-shadow: 0 4px 0 rgb(var(--c-shade) / .35); }
 /* before the images are ready, show only the night colour */
+.sp-logo-art { width: 100%; height: 100%; }
+/* PLAY · CONNECT · JAM are cut out of the logo picture (rows 563–630 of 638) and sit back exactly where they were */
+.sp-tag { position: absolute; top: 88.245%; height: 10.502%; width: auto; }
+.sp-tag.t1 { left: 19.510%; } .sp-tag.t2 { left: 34.996%; } .sp-tag.t3 { left: 66.492%; }
 #splash:not(.go) .sp-bg, #splash:not(.go) .sp-stage { visibility: hidden; }
 #splash.go .sp-bg { animation: sp-zoom .6s ease-out both, sp-pulse 3.2s .6s ease-in-out infinite; }
 #splash.go .sp-logo { animation: sp-logo .6s .32s cubic-bezier(.34, 1.56, .64, 1) both; }
@@ -400,6 +404,9 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-arm { animation: sp-arm 1.3s 1.55s cubic-bezier(.45, .05, .55, .95) both; }
 #splash.go .sp-spark { animation: sp-spark 1.3s 1.55s linear both, sp-twinkle .2s 1.55s ease-in-out 7 alternate; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
+/* the slogan fades in word by word, the last word landing as the ring fill completes (2.85s) */
+#splash.go .sp-tag { animation: sp-word .4s ease-out both; }
+#splash.go .sp-tag.t1 { animation-delay: 2.05s; } #splash.go .sp-tag.t2 { animation-delay: 2.25s; } #splash.go .sp-tag.t3 { animation-delay: 2.45s; }
 /* both rise together, then breathe twice and rest */
 #splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both, sp-breathe 1.3s 1.6s ease-in-out 2; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
@@ -413,6 +420,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-arm { from { transform: none; } to { transform: rotate(220deg); } }
 @keyframes sp-spark { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
+@keyframes sp-word { from { opacity: 0; transform: translateY(35%); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes sp-breathe { 0%, 100% { transform: none; } 45% { transform: translateY(-1%) scale(1.035); } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-fill { --sp-p: 220deg; } }
 
