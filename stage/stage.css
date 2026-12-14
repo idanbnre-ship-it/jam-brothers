@@ -164,3 +164,12 @@ body::before { display: none; }
 .home-top .tp-hd { justify-content: flex-start; gap: 10px; }
 .home-top .top-all { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); text-decoration: none; }
 .home-top { margin: 18px 0 8px; }
+/* home: same cleanliness as the songs screen – sections sit on the ground, no frames inside frames */
+body[data-tab="home"] #view > .card:not(.hero) { background: none; border: 0; box-shadow: none; padding: 0; margin: 26px 0 8px; }
+body[data-tab="home"] #view > .card:not(.hero) h2 { font-size: var(--fs-lead); font-weight: 800; margin: 0 0 12px; }
+body[data-tab="home"] .home-pics h2 .top-all { color: var(--s-dim); font-size: var(--fs-caption); font-weight: 600; text-decoration: none; }
+.home-recs .rsw > .rp-row, .home-recs .rp-row { background: var(--s-ground); border: 0; border-radius: 0; box-shadow: none; padding: 8px 0; }
+.home-recs .rsw > .rp-row.on { background: var(--s-ground); }
+.home-recs .rp-row .art { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; border-radius: 16px; }
+.hero.hero-big { box-shadow: none; }
