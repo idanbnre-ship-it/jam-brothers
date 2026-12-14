@@ -607,3 +607,11 @@ body[data-tab="jam"] #btn-settings { display: none; }
   -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
 .now-card.ns.cg .ns-art .art.lg { box-shadow: 0 12px 30px rgb(var(--c-shade) / .5); }
 @media (prefers-reduced-motion: reduce) { .now-card.ns.cg::before { animation: none !important; } }
+/* song card, v5 colours: the blurred cover fills the top of the sheet and fades into full dark by the tabs,
+   so the colourful now-playing card grows into the same colours */
+.song-modal.has-wash .sm-hd::before { inset: -80px -48px auto; height: 470px; z-index: -1;
+  background: var(--cov) center / cover; filter: blur(34px) saturate(1.9) brightness(1.05); opacity: .6;
+  -webkit-mask: linear-gradient(#000 35%, rgb(0 0 0 / .45) 62%, transparent 92%); mask: linear-gradient(#000 35%, rgb(0 0 0 / .45) 62%, transparent 92%); }
+.song-modal.has-wash .sm-hd.spot-in::before { animation: cgIn .8s ease both; }
+.song-modal.has-wash .sm-id .art.lg { box-shadow: 0 14px 34px rgb(var(--c-shade) / .5); }
+.song-modal.has-wash .sm-tt .muted { color: rgb(var(--c-over) / .78); }
