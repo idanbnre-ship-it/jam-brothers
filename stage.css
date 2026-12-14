@@ -372,3 +372,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* build-from-gallery: the filters are the Songs-screen pills (flat; the chosen one white) */
 .gal-chips .fchip { border: 0; background: var(--s-surface); color: var(--s-dim); font-weight: 700; padding: 8px 15px; }
 .gal-chips .fchip.on { background: var(--text); color: var(--ink-dark); }
+
+/* מאשאפ חי: the purple stage card like Home's (no frame, moving beams, the amber mic in the middle);
+   "או בלי מיקרופון" is a flat row under it – a small heading, the pills and the search field */
+.mx-hero { isolation: isolate; border: 0; }
+.card.mx-alt { background: none; border: 0; box-shadow: none; padding: 0; margin: 26px 0 8px; }
+.mx-alt .mx-alt-t { font-size: var(--fs-lead); font-weight: 800; color: var(--text); margin-bottom: 12px; }
+.mx-alt .mx-seg { margin-bottom: 12px; }
