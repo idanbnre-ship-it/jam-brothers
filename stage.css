@@ -207,3 +207,20 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .more-about { background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px 0 0 !important; margin-top: 8px !important; }
 .more-about h2 { font-size: var(--fs-lead); font-weight: 800; }
 .more-about .about-rights { border: 0; padding-top: 0; }
+
+/* ג׳אם לפני שמתחילים – the duo in a soft spotlight, the pressable amber button, flat quick-start pills */
+.jam-start .jam-start-logo-wrap:has(.duo) { height: min(32vh, 270px); margin: 8px auto 8px; }
+.jam-start .jam-start-logo-wrap:has(.duo)::before { inset: -2% -26% -8%; background: radial-gradient(closest-side, rgb(var(--c-accent) / .24), rgb(var(--c-violet) / .15) 55%, transparent); }
+.jam-start .jam-start-title { font-size: var(--fs-heading); margin-top: 6px; }
+.jam-start .jam-quick-t { margin-top: 16px; color: var(--s-dim); }
+.jam-start .jq { border: 0; background: var(--s-surface); font-weight: 700; padding: 10px 16px; }
+.jam-start .jq:active { background: var(--s-surface2); }
+@media (max-height: 700px) {
+  .jam-start .jam-start-logo-wrap:has(.duo) { height: 24vh; margin: 0 auto 4px; }
+  .jam-start .jam-start-sub { margin-bottom: 12px; }
+  .jam-start .jam-quick-t { margin-top: 12px; }
+}
+@media (max-width: 380px) {
+  .jam-start .jam-quick { flex-wrap: nowrap; gap: 6px; }
+  .jam-start .jq { padding: 9px 11px; gap: 4px; font-size: var(--fs-small); white-space: nowrap; }
+}
