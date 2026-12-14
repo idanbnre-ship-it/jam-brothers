@@ -368,3 +368,22 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .modal:has(.slot.cf) [data-after] .btn:not(.primary) { background: var(--s-surface2); color: var(--text); }
 .modal:has(.slot.cf) > p.muted { color: var(--s-dim); }
 @media (prefers-reduced-motion: reduce) { .slot.cf .cf-item.pick { animation: none; } }
+
+/* build-from-gallery: the cover stands alone in its own-colour spotlight (no purple card around it); filters are the
+   Songs-screen pills; the close button, the swipe pill and the tray are flat; ✓ is amber. Layout and behaviour unchanged. */
+.gal-ov { background: var(--s-ground); }
+.gal-top .pm-btn { border: 0; border-radius: 50%; background: var(--s-surface); width: 42px; min-width: 42px; }
+.gal-chips .fchip { border: 0; background: var(--s-surface); color: var(--s-dim); font-weight: 700; padding: 8px 15px; }
+.gal-chips .fchip.on { background: var(--text); color: var(--ink-dark); }
+.gal-card { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; gap: 14px; }
+.gal-card .gc-cov { border-radius: 22px; box-shadow: 0 22px 44px -14px rgb(var(--c-shade) / .7); }
+.gal-stage::before { inset: 0 -10% 18%; filter: blur(60px) saturate(150%); opacity: .6; border-radius: 50%; }
+.gal-meta small, .gal-sub { color: var(--s-dim); }
+.gal-pill { background: var(--s-surface); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; --yes: var(--accent); }
+.gp-g.r { background: linear-gradient(to right, transparent, rgb(var(--c-accent) / .42)); }
+.gp-end.full.r { background: rgb(var(--c-accent) / .16); }
+.gp-end.r .gp-burst { --c: rgb(var(--c-accent) / .7); }
+.gp-knob { border: 0; background: var(--s-surface2); }
+.gal-tray { border-top: 0; background: var(--s-ground); }
+.gal-card > .gal-meta { transition: opacity .25s ease; }
+.gal-card.back > .gal-meta { opacity: 0; } /* the next card's name doesn't show through under the top one */
