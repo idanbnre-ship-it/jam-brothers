@@ -62,8 +62,9 @@ export function glowOf(rgb) {
   return `hsl(${Math.round(h)} ${Math.round(s < 0.08 ? s * 100 : Math.min(80, s * 180 + 30))}% 50%)`;
 }
 
-// The cover's two most vivid colours, pushed to full colour: hue bins weighted by saturation × brightness,
-// so a mostly grey cover with a gold strip gives gold, not grey. null when the cover is truly grey.
+// The cover's own vivid colours and WHERE they are on it: hue bins weighted by saturation × brightness
+// (so a grey cover with a gold strip gives that gold, at the strip). The colour keeps its hue and is only
+// lifted a little; a second colour is used only if the cover really has one. null when the cover is grey.
 const pals = new Map();
 export function coverPalette(url) {
   if (!url) return Promise.resolve(null);
@@ -75,19 +76,26 @@ export function coverPalette(url) {
       try {
         const N = 32, c = document.createElement('canvas'); c.width = c.height = N;
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
-        const d = g.getImageData(0, 0, N, N).data, bins = Array.from({ length: 18 }, () => ({ w: 0, h: 0, l: 0 }));
+        const d = g.getImageData(0, 0, N, N).data, bins = Array.from({ length: 18 }, () => ({ w: 0, h: 0, s: 0, l: 0, x: 0, y: 0 }));
+        let lum = 0;
         for (let k = 0; k < d.length; k += 4) {
           const r = d[k] / 255, gg = d[k + 1] / 255, b = d[k + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dd = mx - mn;
-          if (dd < 0.08 || mx < 0.12) continue;
           let h = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h = (h * 60 + 360) % 360;
-          const w = (dd / mx) ** 1.5 * mx, bin = bins[Math.floor(h / 20) % 18];
-          bin.w += w; bin.h += h * w; bin.l += ((mx + mn) / 2) * w;
+          lum += 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+          if (dd < 0.1 || mx < 0.15) continue;
+          const l = (mx + mn) / 2, sat = dd / (1 - Math.abs(2 * l - 1)), w = (dd / mx) ** 1.5 * mx, bin = bins[Math.floor(h / 20) % 18], i = k / 4;
+          bin.w += w; bin.h += h * w; bin.s += sat * w; bin.l += l * w; bin.x += (i % N) * w; bin.y += Math.floor(i / N) * w;
         }
         const top = bins.filter((b) => b.w > 0.6).sort((a, b) => b.w - a.w);
-        if (!top.length) return done(null);
-        const col = (b, l) => `hsl(${Math.round(b.h / b.w)} 85% ${l}%)`;
-        const a = top[0], far = top.find((b) => Math.abs(((b.h / b.w) - (a.h / a.w) + 540) % 360 - 180) > 40 && b.w > a.w * 0.25);
-        done([col(a, 52), far ? col(far, 48) : `hsl(${Math.round((a.h / a.w + 330) % 360)} 80% 40%)`]);
+        lum /= N * N;
+        if (!top.length) return done({ lum });
+        const hue = (b) => b.h / b.w;
+        const one = (b) => ({
+          c: `hsl(${Math.round(hue(b))} ${Math.round(Math.min(90, (b.s / b.w) * 115 + 8))}% ${Math.round(Math.min(58, Math.max(36, (b.l / b.w) * 100)))}%)`,
+          x: Math.round((b.x / b.w / (N - 1)) * 100), y: Math.round((b.y / b.w / (N - 1)) * 100),
+        });
+        const a = top[0], far = top.find((b) => Math.abs((hue(b) - hue(a) + 540) % 360 - 180) > 40 && b.w > a.w * 0.3);
+        done({ lum, cols: far ? [one(a), one(far)] : [one(a)] });
       } catch { done(null); }
     };
     img.onerror = () => done(null);

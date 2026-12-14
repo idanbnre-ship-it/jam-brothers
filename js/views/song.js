@@ -222,7 +222,13 @@ export async function openSong(id, opts = {}) {
       // stage side version: the cover's own colour lights the spot behind it
       coverTint(url).then((c) => { if (c) { m.style.setProperty('--spot', glowOf(c)); m.querySelector('.sm-hd')?.classList.add('spot-in'); } });
       // the cover's most vivid colours light the top of the sheet, so grey-ish covers still glow
-      coverPalette(url).then((pal) => { if (pal) { m.style.setProperty('--pal1', pal[0]); m.style.setProperty('--pal2', pal[1]); m.classList.add('has-pal'); } else m.classList.remove('has-pal'); }); };
+      coverPalette(url).then((pal) => {
+        const [a, b = a] = pal?.cols || [];
+        // a light cover (white sleeves) is dimmed, so the white title over it stays readable
+        if (pal) m.style.setProperty('--wash-dim', pal.lum > 0.55 ? (1.05 - (pal.lum - 0.55) * 1.1).toFixed(2) : '1.05');
+        if (a) { m.style.setProperty('--pal1', a.c); m.style.setProperty('--pal1-at', `${a.x}% ${a.y}%`); m.style.setProperty('--pal2', b.c); m.style.setProperty('--pal2-at', `${b.x}% ${b.y}%`); }
+        m.classList.toggle('has-pal', !!a);
+      }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {

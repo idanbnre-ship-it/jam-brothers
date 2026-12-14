@@ -640,7 +640,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .add-pick > .btn:nth-child(2) { animation-delay: .05s; }
 .add-pick > .btn:nth-child(3) { animation-delay: .1s; }
 
-/* song card: the cover's most vivid colours (coverPalette) glow over the blurred cover, so the top reads colourful */
+/* song card: the cover's own vivid colours (coverPalette) glow where they sit on the cover, over the blurred cover,
+   so the top is more colourful and still reads as that cover */
 .song-modal.has-wash.has-pal .sm-hd::before {
-  background: radial-gradient(60% 55% at 78% 34%, var(--pal1), transparent 72%), radial-gradient(55% 50% at 12% 22%, var(--pal2), transparent 75%), var(--cov) center / cover;
-  filter: blur(36px) saturate(2.2) brightness(1.1); opacity: .8; }
+  background: radial-gradient(45% 45% at var(--pal1-at), var(--pal1), transparent 75%), radial-gradient(40% 40% at var(--pal2-at), var(--pal2), transparent 75%), var(--cov) center / cover;
+  filter: blur(36px) saturate(1.6) brightness(var(--wash-dim, 1.05)); opacity: .85; }
