@@ -1,0 +1,389 @@
+/* ===== Stage side version: a layer over styles.css, in the language of the home "stage" sketch =====
+   Three rules:
+   1. One calm ground. Colour comes only from the covers, the amber action and the coral "new" accent.
+   2. The covers get the stage: large tiles above the list, and a 64px cover leading every row.
+   3. No frames inside frames: rows sit straight on the ground, no cards, no rules, no borders. */
+
+:root {
+  --s-ground: #120d1b;
+  --c-s-ground: 18 13 27;
+  --s-surface: #211a2d;
+  --s-surface2: #2c2440;
+  --s-dim: #a69cc2;
+}
+
+/* ---------- 1. one calm ground ---------- */
+html, body { background: var(--s-ground); }
+body::before { display: none; }
+.topbar { background: rgb(var(--c-s-ground) / .92); border-bottom: 0; box-shadow: none; }
+.topbar h1 { font-family: var(--font-body); font-size: var(--fs-display); font-weight: 800; letter-spacing: -.01em; }
+.icon-btn { background: var(--s-surface); border: 0; border-radius: 50%; box-shadow: none; }
+
+/* in-page tabs: separate pills, the chosen one white */
+.seg { background: none; border: 0; padding: 0; gap: 8px; display: flex; }
+.seg > a, .seg > button { flex: none; padding: 9px 18px; border-radius: 999px; background: var(--s-surface); color: var(--s-dim); font-weight: 700; box-shadow: none !important; }
+.seg > a.on, .seg > button.on, .seg.has-pill > a.on, .seg.has-pill > button.on { background: var(--text); color: var(--ink-dark); }
+.seg > a .hi, .seg > button .hi { display: none; }
+.seg-pill { display: none; }
+.group-seg { display: flex; }
+.group-seg > button { flex: 1; }
+
+/* ---------- songs action bar: one field and the amber add ---------- */
+.song-bar::before { background: rgb(var(--c-s-ground) / .94); border-bottom: 0; box-shadow: none; }
+.song-bar.stuck { box-shadow: none; }
+.sb-field { background: var(--s-surface); border: 0; border-radius: 16px; height: 48px; box-shadow: none; }
+.sb-btn { width: 48px; height: 48px; border-radius: 16px; border: 0; background: var(--s-surface); box-shadow: none; }
+.sb-btn.sb-add { background: var(--accent); color: var(--on-accent); box-shadow: none; border: 0; }
+.sb-menu { background: var(--s-surface); border: 0; border-radius: 20px; }
+.sb-count { color: var(--s-dim); }
+
+/* the banners above the bar: plain lines of text on the ground, not boxes */
+.qf-ban { background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 16px; }
+
+/* ---------- 2. the covers get the stage ---------- */
+.tp-strip { margin: 6px 0 4px; }
+.tp-hd { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; }
+.tp-hd b { font-size: var(--fs-lead); font-weight: 800; }
+.tp-hd.all { margin: 22px 0 4px; }
+.tp-hd .eq { height: 18px; gap: 3px; }
+.tp-hd .eq i { width: 4px; }
+.tp-row { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding-bottom: 4px; overscroll-behavior-x: contain; }
+.tp-row::-webkit-scrollbar { display: none; }
+.tp-tile { flex: 0 0 120px; scroll-snap-align: start; border: 0; background: none; padding: 0; color: var(--text); text-align: start; font: inherit; cursor: pointer; min-width: 0; }
+.tp-tile .art { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; display: grid; place-items: center; font-size: var(--fs-display);
+  background: var(--s-surface2); box-shadow: 0 10px 22px -10px rgb(var(--c-shade) / .7); }
+.tp-tile b { display: block; margin-top: 8px; font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+.tp-tile small { display: block; color: var(--s-dim); font-size: var(--fs-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-tile:active .art { transform: scale(.97); }
+
+/* ---------- 3. rows straight on the ground ---------- */
+.list { gap: 2px !important; }
+.list .swipe { border-radius: 14px; }
+.swipe .sw-row { background: var(--s-ground); }
+.art-strip .song-row, .song-row.item { background: var(--s-ground); border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; column-gap: 14px; min-height: 80px; }
+.art-strip .song-row > .art, .song-row > .art { align-self: center; width: 64px; height: 64px; min-height: 0; margin: 0; border-radius: 12px !important; object-fit: cover; }
+.song-row .t { font-size: var(--fs-lead); font-weight: 700; }
+.song-row .s { color: var(--s-dim); font-size: var(--fs-small); margin-top: 2px; }
+.song-row .st-r { color: var(--accent); font-weight: 700; }
+.song-row .stars { display: none; }
+.song-row .x { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--s-dim); }
+.song-row .x-ph { visibility: hidden; }
+.song-row.fresh { background: var(--s-ground); }
+
+/* artist groups: the same quiet rows */
+.artist-head { background: none; border: 0; box-shadow: none; }
+
+/* ---------- tab bar: the flat capsule, an amber rounded-square jam ---------- */
+.tabbar { background: transparent; border-top: 0; padding: 8px 18px calc(env(safe-area-inset-bottom) + 10px);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tabbar::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0 12px calc(env(safe-area-inset-bottom) + 4px);
+  border-radius: 24px; background: var(--s-surface); box-shadow: 0 -12px 24px 4px var(--s-ground); }
+/* the chosen tab: the same sliding pill and icon hop as v5 (the pill and .hop come from styles.css) */
+.tabbar a.active { color: var(--text); }
+/* jam: a rounded square sitting in the bar (not lifted above it), still a button that really presses:
+   an amber ledge under it, and a tap pushes it down onto the ledge (v5's .press) */
+.tabbar a.tab-jam { font-size: 0; justify-content: center; }
+.tabbar a.tab-jam > span { margin: 0 0 5px; width: 52px; height: 52px; border-radius: 16px;
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge); }
+.tabbar a.tab-jam.press > span { transform: translateY(4px) scale(.97);
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge); }
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 0 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5); }
+.tabbar a.tab-jam > span::after { border-radius: 16px; }
+.tabbar a.tab-jam .jam-eq { border-radius: 16px; }
+.jam-badge { top: -6px; left: calc(50% + 16px); box-shadow: 0 0 0 2px var(--s-surface); }
+
+/* ---------- sheets and menus: the same surface, no borders ---------- */
+.modal:not(.song-modal) { background: var(--s-surface); border: 0; }
+.pop-menu { background: var(--s-surface); border: 0; }
+
+/* ===== the song's card: the same three rules =====
+   One calm ground (no cover wash, no glass), the cover on a stage of its own (large, centred, a soft spot of its
+   own colour behind it), and the lyrics straight on the ground, not in a card inside the sheet. */
+.song-modal { background: var(--s-ground); border: 0; }
+.song-modal.has-wash::before, .song-modal.has-wash::after { display: none; }
+.song-modal .sm-hd, .song-modal.has-wash .sm-hd { box-shadow: none; padding-top: 8px; }
+.song-modal .sm-hd::after { display: none; }
+/* the spot: a soft ellipse of the cover's colour, fading into the ground */
+.song-modal .sm-hd::before, .song-modal.has-wash .sm-hd::before { display: block; content: ''; position: absolute; inset: 0 0 auto; height: 240px; clip-path: none; filter: none; opacity: 1;
+  background: radial-gradient(70% 90% at var(--spot-x, 85%) 35%, color-mix(in srgb, var(--spot, var(--violet-deep)) 40%, transparent), transparent 70%);
+  z-index: -1; pointer-events: none; }
+.sm-grip { background: rgb(var(--c-over) / .22); }
+
+/* the header keeps the original layout (cover at the start, title and stars beside it, the heart at the end), flat */
+.sm-tt h2 { font-weight: 800; }
+.sm-tt .muted { color: var(--s-dim); }
+.sm-heart { background: var(--s-surface); border: 0; }
+.sm-heart.on { background: rgb(var(--c-rec) / .16); border: 0; }
+
+/* actions: flat pills on the surface, no edges, no shadows */
+:root[dir="ltr"] .song-modal { --spot-x: 15%; }
+.sm-acts { margin-top: 14px; }
+.song-modal .sm-acts .btn, .song-modal .sm-foot .btn, .song-modal .sm-ch .btn:not(.primary) {
+  background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--text); min-height: 44px; }
+.song-modal .sm-acts .btn.on { background: var(--text) !important; color: var(--ink-dark); }
+/* the one amber action: full-screen play, flat */
+.song-modal .sm-exp { box-shadow: none !important; border: 0 !important; border-radius: 14px; }
+
+/* tabs: the same white-pill tabs as the songs screen */
+.sm-tabs { margin: 12px 0 2px; }
+
+/* the lyrics: straight on the ground */
+.song-modal .sm-card, .song-modal.has-wash .sm-card { background: transparent !important; border: 0; box-shadow: none; padding-inline: 2px;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sm-tg i { background: var(--s-surface2); }
+
+/* stats and the "loved song" line: one surface, no frames inside */
+.sm-alert { background: var(--s-surface); border: 0; box-shadow: none; }
+.sm-stats .sm-wr > div { background: var(--s-surface); border: 0; box-shadow: none; }
+
+/* the footer: on the ground, no rule */
+.song-modal .sm-foot { background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 30%); border-top: 0; box-shadow: none; }
+
+/* ===== the add-song search: the same ground, flat rows, the cover leads ===== */
+.search.full, .search.full::after { background: var(--s-ground); }
+.search .input { background: var(--s-surface); border: 0; border-radius: 16px; min-height: 48px; box-shadow: none; }
+.search .input:focus { box-shadow: 0 0 0 2px rgb(var(--c-over) / .18); outline: 0; }
+.search .search-clear { background: var(--s-surface2); border: 0; }
+.search .voice-btn, .search .voice-lang { background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 16px; min-height: 48px; color: var(--text); }
+.search.full .search-back { width: 48px; height: 48px; background: var(--s-surface); }
+.result { background: transparent; border: 0; border-radius: 0; padding: 8px 0; gap: 14px; box-shadow: none; }
+.result .art { width: 56px; height: 56px; border-radius: 12px; }
+.r-pv .art { border-radius: 12px; }
+.r-pv { border-radius: 15px; }
+.result .r-text b { font-size: var(--fs-lead); font-weight: 700; }
+.result .r-text small { color: var(--s-dim); font-size: var(--fs-small); margin-top: 2px; }
+.result .r-add { width: 44px; height: 44px; border: 0; background: var(--s-surface); color: var(--accent); }
+.result .r-add.done { background: var(--good); color: var(--ink-dark); }
+.result.have .r-add { background: transparent; }
+.search.full .search-foot { border-top: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 24%); }
+.search .search-done { box-shadow: none; border: 0; border-radius: 16px; }
+.song-row > span.art, .result span.art { background: var(--s-surface2); display: grid; place-items: center; }
+/* home: most played as a stage of covers (moved from the songs screen) */
+.home-top .tp-hd { justify-content: flex-start; gap: 10px; }
+.home-top .top-all { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); text-decoration: none; }
+.home-top { margin: 18px 0 8px; }
+/* home: same cleanliness as the songs screen – sections sit on the ground, no frames inside frames */
+body[data-tab="home"] #view > .card:not(.hero) { background: none; border: 0; box-shadow: none; padding: 0; margin: 26px 0 8px; }
+body[data-tab="home"] #view > .card:not(.hero) h2 { font-size: var(--fs-lead); font-weight: 800; margin: 0 0 12px; }
+body[data-tab="home"] .home-pics h2 .top-all { color: var(--s-dim); font-size: var(--fs-caption); font-weight: 600; text-decoration: none; }
+.home-recs .rsw > .rp-row, .home-recs .rp-row { background: var(--s-ground); border: 0; border-radius: 0; box-shadow: none; padding: 8px 0; }
+.home-recs .rsw > .rp-row.on { background: var(--s-ground); }
+.home-recs .rp-row .art { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; border-radius: 16px; }
+.hero.hero-big { box-shadow: none; }
+/* song header: one row of actions – full screen leads, record beside it, everything else in ⋯ (no heart: the stars say it) */
+.song-modal .sm-heart { display: none; }
+.sm-acts .sm-full[hidden] { display: none; }
+.song-modal .sm-acts > .sm-full { flex: 1.5; }
+.song-modal .sm-acts .btn.primary.sm-full { background: var(--accent) !important; color: var(--on-accent); font-weight: 800;
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
+.song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
+.song-modal .sm-lbar .sm-exp { display: none !important; }
+[data-lmenu][hidden] { display: none; }
+/* the chords switch lives at the end of the tabs row, only on the lyrics tab */
+.sm-tabrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
+.sm-tabrow .sm-tabs { margin: 0; min-width: 0; gap: 6px; }
+.sm-tabrow .sm-tabs > button { padding: 9px 13px; }
+/* the lyrics bar only shows when it has something (chord sites, key) */
+.sm-tabrow .sm-tabs { flex: none; }
+@media (max-width: 380px) {
+  .sm-tabrow { gap: 4px; }
+  .sm-tabrow .sm-tabs { gap: 4px; }
+  .sm-tabrow .sm-tabs > button { padding: 8px 8px; font-size: var(--fs-small); }
+  .sm-tabrow .sm-tg { gap: 4px; }
+  .sm-tabrow .sm-rcn { display: none; }
+}
+
+/* עוד – one flat list: rows on the ground, an icon square in the surface colour, groups split by space only */
+.more-list { gap: 0; margin: 0 0 18px; }
+.more-list .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 9px 0; gap: 14px; }
+.more-list .item .art { width: 48px; height: 48px; border-radius: 14px; background: var(--s-surface2); border: 0; }
+.more-list .item > span:last-child { color: var(--s-dim); }
+.more-about { background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px 0 0 !important; margin-top: 8px !important; }
+.more-about h2 { font-size: var(--fs-lead); font-weight: 800; }
+.more-about .about-rights { border: 0; padding-top: 0; }
+
+/* ג׳אם לפני שמתחילים – the duo in a soft spotlight, the pressable amber button, flat quick-start pills */
+.jam-start .jam-start-logo-wrap:has(.duo) { height: min(32vh, 270px); margin: 8px auto 8px; }
+.jam-start .jam-start-logo-wrap:has(.duo)::before { inset: -2% -26% -8%; background: radial-gradient(closest-side, rgb(var(--c-accent) / .24), rgb(var(--c-violet) / .15) 55%, transparent); }
+.jam-start .jam-start-title { font-size: var(--fs-heading); margin-top: 6px; }
+.jam-start .jam-quick-t { margin-top: 16px; color: var(--s-dim); }
+.jam-start .jq { border: 0; background: var(--s-surface); font-weight: 700; padding: 10px 16px; }
+.jam-start .jq:active { background: var(--s-surface2); }
+@media (max-height: 700px) {
+  .jam-start .jam-start-logo-wrap:has(.duo) { height: 24vh; margin: 0 auto 4px; }
+  .jam-start .jam-start-sub { margin-bottom: 12px; }
+  .jam-start .jam-quick-t { margin-top: 12px; }
+}
+@media (max-width: 380px) {
+  .jam-start .jam-quick { flex-wrap: nowrap; gap: 6px; }
+  .jam-start .jq { padding: 9px 11px; gap: 4px; font-size: var(--fs-small); white-space: nowrap; }
+}
+
+/* בית – the party card in both states (before a jam and during one): light beams, kicker, title, one text line, the button – same height */
+.hb-idle { isolation: isolate; }
+.hero.hero-big .hb-title { font-size: var(--fs-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-big small.hb-line { opacity: .88; }
+/* הכי מנוגנים – a numbered list with covers */
+.top-list { list-style: none; margin: 0; padding: 0; }
+.top-li { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 0; border: 0; background: none; color: inherit; text-align: start; font: inherit; }
+.top-li .art { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+.top-li .grow { min-width: 0; display: grid; }
+.top-li .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-li .s { color: var(--s-dim); font-size: var(--fs-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-li .top-n { width: 18px; font-size: var(--fs-lead); }
+.top-li .top-x { color: var(--s-dim); font-size: var(--fs-small); flex: none; }
+.top-li:active { opacity: .7; }
+.hero.hero-big .hb-top { min-height: 30px; }
+.hero-big small.hb-line, .hb-live > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ג׳אם – תגריל · מגלריה · מפלייליסט: big flat tiles while the queue is empty, "＋ הוסף" beside "הבאים בתור" once it has songs */
+.now-pick3 .btn { border: 0; background: var(--s-surface2); box-shadow: none; padding: 14px 4px; }
+.now-pick3 .btn:active { background: var(--s-surface); }
+.q-hd .q-add { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px; border: 0; border-radius: 99px;
+  background: rgb(var(--c-accent) / .14); color: var(--accent); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+.q-hd .q-add:active { transform: scale(.96); }
+
+/* song – one row: מילים · מאשאפ · הקלטות · ⋯ ; chords switch opens the lyrics bar; a floating ⛶ on the left, always in view */
+.sm-tabrow .sm-more { margin-inline-start: auto; flex: none; }
+.sm-tabrow .sm-more > .btn { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; }
+.sm-lbar .sm-tg { gap: 6px; font-size: var(--fs-small); }
+.sm-rchead { display: flex; align-items: center; gap: 8px; }
+.sm-rchead h3 { margin: 0; }
+.sm-rchead .sm-rec { margin-inline-start: auto; min-height: 40px; gap: 6px; }
+.sm-fabwrap { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 82px); z-index: 5; height: 0; display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+.song-modal:has([data-tab="ly"]:not(.on)) .sm-fabwrap { display: none; }
+.sm-fab { pointer-events: auto; width: 56px; height: 56px; border: 0; border-radius: 18px; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge), 0 10px 24px -8px rgb(var(--c-shade) / .6); transition: transform .08s, box-shadow .08s; }
+.sm-fab[hidden] { display: none; }
+.sm-fab svg { width: 24px; height: 24px; }
+.sm-fab:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
+
+/* ===== now playing: drawn like the song card's head (same cover, name, stars, spot and tab pills),
+   so a tap grows it into the song card (growFromCard in js/motion.js). No equalizer, no wash, no glowing frame. */
+.now-card.ns { background: var(--s-surface); border: 0; border-radius: 24px; padding: 8px 14px 14px; box-shadow: none; }
+.now-card.ns::before { content: ''; position: absolute; inset: 0 0 auto; height: 240px; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 90% at var(--spot-x, 85%) 45%, color-mix(in srgb, var(--spot, var(--violet-deep)) 40%, transparent), transparent 70%); }
+.now-card.ns::after { display: none; }
+:root[dir="ltr"] .now-card.ns { --spot-x: 15%; }
+.ns-top { min-height: 30px; }
+.ns-top .now-x { width: 30px; height: 30px; }
+.ns-hd { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.ns-art { all: unset; flex: none; display: grid; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ns-art .art.lg { width: 84px; height: 84px; box-shadow: 0 10px 24px rgb(var(--c-shade) / .45); }
+.ns-art:active .art { scale: .96; }
+.ns-tt { min-width: 0; }
+.now-card.ns .now-title { margin: 0; font-size: var(--fs-title); font-weight: 800; line-height: 1.15; cursor: pointer; }
+.ns-tt > .muted { color: var(--s-dim); cursor: pointer; }
+.ns-rate { margin-top: 4px; }
+.seg.ns-tabs { margin: 12px 0 0; gap: 6px; }
+.seg.ns-tabs > button { padding: 9px 13px; background: var(--s-surface2); }
+.seg.ns-tabs > button.rec-on { color: var(--rec); }
+.ns-foot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.ns-foot .ns-info { width: 48px; height: 48px; }
+.ns-foot > .ns-upnext { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-info { all: unset; position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--s-surface2); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ns-info::after { content: ''; position: absolute; inset: -10px; } /* a bigger tap area than the button itself */
+.ns-info:active { scale: .94; }
+.ns-info .hi { width: 22px; height: 22px; }
+.ns-next { flex: 1; min-height: 48px; padding-inline: 18px; border-radius: 999px; font-weight: 800; }
+.ns-upnext { margin-top: 8px; }
+.now-card.grow-ghost { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none; isolation: auto; }
+.now-card.grow-ghost::before, .now-card.grow-ghost::after { display: none; }
+
+/* ===== live jam: the same calm look as the songs and home screens. The playing card (and "what's next?") is the
+   one surface; the queue, played songs, documentation and details sit straight on the ground as sections with a
+   heading, and their songs are flat rows, not framed rows inside a framed card. */
+body[data-tab="jam"] #view > .card:not(.now-card):not(.now-empty), body[data-tab="jam"] #view > details.card {
+  background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 28px 0 8px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-tab="jam"] #view > .card:not(.now-card):not(.now-empty) > h2, body[data-tab="jam"] #view > details.card > summary { font-size: var(--fs-lead); font-weight: 800; margin: 0 0 12px; }
+body[data-tab="jam"] #view .now-empty { background: var(--s-surface); border: 0; box-shadow: none; border-radius: 24px; }
+body[data-tab="jam"] #view .list > .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; gap: 14px; }
+body[data-tab="jam"] #view .list > .item .art { width: 52px; height: 52px; border-radius: 12px; }
+body[data-tab="jam"] #view .list > .item.pressing { background: rgb(var(--c-over) / .06); border-radius: 14px; }
+body[data-tab="jam"] #view .list > .item.dragging { background: var(--s-surface2); border-radius: 14px; box-shadow: 0 16px 34px rgb(var(--c-shade) / .55); }
+body[data-tab="jam"] #view .doc-acts .btn, body[data-tab="jam"] #view .more-details .btn:not(.primary) { background: var(--s-surface); border: 0; box-shadow: none; }
+/* past jams: the two quiet actions under the last jam's card, flat like every other button on the stage */
+body[data-tab="jam"] #view .hb-quiet .btn { background: var(--s-surface); border: 0; box-shadow: none; }
+/* "what's next?" under the playing song is a section like the others: a heading on the ground, the three choices as flat tiles */
+body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0; margin: 28px 0 8px; border-radius: 0; align-items: stretch; text-align: start; }
+
+/* ===== "lyrics for songs" and "Hebrew artist names" sheets (found lately / still missing, the live search, the artists): the songs-list look.
+   Flat rows on the sheet (no frame per row), the stage's ground, a flat ✕ and a full-width flat "close". */
+.modal:is(:has(.lf-list), :has(.ar-body)) { background: var(--s-ground); border: 0; }
+.modal:is(:has(.lf-list), :has(.ar-body)) > .modal-close { background: var(--s-surface); border: 0; color: var(--text); }
+.lf-list { gap: 0; }
+.lf-list .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; gap: 14px; cursor: pointer; }
+.lf-list .item .art { width: 52px; height: 52px; border-radius: 12px; }
+.lf-list .item small { color: var(--s-dim); }
+.lf-list .item > .lf-go { flex: none; align-self: center; color: var(--s-dim); padding-inline-start: 6px; } /* the same "open" arrow as the rows in More: points to the end side, centred on the row */
+.lf-list .item:active { background: rgb(var(--c-over) / .05); }
+.modal:is(:has(.lf-list), :has(.ar-body)) .row:has(> [data-close]) { gap: 8px; flex-wrap: nowrap; }
+.modal:is(:has(.lf-list), :has(.ar-body)) [data-close] { flex: 1; min-height: 48px; border-radius: 999px; background: var(--s-surface); border: 0; box-shadow: none; color: var(--text); }
+.modal:is(:has(.lf-list), :has(.ar-body)) .row > span:empty, .modal:is(:has(.lf-list), :has(.ar-body)) .row > span[hidden] { display: none; }
+.lf-list .item .btn:not(.primary) { background: var(--s-surface); border: 0; box-shadow: none; border-radius: 999px; min-height: 40px; padding-inline: 16px; color: var(--text); }
+.lf-list .item .btn.primary { border-radius: 999px; min-height: 40px; }
+.ar-h { font-size: var(--fs-lead); font-weight: 800; margin: 20px 0 4px; }
+.ar-hint { color: var(--s-dim); }
+.ar-left > .grow { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; } /* an English name keeps its own direction but lines up with the rows (start side) */
+.ar-left > .grow > b { max-width: 100%; }
+.ar-left:has(> .ar-edit) { align-items: flex-end; } /* while editing, the buttons line up with the field, not with the label above it */
+.ar-left > .ar-edit .input { min-height: 40px; box-sizing: border-box; padding-block: 0; border-radius: 999px; padding-inline: 16px; }
+/* no box-in-a-box scrolling: the whole sheet scrolls (no row cut off under the hint, no edge line beside the covers),
+   and "close" stays pinned at the bottom over a soft fade, like the song card's foot */
+.modal:is(:has(.lf-list), :has(.ar-body)) .lf-list { max-height: none; overflow: visible; }
+.modal:is(:has(.lf-list), :has(.ar-body)) .row:has(> [data-close]) { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 12px -16px calc(-20px - env(safe-area-inset-bottom)) !important;
+  padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px); background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 30%); }
+/* the head (title, ✕, tabs / summary) stays pinned while the list scrolls under it; "close" stays pinned at the bottom */
+.lf-head { position: sticky; top: -20px; z-index: 3; margin: -20px -16px 0; padding: 20px 16px 10px; background: var(--s-ground); }
+.lf-head > .modal-close { top: 18px; background: var(--s-surface); border: 0; color: var(--text); }
+.lf-head .lf-seg { margin-bottom: 0; }
+/* jam: no settings gear; "מילים לכולם" takes its place in the top bar, and folds to its icon once the tabs move up */
+body[data-tab="jam"] #btn-settings { display: none; }
+.tb-end:has(.tb-live) { display: flex; align-items: center; }
+.tb-live { height: 40px; border-radius: 999px; padding-inline: 14px; }
+.topbar.slot-on .tb-live { padding-inline: 0; width: 40px; justify-content: center; }
+.topbar.slot-on .tb-live-l { display: none; }
+/* the info button sits beside ✕ at the top of the now card, the same size and look */
+.ns-top .ns-info { width: 40px; height: 40px; background: rgb(var(--c-over) / .08); margin-inline-start: 6px; }
+.ns-top .ns-info .hi { width: 20px; height: 20px; }
+
+/* random-song draw ("זרם עטיפות בזרקור"): no purple/orange box – the covers flow straight over the sheet and stop,
+   and the spotlight behind the pick takes its colour. Buttons are flat; the main one stays amber. */
+.modal:has(.slot.cf) { background: var(--s-surface); border: 0; }
+.modal:has(.slot.cf) > .modal-close { background: var(--s-surface2); border: 0; color: var(--text); }
+.slot.cf, .slot.cf.done { background: none; border: 0; border-radius: 0; animation: none; overflow: visible; padding: 4px 0 8px; margin-bottom: 8px; }
+.slot.cf::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -10px; width: min(360px, 100%); height: 250px; translate: -50% 0; pointer-events: none;
+  background: radial-gradient(closest-side, var(--spot, rgb(var(--c-accent) / .55)), transparent); opacity: .3; transition: opacity .6s ease, background .6s ease; }
+.slot.cf.done::before { opacity: .75; }
+.slot.cf .cf-stage { height: 196px; }
+.slot.cf .cf-item { top: 14px; width: 150px; height: 150px; margin-left: -75px; border-radius: 16px; box-shadow: 0 16px 34px rgb(var(--c-shade) / .5);
+  -webkit-box-reflect: none; }
+.slot.cf .cf-item.pick { animation: flowPick .55s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes flowPick { 0% { scale: 1; } 60% { scale: 1.12; } 100% { scale: 1.06; } }
+.slot.cf .cf-cap .s { color: var(--s-dim); }
+.modal:has(.slot.cf) [data-after] .btn { border: 0; box-shadow: none; border-radius: 999px; min-height: 48px; }
+.modal:has(.slot.cf) [data-after] .btn:not(.primary) { background: var(--s-surface2); color: var(--text); }
+.modal:has(.slot.cf) > p.muted { color: var(--s-dim); }
+@media (prefers-reduced-motion: reduce) { .slot.cf .cf-item.pick { animation: none; } }
+
+/* build-from-gallery: the cover stands alone in its own-colour spotlight (no purple card around it); filters are the
+   Songs-screen pills; the close button, the swipe pill and the tray are flat; ✓ is amber. Layout and behaviour unchanged. */
+.gal-ov { background: var(--s-ground); }
+.gal-top .pm-btn { border: 0; border-radius: 50%; background: var(--s-surface); width: 42px; min-width: 42px; }
+.gal-chips .fchip { border: 0; background: var(--s-surface); color: var(--s-dim); font-weight: 700; padding: 8px 15px; }
+.gal-chips .fchip.on { background: var(--text); color: var(--ink-dark); }
+.gal-card { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; gap: 14px; }
+.gal-card .gc-cov { border-radius: 22px; box-shadow: 0 22px 44px -14px rgb(var(--c-shade) / .7); }
+.gal-stage::before { inset: 0 -10% 18%; filter: blur(60px) saturate(150%); opacity: .6; border-radius: 50%; }
+.gal-meta small, .gal-sub { color: var(--s-dim); }
+.gal-pill { background: var(--s-surface); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; --yes: var(--accent); }
+.gp-g.r { background: linear-gradient(to right, transparent, rgb(var(--c-accent) / .42)); }
+.gp-end.full.r { background: rgb(var(--c-accent) / .16); }
+.gp-end.r .gp-burst { --c: rgb(var(--c-accent) / .7); }
+.gp-knob { border: 0; background: var(--s-surface2); }
+.gal-tray { border-top: 0; background: var(--s-ground); }
+.gal-card > .gal-meta { transition: opacity .25s ease; }
+.gal-card.back > .gal-meta { opacity: 0; } /* the next card's name doesn't show through under the top one */
