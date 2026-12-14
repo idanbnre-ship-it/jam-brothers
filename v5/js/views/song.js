@@ -5,7 +5,7 @@ import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
 import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
-import { renderSheet, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
+import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
@@ -93,6 +93,8 @@ export async function openSong(id, opts = {}) {
   const plays = p?.plays || 0;
   const q = encodeURIComponent(`${song.title} ${song.artist}`);
   const he = song.lang === 'he';
+  // words that arrived in a broken Hebrew encoding are put right once, and saved that way
+  if (song.sheet && fixHebrewMojibake(song.sheet) !== song.sheet) { song.sheet = fixHebrewMojibake(song.sheet); db.put('songs', song); }
   const links = searchLinks(song);
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const draft = await loadDraft();

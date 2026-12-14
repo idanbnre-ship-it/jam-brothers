@@ -51,7 +51,20 @@ export function transposeLine(line, t, flats) {
 /** Inline ChordPro style: "[Am]שלום [F]עולם" */
 const inlineChords = (html, t, flats) => html.replace(/\[([^\]\s]{1,10})\]/g, (m, c) => isChordToken(c) ? `<span class="ichord">${esc(transposeLine(c, t, flats))}</span>` : m);
 
+/** Hebrew saved as Windows-1255 and read as Latin-1 ("îé àîø" for "מי אמר"), as some lyrics arrive from LRCLIB:
+ * bytes E0–FA are א–ת in order. Only text with no real Hebrew, where those accented letters are most of the letters,
+ * is converted, so French or Spanish words stay as they are. */
+export function fixHebrewMojibake(text) {
+  const s = String(text || '');
+  if (!s || /[\u0590-\u05FF]/.test(s)) return s;
+  const moj = (s.match(/[\u00E0-\u00FA]/g) || []).length;
+  const letters = (s.match(/\p{L}/gu) || []).length;
+  if (moj < 8 || moj < letters * 0.5) return s;
+  return s.replace(/[\u00E0-\u00FA]/g, (c) => String.fromCharCode(0x05D0 + c.charCodeAt(0) - 0xE0));
+}
+
 export function renderSheet(text, { transpose = 0 } = {}) {
+  text = fixHebrewMojibake(text);
   const flats = /[A-G]b/.test(text);
   return (text || '').split('\n').map((line) => {
     if (!line.trim()) return '<div class="sl gap"></div>';
