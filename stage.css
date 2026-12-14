@@ -470,3 +470,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); transition: transform .08s, box-shadow .08s; }
 .btn.primary:not(:disabled):active, .sb-btn.sb-add:active, .play-mode .pm-play:active, .q-play:active, .modal:has(.slot.cf) [data-after] .btn.primary:active {
   transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
+/* playing: ❚❚ stays exactly where ▶ was (the ring around the cover shows the progress) */
+.song-modal .sm-id .r-pv.on i { inset: auto; inset-inline-start: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-size: var(--fs-small); box-shadow: 0 1px 4px rgb(var(--c-shade) / .4); }
