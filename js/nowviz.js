@@ -62,6 +62,41 @@ export function glowOf(rgb) {
   return `hsl(${Math.round(h)} ${Math.round(s < 0.08 ? s * 100 : Math.min(80, s * 180 + 30))}% 50%)`;
 }
 
+// The cover's two most vivid colours, pushed to full colour: hue bins weighted by saturation × brightness,
+// so a mostly grey cover with a gold strip gives gold, not grey. null when the cover is truly grey.
+const pals = new Map();
+export function coverPalette(url) {
+  if (!url) return Promise.resolve(null);
+  if (pals.has(url)) return pals.get(url);
+  const p = new Promise((done) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const N = 32, c = document.createElement('canvas'); c.width = c.height = N;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
+        const d = g.getImageData(0, 0, N, N).data, bins = Array.from({ length: 18 }, () => ({ w: 0, h: 0, l: 0 }));
+        for (let k = 0; k < d.length; k += 4) {
+          const r = d[k] / 255, gg = d[k + 1] / 255, b = d[k + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dd = mx - mn;
+          if (dd < 0.08 || mx < 0.12) continue;
+          let h = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h = (h * 60 + 360) % 360;
+          const w = (dd / mx) ** 1.5 * mx, bin = bins[Math.floor(h / 20) % 18];
+          bin.w += w; bin.h += h * w; bin.l += ((mx + mn) / 2) * w;
+        }
+        const top = bins.filter((b) => b.w > 0.6).sort((a, b) => b.w - a.w);
+        if (!top.length) return done(null);
+        const col = (b, l) => `hsl(${Math.round(b.h / b.w)} 85% ${l}%)`;
+        const a = top[0], far = top.find((b) => Math.abs(((b.h / b.w) - (a.h / a.w) + 540) % 360 - 180) > 40 && b.w > a.w * 0.25);
+        done([col(a, 52), far ? col(far, 48) : `hsl(${Math.round((a.h / a.w + 330) % 360)} 80% 40%)`]);
+      } catch { done(null); }
+    };
+    img.onerror = () => done(null);
+    img.src = url;
+  });
+  pals.set(url, p);
+  return p;
+}
+
 export function coverTint(url) {
   if (!url) return Promise.resolve(null);
   if (tints.has(url)) return tints.get(url);

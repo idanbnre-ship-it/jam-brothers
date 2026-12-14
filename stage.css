@@ -639,3 +639,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .add-pick:not([hidden]) > .btn { animation: spIn .32s cubic-bezier(.2, .8, .2, 1) backwards; }
 .add-pick > .btn:nth-child(2) { animation-delay: .05s; }
 .add-pick > .btn:nth-child(3) { animation-delay: .1s; }
+
+/* song card: the cover's most vivid colours (coverPalette) glow over the blurred cover, so the top reads colourful */
+.song-modal.has-wash.has-pal .sm-hd::before {
+  background: radial-gradient(60% 55% at 78% 34%, var(--pal1), transparent 72%), radial-gradient(55% 50% at 12% 22%, var(--pal2), transparent 75%), var(--cov) center / cover;
+  filter: blur(36px) saturate(2.2) brightness(1.1); opacity: .8; }
