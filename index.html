@@ -48,10 +48,14 @@
 /* Splash controller. Plays once its images are decoded (max 1.5s), then waits for "יאללה מתחילים" and leaves with a
    350ms fade as soon as the app has called window.splashReady() (or 2s after the press, whatever happens).
    Automated browsers (navigator.webdriver: the tests) don't wait for the press: they leave after 3.6s as before.
+   It shows once per launch: a refresh in the same session skips it.
    Test mode (?splash): it stays up with a live clock; "סיימתי להתרשם" stops it and lists the time, "נסה שוב" replays, ✕ closes. */
 (function () {
   var sp = document.getElementById('splash'); if (!sp) return;
   var test = /[?&]splash\b/.test(location.search), auto = !!navigator.webdriver, ready = false, min = false, gone = false, t, t0 = 0;
+  /* once per launch: a refresh (same session) goes straight to the app */
+  var seen = false; try { seen = !!sessionStorage.getItem('jb-splash'); sessionStorage.setItem('jb-splash', '1'); } catch (e) {}
+  if (seen && !test) { sp.remove(); return; }
   function hide() { if (gone) return; gone = true; sp.classList.add('hide'); setTimeout(function () { sp.remove(); }, 360); }
   function check() { if (ready && min && !test) hide(); }
   function go() { test = false; min = true; check(); setTimeout(hide, 2000); }
