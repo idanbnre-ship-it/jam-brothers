@@ -509,3 +509,7 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .modal [data-after]:not([hidden]) > :nth-child(n+3) { animation-delay: .22s; }
 @keyframes spIn { from { opacity: 0; transform: translateY(16px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .modal [data-after]:not([hidden]) > * { animation: none; } }
+/* song card tabs: the white pill slides to the chosen tab like the tab bar's (the pill comes from motion.js) */
+.song-modal .sm-tabrow .sm-tabs.has-pill > .seg-pill { display: block; border-radius: 999px; background: var(--text); box-shadow: 0 2px 8px rgb(var(--c-shade) / .3); }
+.song-modal .sm-tabrow .sm-tabs.has-pill > button.on { background: transparent; box-shadow: none !important; }
+.song-modal .sm-tabrow .sm-tabs.has-pill.sliding > button.on { color: var(--s-dim); }
