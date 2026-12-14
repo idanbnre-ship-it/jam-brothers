@@ -302,7 +302,11 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   // so a song we already have never shows again as a new one to add
   const alias = new Map();
   const aKey = (a) => songKey('', a);
-  const keyOf = (s) => songKey(s.title, alias.get(aKey(s.artist)) || s.artist);
+  // the same song under another release name counts as the same: "Come Together (Remastered 2009)",
+  // "Here Comes the Sun - 2019 Mix", and "The Beatles" / "Beatles"
+  const bareTitle = (t) => String(t || '').replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(/\s+-\s+.*(remaster|mix|version|live|edit|mono|stereo|acoustic|demo|take|גרסה|הופעה|מיקס|רמיקס).*$/i, '').trim() || t;
+  const bareArtist = (a) => String(a || '').replace(/^\s*(the|ה)\s+/i, '');
+  const keyOf = (s) => songKey(bareTitle(s.title), bareArtist(alias.get(aKey(s.artist)) || s.artist));
   const loadHave = async () => {
     lib = await allSongs();
     for (const x of lib) if (x.artistAlt) alias.set(aKey(x.artistAlt), x.artist);
@@ -332,7 +336,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
       const k = songKey(s.title, s.artist), got = added.has(k), dis = opts.multi && !got && have.has(keyOf(s)), mine = s.source === 'mine' || inLib.has(keyOf(s));
       // a song with a 30-second preview: its cover plays it (a ring fills around it), the row itself still picks the song
       const art = s.preview && !dis ? `<button type="button" class="r-pv" data-pv="${i}" aria-label="השמע קטע מהשיר">${songArt(s)}<i aria-hidden="true">▶</i></button>` : songArt(s);
-      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${art}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">✓</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
+      return `<div role="button" tabindex="${dis ? -1 : 0}" class="result${dis ? ' have' : ''}" data-i="${i}"${dis ? ' aria-disabled="true"' : ''}>${art}<span class="r-text"><b>${esc(s.title)}</b><small>${esc(s.artist)}</small>${s.hit ? `<small class="lyr-hit" dir="auto">🎤 ${esc(s.hit)}</small>` : ''}</span>${dis ? `<span class="badge r-have">${esc(takenLabel)}</span>` : mine ? '<span class="badge gold">באוסף</span>' : ''}${s.sections?.length && !dis ? `<span class="badge" title="יש אקורדים">${opts.multi ? '🎸' : '🎸 אקורדים'}</span>` : ''}${s.source === 'spotify' ? '<span class="badge">Spotify</span>' : ''}${opts.multi ? (dis ? '<button type="button" class="r-add" disabled aria-label="כבר ברשימה">＋</button>' : `<button type="button" class="r-add ${got ? 'done' : ''}" data-add="${i}" aria-label="הוסף והמשך">${got ? '✓' : '＋'}</button>`) : ''}</div>`;
     };
     const haveRows = items.map((s, i) => [s, i]).filter(([s]) => isHave(s));
     box.innerHTML = (haveRows.length ? `<details class="r-fold more-details"${foldOpen ? ' open' : ''}><summary>${esc(opts.foldLabel || takenLabel)} (${haveRows.length})</summary>${haveRows.map(([s, i]) => rowOf(s, i)).join('')}</details>` : '')
@@ -368,7 +372,11 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
       if (my !== seq) return;
       learnAliases(online);
       const seen = new Set([...local.map(keyOf), ...inLib]);
-      draw(local, online.filter((s) => !seen.has(keyOf(s))), false);
+      // an online hit that is a song of ours our own search missed ("the beatles" vs our "Beatles"):
+      // show ours instead, so it lands with the others (folded under "כבר ברשימה" where it's taken)
+      const localKeys = new Set(local.map(keyOf)), ours = new Map(lib.map((x) => [keyOf(x), x])), extra = [];
+      for (const s of online) { const k = keyOf(s); if (!localKeys.has(k) && ours.has(k)) { extra.push({ ...ours.get(k), source: 'mine' }); localKeys.add(k); } }
+      draw([...local, ...extra], online.filter((s) => !seen.has(keyOf(s))), false);
     }, 280);
   });
   // one control per cover button: paints ▶/❚❚ and the ring (--p, 0–100)
