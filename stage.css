@@ -675,3 +675,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .jam-badge.out { animation: jbOut .26s ease forwards; }
 @keyframes jbOut { to { transform: scale(.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .jam-badge .jb-old, .jam-badge .jb-new, .jam-badge.roll-down, .jam-badge.out { animation: none; } }
+/* a song left the jam: "−1" floats up out of the badge and fades */
+.jam-minus { position: absolute; top: -6px; left: calc(50% + 16px); z-index: 3; min-width: 20px; text-align: center; pointer-events: none;
+  direction: ltr; unicode-bidi: isolate; color: var(--accent); font-size: var(--fs-small); font-weight: 800; animation: jamMinus .85s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes jamMinus { 0% { opacity: 0; transform: translate(10px, 0) scale(.7); } 25% { opacity: 1; transform: translate(18px, -4px) scale(1); } 100% { opacity: 0; transform: translate(26px, -22px); } }
+@media (prefers-reduced-motion: reduce) { .jam-minus { display: none; } }

@@ -153,6 +153,8 @@ function setupQueueFlight() {
     badge.innerHTML = `<i class="jb-old">${label(prev)}</i><i class="jb-new">${label(n)}</i>`;
     badge.classList.remove('roll-up', 'roll-down'); void badge.offsetWidth;
     badge.classList.add(n > prev ? 'roll-up' : 'roll-down');
+    // a song left: a small "−1" floats up out of the badge
+    if (n < prev) { const m = document.createElement('b'); m.className = 'jam-minus'; m.textContent = `−${prev - n}`; m.setAttribute('aria-hidden', 'true'); tab.appendChild(m); setTimeout(() => m.remove(), 900); }
     setTimeout(() => { if (shown === n) { badge.classList.remove('roll-up', 'roll-down'); badge.textContent = label(n); } }, 420);
   };
   // live jam: a soft equalizer behind the guitar (tall in the middle, short at the edges); calmer when no song is playing
