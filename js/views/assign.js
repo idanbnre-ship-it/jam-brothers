@@ -15,7 +15,7 @@ export async function assignToJam(song) {
     const lit = document.querySelectorAll(`.x-jam.on[data-assign="${CSS.escape(song.id)}"]`);
     if (lit.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) { lit.forEach((b) => b.classList.add('ck-out')); await new Promise((r) => setTimeout(r, 220)); }
     refresh();
-    toastUndo('הוסר מהתור של הג׳אם', async () => {
+    toastUndo(`"${song.title}" הוסר מהג׳אם`, async () => {
       const d2 = await loadDraft();
       if (!d2.ses.queue.some((x) => x.songId === song.id) && d2.ses.now?.songId !== song.id) { d2.ses.queue.splice(Math.min(i, d2.ses.queue.length), 0, item); await saveDraft(d2); }
       refresh();
@@ -23,6 +23,13 @@ export async function assignToJam(song) {
     return;
   }
   const ok = await addToCurrentJam(song.id);
-  toast(ok ? `"${song.title}" נוסף לתור של הג׳אם 🔴` : 'השיר כבר בתור');
   refresh();
+  if (!ok) { toast('השיר כבר בתור'); return; }
+  // the same toast as removing: the song's name, and בטל takes it back out
+  toastUndo(`"${song.title}" נוסף לג׳אם`, async () => {
+    const d2 = await loadDraft();
+    d2.ses.queue = d2.ses.queue.filter((x) => x.songId !== song.id);
+    await saveDraft(d2);
+    refresh();
+  });
 }
