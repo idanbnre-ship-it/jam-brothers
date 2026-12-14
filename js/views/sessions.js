@@ -1,7 +1,7 @@
 import * as db from '../db.js';
 import { computeStats, todayISO, toggleFavorite } from '../store.js';
 import { esc, songArt, fmtDate, stars, songSearch, toast, confirmDialog, agoText, daysAgo, modal } from '../ui.js';
-import { streakWeeks, wrapped } from '../celebrate.js';
+import { streakWeeks, wrapped, summaryStrip } from '../celebrate.js';
 import { openSong } from './song.js';
 import { mountBackupBanner } from './backup-banner.js';
 
@@ -159,8 +159,9 @@ export async function renderSession(el, id) {
     urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     const url = (m) => { const u = URL.createObjectURL(m.blob); urls.push(u); return u; };
 
-    el.innerHTML = `
-    <div class="card">
+    const sum = isNew ? '' : await summaryStrip(ses.id);
+    el.innerHTML = `${sum}
+    <div class="card ses-meta">
       <div class="row nowrap"><label class="field grow"><span>תאריך</span><input class="input" type="date" data-f="date" value="${esc(ses.date)}"></label>
       <label class="field grow"><span>איפה?</span><input class="input" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"></label></div>
       <label class="field" style="margin:0"><span>הערות</span><textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></label>
@@ -215,6 +216,7 @@ export async function renderSession(el, id) {
     draw();
   };
   el.onclick = async (e) => {
+    if (e.target.closest('.ses-sum[data-wrapped]')) { wrapped(ses.id); return; }
     const t = e.target;
     const star = t.closest('[data-star]');
     if (star) {

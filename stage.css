@@ -520,3 +520,25 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar > * { pointer-events: auto; }
 .song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar .sm-tg { opacity: 0; transform: translateY(-6px); pointer-events: none; }
 .song-modal .sm-card[data-lyricscard].lb-float .sm-exp:not([hidden]) { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge), 0 8px 18px rgb(var(--c-shade) / .55) !important; }
+/* a saved jam's page: the evening's summary as one compact strip (tap → the full summary) */
+.ses-sum { display: block; width: 100%; margin: 4px 0 14px; padding: 14px; border: 0; border-radius: 20px; background: var(--s-surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.ses-sum:active { transform: scale(.99); }
+.ses-sum .ss-hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; min-width: 0; }
+.ses-sum .ss-hd b { font-size: var(--fs-body); font-weight: 800; flex: none; }
+.ses-sum .ss-hd small { color: var(--s-dim); font-size: var(--fs-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ses-sum .ss-row { display: flex; gap: 6px; }
+.ses-sum .ss-t { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: var(--s-surface2); text-align: center; }
+.ses-sum .ss-t b { font-size: var(--fs-title); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ses-sum .ss-t small { font-size: var(--fs-caption); font-weight: 600; line-height: 1.15; color: var(--s-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ses-sum .ss-t.c1 b { color: var(--accent); }
+.ses-sum .ss-t.c2 b { color: var(--accent2); }
+.ses-sum .ss-t.c4 b { color: var(--good); }
+/* date + place side by side: neither field may grow past its half (iPhone's date field has a wide built-in size) */
+.ses-meta .row.nowrap { align-items: flex-end; }
+.ses-meta .row.nowrap > .field { flex: 1 1 0; min-width: 0; }
+.ses-meta .input { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+.ses-meta input.input { height: 52px; }
+.ses-meta input[type=date] { display: block; -webkit-appearance: none; appearance: none; text-align: start; }
+.ses-meta input[type=date]::-webkit-date-and-time-value { text-align: start; }
+/* the save bar sits on the ground right above the tab bar, with a small gap; nothing shows under it */
+.save-bar { bottom: 0; margin: 0 -16px; padding: 18px 16px 12px; border-radius: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 16px); -webkit-backdrop-filter: none; backdrop-filter: none; }

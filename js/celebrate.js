@@ -162,7 +162,10 @@ async function stats(id) {
   const fresh = [...new Set(ids)].filter((s) => !earlier.has(s)).length;
   const ats = (ses.entries || []).map((e) => e.at).filter(Boolean).sort();
   const start = ses.startedAt || ats[0];
-  const mins = start ? Math.max(0, Math.round((Date.now() - new Date(start)) / 60000)) : 0;
+  // a past jam ends at its end time (or its last song), not now
+  const today = new Date().toISOString().slice(0, 10);
+  const end = ses.endedAt || ((ses.date || today) < today ? ats[ats.length - 1] : null) || new Date().toISOString();
+  const mins = start ? Math.max(0, Math.round((new Date(end) - new Date(start)) / 60000)) : 0;
   const recs = media.filter((m) => m.sessionId === id && m.type === 'audio').length;
   const tonight = ids.map((s) => byId.get(s)).filter(Boolean);
   const star = tonight.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0))[0];
@@ -184,6 +187,17 @@ function cards(s) {
     { n: s.fresh, l: s.fresh === 1 ? 'שיר חדש לרפרטואר' : 'שירים חדשים לרפרטואר', c: 'c4' },
     ...(s.recs ? [{ n: s.recs, l: s.recs === 1 ? 'הקלטה' : 'הקלטות', c: 'c5' }] : []),
   ];
+}
+
+/** a small summary strip for a saved jam's page; a tap opens the full summary */
+export async function summaryStrip(id) {
+  const s = await stats(id);
+  if (!s || !s.songs) return '';
+  const short = { c1: s.songs === 1 ? 'שיר' : 'שירים', c2: s.mins >= 60 ? 'שעות' : 'דקות', c3: 'ברצף 🔥', c4: s.fresh === 1 ? 'חדש' : 'חדשים', c5: s.recs === 1 ? 'הקלטה' : 'הקלטות' };
+  const cs = cards(s).filter((c) => c.n > 0).map((c) => ({ ...c, l: short[c.c] }));
+  return `<button type="button" class="ses-sum" data-wrapped aria-label="לסיכום המלא">
+    <span class="ss-hd"><b>✨ סיכום הערב</b>${s.star ? `<small>השיר של הערב: <bdi>${esc(s.star.title)}</bdi></small>` : ''}</span>
+    <span class="ss-row">${cs.map((c) => `<span class="ss-t ${c.c}"><b>${(c.fmt || String)(c.n)}</b><small>${esc(c.l)}</small></span>`).join('')}</span></button>`;
 }
 
 export async function wrapped(id) {
