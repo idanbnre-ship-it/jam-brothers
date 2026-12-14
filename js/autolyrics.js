@@ -262,7 +262,7 @@ export async function showFound(tab) {
   const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
   if (!rows.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
   if (!tab) tab = rows.length ? 'found' : 'miss';
-  const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="muted">‹</span></div>`;
+  const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="lf-go" aria-hidden="true">←</span></div>`;
   const nAsk = missing.filter(askUser).length;
   modal(`<h2>✨ מילים לשירים</h2>
     <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות מילים (${missing.length})</button></div>

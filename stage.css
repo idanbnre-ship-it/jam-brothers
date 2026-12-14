@@ -311,7 +311,7 @@ body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0
 .lf-list .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; gap: 14px; cursor: pointer; }
 .lf-list .item .art { width: 52px; height: 52px; border-radius: 12px; }
 .lf-list .item small { color: var(--s-dim); }
-.lf-list .item > .muted { color: var(--s-dim); font-size: var(--fs-lead); padding-inline: 6px; }
+.lf-list .item > .lf-go { flex: none; align-self: center; color: var(--s-dim); padding-inline-start: 6px; } /* the same "open" arrow as the rows in More: points to the end side, centred on the row */
 .lf-list .item:active { background: rgb(var(--c-over) / .05); }
 .modal:is(:has(.lf-list), :has(.ar-body)) .row:has(> [data-close]) { gap: 8px; flex-wrap: nowrap; }
 .modal:is(:has(.lf-list), :has(.ar-body)) [data-close] { flex: 1; min-height: 48px; border-radius: 999px; background: var(--s-surface); border: 0; box-shadow: none; color: var(--text); }
