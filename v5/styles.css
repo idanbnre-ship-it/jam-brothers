@@ -46,6 +46,7 @@
   --c-violet-deep: 109 40 217;
   --c-bg2: 29 18 48;
   --c-card: 36 24 64;
+  --c-glow: 255 200 110;
   --on-accent: #1b1200;
   --accent-edge: #b45309;
   --accent-pale: #fde68a;
@@ -63,6 +64,7 @@
   --inverse: #fff;
   --danger: #ef4444;
   --void: #000;
+  --splash-night: #1b2350;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -331,30 +333,51 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .item.just-saved { border-color: var(--accent); background: rgb(var(--c-accent) / .12); animation: pop .5s ease-out; }
 
 /* v1.4 – splash screen */
-#splash { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #1b2350; overflow: hidden; transition: opacity .45s ease, transform .45s ease; }
-#splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.sp-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, #ffd27a 0, #f8a73c 26vmin, #ec6e2c 58vmin, #8a3f4e 80vmin, #2e3f8a 102vmin, #1b2350 150vmin); }
-.sp-bg::after { content: ""; position: absolute; inset: 0; background: repeating-radial-gradient(circle at 50% 44%, rgb(var(--c-over) / .05) 0 6px, transparent 6px 22px); }
-.sp-logo {
-  position: relative; width: min(94vw, 560px, 66vh); height: auto; display: block;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 97%, transparent);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 97%, transparent);
-  animation: sp-in .6s cubic-bezier(.2,.9,.3,1.2) both;
-}
-.sp-loader { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: sp-fade .4s .15s both; }
-.sp-eq { display: flex; align-items: flex-end; gap: 5px; height: 30px; }
-.sp-eq i { width: 6px; height: 100%; border-radius: 3px; background: linear-gradient(to top, var(--accent), #fff3d6); transform-origin: bottom; animation: sp-eq .55s ease-in-out infinite alternate; }
-.sp-eq i:nth-child(2) { animation-delay: -.12s; } .sp-eq i:nth-child(3) { animation-delay: -.3s; }
-.sp-eq i:nth-child(4) { animation-delay: -.18s; } .sp-eq i:nth-child(5) { animation-delay: -.42s; }
-.sp-bar { width: 140px; height: 4px; border-radius: 99px; background: rgb(var(--c-over) / .18); overflow: hidden; }
-.sp-bar span { display: block; width: 40%; height: 100%; border-radius: 99px; background: #fff3d6; animation: sp-bar .8s ease-in-out infinite; }
-.sp-text { color: #fff7ea; font-weight: 700; letter-spacing: .5px; font-size: var(--fs-body); text-shadow: 0 1px 6px rgb(var(--c-shade) / .4); }
-@keyframes sp-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@keyframes sp-bar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
-@keyframes sp-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
-@keyframes sp-fade { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .sp-logo, .sp-eq i, .sp-bar span { animation: none; } }
+/* ===== Splash: a 9:16 stage (full screen on a phone, centred on desktop) over the music background.
+   Layers: bg 1 · warm glow 2 · ring 3 · the two characters, masked to the ring's inner circle 4 · logo 5.
+   It waits for its images (max 1.5s), then plays: bg zoom 0s · logo .32s · ring + glow .58s ·
+   singer .92s, guitarist .98s · idle sway from 1.55s. The inline script in index.html runs it. */
+#splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--splash-night); transition: opacity .35s ease; cursor: pointer; }
+#splash.hide { opacity: 0; pointer-events: none; }
+#splash img { display: block; user-select: none; -webkit-user-drag: none; }
+.sp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.sp-stage { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 9 / 16;
+  width: min(100vw, 100vh * 9 / 16); width: min(100vw, 100dvh * 9 / 16); }
+.sp-glow, .sp-ring, .sp-cast { position: absolute; left: 50%; top: 40%; translate: -50% -50%; }
+.sp-glow { z-index: 2; width: 66%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgb(var(--c-glow) / .7) 0, rgb(var(--c-glow) / .32) 42%, rgb(var(--c-glow) / 0) 70%); }
+.sp-ring { z-index: 3; width: 72%; height: auto; }
+/* the ring's inner circle is 85.6% of the ring image; a hair smaller so the cut hides under the ring line */
+.sp-cast { z-index: 4; width: 61.2%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.sp-group { position: absolute; left: 50%; bottom: -10%; width: 114%; aspect-ratio: 747 / 549; translate: -50% 0; }
+.sp-ch { position: absolute; top: 0; height: 100%; }
+.sp-ch.l { inset-inline-start: 0; width: 45.515%; }
+.sp-ch.r { inset-inline-start: 45.515%; width: 54.485%; top: -2.5%; } /* the guitarist stands a little higher */
+.sp-group { direction: ltr; } /* the picture keeps its own left/right */
+.sp-ch img { width: 100%; height: 100%; transform-origin: 50% 100%; }
+.sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; height: auto; translate: -50% -50%;
+  filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
+.sp-replay { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px;
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35);
+  color: var(--text-hi); font-size: var(--fs-title); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* before the images are ready, show only the night colour */
+#splash:not(.go) .sp-bg, #splash:not(.go) .sp-stage { visibility: hidden; }
+#splash.go .sp-bg { animation: sp-zoom .6s ease-out both, sp-pulse 3.2s .6s ease-in-out infinite; }
+#splash.go .sp-logo { animation: sp-logo .6s .32s cubic-bezier(.34, 1.56, .64, 1) both; }
+#splash.go .sp-ring { animation: sp-ring .67s .58s cubic-bezier(.34, 1.45, .64, 1) both; }
+#splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
+#splash.go .sp-ch { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
+#splash.go .sp-ch.r { animation-delay: .98s; }
+#splash.go .sp-ch img { animation: sp-sway 2.4s 1.55s ease-in-out infinite; }
+@keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
+@keyframes sp-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.06); } }
+@keyframes sp-logo { from { opacity: 0; transform: translateY(70%) scale(.85); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sp-ring { from { opacity: 0; transform: rotate(-145deg) scale(.7); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sp-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes sp-glowp { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+@keyframes sp-pop { from { opacity: 0; transform: translateY(42%); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sp-sway { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-1.5%) rotate(-1.2deg); } 75% { transform: translateY(-1.5%) rotate(1.2deg); } }
+@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } }
 
 /* v1.5 – backups */
 .backup-warn { border-color: rgb(var(--c-accent) / .6); background: linear-gradient(180deg, rgb(var(--c-accent) / .14), var(--bg2)); }

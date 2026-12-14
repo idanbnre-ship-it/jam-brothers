@@ -17,20 +17,48 @@
 <meta name="apple-mobile-web-app-title" content="ג׳אם אחים">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Fredoka:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="preload" as="image" href="assets/splash-logo.jpg">
+<link rel="preload" as="image" href="assets/splash/bg.webp">
+<link rel="preload" as="image" href="assets/splash/logo.webp">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="splash" aria-label="טוען">
-  <div class="sp-bg"></div>
-  <img class="sp-logo" src="assets/splash-logo.jpg" alt="Jam Brothers">
-  <div class="sp-loader">
-    <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="sp-bar"><span></span></div>
-    <div class="sp-text" dir="ltr">Loading…</div>
+<div id="splash" role="img" aria-label="ג׳אם אחים">
+  <img class="sp-bg" src="assets/splash/bg.webp" alt="" fetchpriority="high">
+  <div class="sp-stage">
+    <div class="sp-glow"></div>
+    <img class="sp-ring" src="assets/splash/ring.webp" alt="">
+    <div class="sp-cast"><div class="sp-group">
+      <span class="sp-ch l"><img src="assets/splash/char-left.webp" alt=""></span>
+      <span class="sp-ch r"><img src="assets/splash/char-right.webp" alt=""></span>
+    </div></div>
+    <img class="sp-logo" src="assets/splash/logo.webp" alt="Jam Brothers">
   </div>
+  <button class="sp-replay" type="button" aria-label="הפעל שוב" hidden>↻</button>
 </div>
-<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove();},8000);</script>
+<script>
+/* Splash controller. Plays once its images are decoded (max 1.5s); leaves with a 350ms fade once it has run 2.6s
+   AND the app called window.splashReady(). A tap skips (as soon as the app is ready).
+   Test mode: add ?splash to the URL to keep it up with a replay button (tap anywhere else to close). */
+(function () {
+  var sp = document.getElementById('splash'); if (!sp) return;
+  var test = /[?&]splash\b/.test(location.search), ready = false, min = false, gone = false, t;
+  function hide() { if (gone) return; gone = true; sp.classList.add('hide'); setTimeout(function () { sp.remove(); }, 360); }
+  function check() { if (ready && min && !test) hide(); }
+  function play() { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); clearTimeout(t); t = setTimeout(function () { min = true; check(); }, 2600); }
+  var imgs = [].slice.call(sp.querySelectorAll('img'));
+  Promise.race([
+    Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : 0; })),
+    new Promise(function (r) { setTimeout(r, 1500); })
+  ]).then(play);
+  sp.addEventListener('click', function (e) {
+    if (e.target.closest('.sp-replay')) { play(); return; }
+    test = false; min = true; check();
+  });
+  if (test) sp.querySelector('.sp-replay').hidden = false;
+  window.splashReady = function () { ready = true; check(); };
+  setTimeout(function () { if (!test) hide(); }, 8000); /* never stuck */
+})();
+</script>
 <div id="scroller">
 <header class="topbar">
   <button id="btn-back" class="icon-btn" aria-label="חזרה" hidden>→</button>

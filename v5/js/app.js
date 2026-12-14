@@ -94,13 +94,8 @@ async function setupUpdates() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
 }
 
-/** Splash: visible for at least ~2.7s from app start, then fades out. */
-function hideSplash() {
-  const sp = document.getElementById('splash');
-  if (!sp) return;
-  const wait = Math.max(0, 2700 - performance.now());
-  setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, wait);
-}
+/** Splash: the controller lives in index.html (min 2.6s of animation, tap to skip); tell it the app is ready. */
+function hideSplash() { window.splashReady?.(); }
 window.addEventListener('hashchange', () => route());
 // the version label lives in More → about, not in the top bar
 if (IS_PREVIEW) document.body.classList.add('is-preview');
