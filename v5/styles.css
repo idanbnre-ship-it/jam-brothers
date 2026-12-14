@@ -347,7 +347,24 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-glow, .sp-ring, .sp-cast { position: absolute; left: 50%; top: 40%; translate: -50% -50%; }
 .sp-glow { z-index: 2; width: 66%; aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, rgb(var(--c-glow) / .7) 0, rgb(var(--c-glow) / .32) 42%, rgb(var(--c-glow) / 0) 70%); }
-.sp-ring { z-index: 3; width: 72%; height: auto; }
+.sp-ring { z-index: 3; width: 72%; aspect-ratio: 1; }
+/* The ring is a progress bar: a faint track, and the full ring revealed from the viewer's left (9 o'clock) to the
+   right (3 o'clock) along both halves at once, so it always reads left to right even where the characters and logo
+   cover the lower half; it finishes as the splash leaves, and a spark rides the tip of the top arc. */
+@property --sp-p { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.sp-track, .sp-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-track { opacity: .3; filter: saturate(.6); }
+.sp-fill { --sp-p: 0deg;
+  -webkit-mask-image: conic-gradient(from 270deg, #000 var(--sp-p), transparent calc(var(--sp-p) + .6deg) calc(360deg - var(--sp-p) - .6deg), #000 calc(360deg - var(--sp-p)));
+  mask-image: conic-gradient(from 270deg, #000 var(--sp-p), transparent calc(var(--sp-p) + .6deg) calc(360deg - var(--sp-p) - .6deg), #000 calc(360deg - var(--sp-p))); }
+.sp-arm { position: absolute; inset: 0; rotate: -90deg; pointer-events: none; }
+/* the ring's band runs 2.3%–7% in from the image edge; the spark sits on its middle */
+.sp-spark { position: absolute; left: 50%; top: 4.7%; width: 7%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--text-hi) 0 18%, rgb(var(--c-glow)) 34%, rgb(var(--c-glow) / 0) 70%);
+  box-shadow: 0 0 12px 4px rgb(var(--c-glow) / .65), 0 0 28px 10px rgb(var(--c-accent) / .35); }
+.sp-spark::before, .sp-spark::after { content: ''; position: absolute; left: 50%; top: 50%; width: 190%; height: 12%; translate: -50% -50%;
+  border-radius: 99px; background: linear-gradient(90deg, rgb(var(--c-over) / 0), var(--text-hi), rgb(var(--c-over) / 0)); }
+.sp-spark::after { rotate: 90deg; }
 /* The characters break out of the ring like a badge: heads over the ring top, mic and guitar past its sides, hands
    whole. Only the flat bottom edge of the picture is hidden, by a soft fade that ends behind the logo.
    One picture for both, so nothing can open a seam between them. Sizes are in stage widths (cqw). */
@@ -378,6 +395,10 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-bg { animation: sp-zoom .6s ease-out both, sp-pulse 3.2s .6s ease-in-out infinite; }
 #splash.go .sp-logo { animation: sp-logo .6s .32s cubic-bezier(.34, 1.56, .64, 1) both; }
 #splash.go .sp-ring { animation: sp-ring .67s .58s cubic-bezier(.34, 1.45, .64, 1) both; }
+/* progress: .7s → 3.5s (the splash leaves at 3.6s) */
+#splash.go .sp-fill { animation: sp-prog 2.8s .7s linear both; }
+#splash.go .sp-arm { animation: sp-arm 2.8s .7s linear both; }
+#splash.go .sp-spark { animation: sp-spark 2.8s .7s linear both, sp-twinkle .22s .7s ease-in-out 13 alternate; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
 /* both rise together, then breathe twice and rest */
 #splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both, sp-breathe 1.3s 1.6s ease-in-out 2; }
@@ -388,8 +409,12 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes sp-glowp { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
 @keyframes sp-pop { from { opacity: 0; transform: translateY(42%); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sp-prog { from { --sp-p: 0deg; } to { --sp-p: 180deg; } }
+@keyframes sp-arm { from { transform: none; } to { transform: rotate(180deg); } }
+@keyframes sp-spark { 0% { opacity: 0; } 4%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
 @keyframes sp-breathe { 0%, 100% { transform: none; } 45% { transform: translateY(-1%) scale(1.035); } }
-@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-fill { --sp-p: 180deg; } }
 
 /* v1.5 – backups */
 .backup-warn { border-color: rgb(var(--c-accent) / .6); background: linear-gradient(180deg, rgb(var(--c-accent) / .14), var(--bg2)); }
