@@ -173,3 +173,28 @@ body[data-tab="home"] .home-pics h2 .top-all { color: var(--s-dim); font-size: v
 .home-recs .rp-row .art { width: 56px; height: 56px; border-radius: 12px; flex: none; }
 body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; border-radius: 16px; }
 .hero.hero-big { box-shadow: none; }
+/* song header: one row of actions – full screen leads, record beside it, everything else in ⋯ (no heart: the stars say it) */
+.song-modal .sm-heart { display: none; }
+.sm-acts .sm-full[hidden] { display: none; }
+.song-modal .sm-acts > .sm-full { flex: 1.5; }
+.song-modal .sm-acts .btn.primary.sm-full { background: var(--accent) !important; color: var(--on-accent); font-weight: 800;
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
+.song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
+.song-modal .sm-lbar .sm-exp { display: none !important; }
+[data-lmenu][hidden] { display: none; }
+/* the chords switch lives at the end of the tabs row, only on the lyrics tab */
+.sm-tabrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
+.sm-tabrow .sm-tabs { margin: 0; min-width: 0; gap: 6px; }
+.sm-tabrow .sm-tabs > button { padding: 9px 13px; }
+.sm-tabrow .sm-tg { margin-inline-start: auto; gap: 6px; font-size: var(--fs-small); }
+.sm-tabrow:has([data-tab="ly"]:not(.on)) .sm-tg { display: none; }
+/* the lyrics bar only shows when it has something (chord sites, key) */
+.sm-lbar:not(:has(> .sm-split:not([hidden]), > .sm-key:not([hidden]))) { display: none; }
+.sm-tabrow .sm-tabs { flex: none; }
+@media (max-width: 380px) {
+  .sm-tabrow { gap: 4px; }
+  .sm-tabrow .sm-tabs { gap: 4px; }
+  .sm-tabrow .sm-tabs > button { padding: 8px 8px; font-size: var(--fs-small); }
+  .sm-tabrow .sm-tg { gap: 4px; }
+  .sm-tabrow .sm-rcn { display: none; }
+}
