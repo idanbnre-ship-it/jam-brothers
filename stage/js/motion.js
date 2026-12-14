@@ -306,13 +306,13 @@ export function growFromCard(card, wrap) {
     return `inset(${r.top - b.top}px ${b.right - r.right}px ${b.bottom - r.bottom}px ${r.left - b.left}px round ${cr}px ${cr}px ${cr}px ${cr}px)`; };
   const full = `inset(0px 0px 0px 0px round ${sr}px ${sr}px 0px 0px)`;
   // the parts that travel: card element → sheet element, anchored at their start (right) top corner
-  const PAIRS = [['.ns-art .art', '.sm-art .art'], ['.now-title', '.sm-tt h2'], ['.ns-tt > .muted', '.sm-tt > .muted'], ['.ns-rate .stars', '.sm-rate .stars'], ['.ns-tabs', '.sm-tabs']];
+  const PAIRS = [['.ns-art .art', '.sm-art .art'], ['.now-title', '.sm-tt h2'], ['.ns-tt > .muted', '.sm-tt > .muted'], ['.ns-rate .stars', '.sm-rate .stars']];
   const flip = (c, back) => PAIRS.map(([cs, ss]) => {
     const x = c.querySelector(cs), y = m.querySelector(ss);
     if (!x || !y) return null;
     const ra = x.getBoundingClientRect(), rb = y.getBoundingClientRect();
     if (!ra.width || !rb.width) return null;
-    const s = cs === '.ns-tabs' ? 1 : cs.includes('.art') ? ra.width / rb.width : ra.height / rb.height;
+    const s = cs.includes('.art') ? ra.width / rb.width : ra.height / rb.height;
     const k = [{ transformOrigin: '100% 0', transform: `translate(${ra.right - rb.right}px, ${ra.top - rb.top}px) scale(${s})` }, { transformOrigin: '100% 0', transform: 'none' }];
     return y.animate(back ? k.reverse() : k, { duration: T, easing: ease, fill: back ? 'forwards' : 'none', delay: back ? 60 : 0 });
   });
@@ -321,7 +321,7 @@ export function growFromCard(card, wrap) {
     const g = document.createElement('div');
     g.className = c.className + ' grow-ghost';
     g.setAttribute('aria-hidden', 'true');
-    for (const el of c.querySelectorAll(':scope > .ns-top, :scope > .ns-next, :scope > .ns-upnext')) {
+    for (const el of c.querySelectorAll(':scope > .ns-top, .ns-next, :scope > .ns-upnext')) {
       const r = el.getBoundingClientRect(), k = el.cloneNode(true);
       Object.assign(k.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
       g.appendChild(k);
