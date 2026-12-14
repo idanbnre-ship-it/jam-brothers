@@ -88,7 +88,11 @@ body::before { display: none; }
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge); }
 .tabbar a.tab-jam.press > span { transform: translateY(4px) scale(.97);
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge); }
-.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 0 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5); }
+/* the "you're here" ring goes round the button and its ledge together (each ring drawn twice: at the top, and 5px down) */
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge),
+  0 0 0 3px var(--s-surface), 0 5px 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5), 0 5px 0 5px rgb(var(--c-accent) / .5); }
+.tabbar a.tab-jam.active.press > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge),
+  0 0 0 3px var(--s-surface), 0 1px 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5), 0 1px 0 5px rgb(var(--c-accent) / .5); }
 .tabbar a.tab-jam > span::after { border-radius: 16px; }
 .tabbar a.tab-jam .jam-eq { border-radius: 16px; }
 .jam-badge { top: -6px; left: calc(50% + 16px); box-shadow: 0 0 0 2px var(--s-surface); }
