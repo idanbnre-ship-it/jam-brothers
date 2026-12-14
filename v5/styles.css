@@ -376,17 +376,20 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
 /* "יאללה מתחילים": comes in after the slogan, then one slow diagonal light sweep crosses it, then a faint glow breathes behind it */
-.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 10svh + 30px);
+.sp-foot { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 10svh);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.sp-go { position: relative; pointer-events: auto;
   width: min(78vw, 320px); min-height: 58px; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
   background: var(--accent); color: var(--on-accent); font: 700 var(--fs-title) var(--font-display);
   box-shadow: 0 5px 0 var(--accent-edge); opacity: 0; }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-/* copyright line right under the button (the button moved up 30px to make room), fades in with it */
-.sp-copy { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 10svh); margin: 0;
-  text-align: center; font-size: var(--fs-caption); color: rgb(var(--c-over) / .7); text-shadow: 0 1px 3px rgb(var(--c-shade) / .6); opacity: 0; }
-#splash.go .sp-copy { animation: sp-in .5s 5.35s ease-out both; }
+/* copyright line in the same column as the button, 10px under it; it fades in with the button
+   (fill 'backwards' only: if the animation never runs, the line is still shown) */
+.sp-copy { margin: 0; text-align: center; font-size: var(--fs-caption); color: rgb(var(--c-over) / .7); text-shadow: 0 1px 3px rgb(var(--c-shade) / .6); }
+#splash.go .sp-copy { animation: sp-in .5s 5.35s ease-out backwards; }
+#splash:not(.go) .sp-copy { opacity: 0; }
 @keyframes sp-in { from { opacity: 0; } to { opacity: 1; } }
 #splash.go .sp-go { animation: sp-cta .5s 5.35s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 10.75s ease-in-out infinite; }
 #splash.go .sp-go::after { animation: sp-shine 3.6s 7.05s ease-in-out both; }
