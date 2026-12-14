@@ -8,7 +8,7 @@ import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
-import { coverTint } from '../nowviz.js';
+import { coverTint, fitViz, startViz } from '../nowviz.js';
 import { searching, onLyricsJob, LS_ICON } from '../autolyrics.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { setTopSlot, artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
@@ -254,7 +254,8 @@ export async function renderJam(el, _p, query) {
     setupDrag(el.querySelector('[data-queue]'));
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
-      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) nowCard.style.setProperty('--spot', c); });
+      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) { nowCard.style.setProperty('--spot', c); nowCard.style.setProperty('--tint', c); } });
+      fitViz(nowCard); startViz(); // the faint equalizer along the card's bottom, moving while the song plays
     }
   }
 
