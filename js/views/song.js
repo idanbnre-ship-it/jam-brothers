@@ -16,6 +16,16 @@ import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
+/** The cover's colour made into a light: same hue, livelier and mid-bright (a grey cover stays grey). */
+function glowOf(rgb) {
+  const [r, g, b] = (rgb.match(/\d+/g) || [0, 0, 0]).map((n) => n / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return `hsl(${Math.round(h)} ${Math.round(s < 0.08 ? s * 100 : Math.min(80, s * 180 + 30))}% 50%)`;
+}
+
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
   return txt.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -140,9 +150,9 @@ export async function openSong(id, opts = {}) {
 
     <div class="sm-tabrow">
     <div class="seg sm-tabs" data-tabs role="tablist">
-      <button class="on" data-tab="ly" role="tab">מילים</button>
-      <button data-tab="ma" role="tab">מאשאפ<em class="sm-badge" data-macount></em></button>
-      <button data-tab="rc" role="tab" data-rctab>הקלטות<span class="sm-rcn"> (<span data-rcn>0</span>)</span></button>
+      <button class="on" data-tab="ly" role="tab">📝 מילים</button>
+      <button data-tab="ma" role="tab">🎶 מאשאפ<em class="sm-badge" data-macount></em></button>
+      <button data-tab="rc" role="tab" data-rctab>🎙️ הקלטות<span class="sm-rcn"> (<span data-rcn>0</span>)</span></button>
     </div>
         <span class="sm-dd sm-more"><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: האזנה, מילים, הוספה לג׳אם ולפלייליסט, מחיקה"><i class="sm-dots"></i></button>
           <span class="sm-menu end" role="menu" data-more>
@@ -219,7 +229,7 @@ export async function openSong(id, opts = {}) {
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
     const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
       // stage side version: the cover's own colour lights the spot behind it
-      coverTint(url).then((c) => { if (c) m.style.setProperty('--spot', c); }); };
+      coverTint(url).then((c) => { if (c) m.style.setProperty('--spot', glowOf(c)); }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
