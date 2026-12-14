@@ -225,15 +225,10 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
   .jam-start .jq { padding: 9px 11px; gap: 4px; font-size: var(--fs-small); white-space: nowrap; }
 }
 
-/* בית – "בלי כרטיס צבעוני": the greeting sits on the ground with a soft light behind it, one stats line, a wide amber button */
-.hero.hero-big.hb-calm { background: none; box-shadow: none; padding: 6px 0 0; overflow: visible; isolation: isolate; }
-.hero.hero-big.hb-calm::after { display: none; }
-.hero.hero-big.hb-calm::before { content: ''; position: absolute; z-index: -1; inset: -40px -10% auto auto; width: 320px; height: 220px; pointer-events: none;
-  background: radial-gradient(closest-side, rgb(var(--c-accent) / .16), rgb(var(--c-violet) / .1) 55%, transparent); }
-.hb-calm .hb-kicker { color: var(--s-dim); opacity: 1; font-size: var(--fs-body); }
-.hb-calm .hb-title { font-size: var(--fs-display); margin-top: 4px; }
-.hero-big.hb-calm small.hb-line { color: var(--s-dim); opacity: 1; font-size: var(--fs-small); margin-top: 8px; }
-.hero.hero-big.hb-calm .btn.primary.hb-go { margin-top: 18px; }
+/* בית – the party card in both states (before a jam and during one): light beams, kicker, title, one text line, the button – same height */
+.hb-idle { isolation: isolate; }
+.hero.hero-big .hb-title { font-size: var(--fs-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-big small.hb-line { opacity: .88; }
 /* הכי מנוגנים – a numbered list with covers */
 .top-list { list-style: none; margin: 0; padding: 0; }
 .top-li { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 0; border: 0; background: none; color: inherit; text-align: start; font: inherit; }
@@ -244,3 +239,5 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .top-li .top-n { width: 18px; font-size: var(--fs-lead); }
 .top-li .top-x { color: var(--s-dim); font-size: var(--fs-small); flex: none; }
 .top-li:active { opacity: .7; }
+.hero.hero-big .hb-top { min-height: 30px; }
+.hero-big small.hb-line, .hb-live > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

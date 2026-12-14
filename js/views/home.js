@@ -33,9 +33,9 @@ export async function renderHome(el) {
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
     <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
     <span class="btn primary hb-go">🎸 חזרה לג׳אם</span></a>`
-    : `<div class="card hero hero-big hb-calm"><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
+    : `<div class="card hero hero-big hb-idle"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
     <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
-    ${t.sessions ? `<small class="hb-line">${t.sessions} ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · ${t.plays} שירים · ${t.recordings} ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}${last ? ` · אחרון ${agoText(daysAgo(last.date))}` : ''}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
+    ${t.sessions ? `<small class="hb-line">${t.sessions} ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · ${t.plays} שירים · ${t.recordings} ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
