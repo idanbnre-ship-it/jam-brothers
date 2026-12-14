@@ -88,7 +88,11 @@ body::before { display: none; }
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge); }
 .tabbar a.tab-jam.press > span { transform: translateY(4px) scale(.97);
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge); }
-.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 0 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5); }
+/* the "you're here" ring goes round the button and its ledge together (each ring drawn twice: at the top, and 5px down) */
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge),
+  0 0 0 3px var(--s-surface), 0 5px 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5), 0 5px 0 5px rgb(var(--c-accent) / .5); }
+.tabbar a.tab-jam.active.press > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge),
+  0 0 0 3px var(--s-surface), 0 1px 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5), 0 1px 0 5px rgb(var(--c-accent) / .5); }
 .tabbar a.tab-jam > span::after { border-radius: 16px; }
 .tabbar a.tab-jam .jam-eq { border-radius: 16px; }
 .jam-badge { top: -6px; left: calc(50% + 16px); box-shadow: 0 0 0 2px var(--s-surface); }
@@ -180,7 +184,11 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .song-modal .sm-acts .btn.primary.sm-full { background: var(--accent) !important; color: var(--on-accent); font-weight: 800;
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
 .song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
-.song-modal .sm-lbar .sm-exp { display: none !important; }
+/* ⛶ lives in the chords row, at its far end (the floating one is gone) */
+.song-modal .sm-lbar .sm-exp:not([hidden]) { position: relative; display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 14px; background: var(--accent) !important; color: var(--on-accent);
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge) !important; }
+.song-modal .sm-lbar .sm-exp:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
+.song-modal .sm-fabwrap { display: none !important; }
 [data-lmenu][hidden] { display: none; }
 /* the chords switch lives at the end of the tabs row, only on the lyrics tab */
 .sm-tabrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
@@ -444,6 +452,49 @@ body[data-tab="jam"] #btn-settings { display: none; }
   box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); }
 .song-modal .sm-fab svg { width: 20px; height: 20px; }
 .song-modal .sm-fab:active { box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
-.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 72px; }
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 24px; }
 .song-modal .sm-fabwrap { padding-inline-end: 14px; }
 @media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
+
+/* 🎸 in a song row: lit while the song waits in the jam's queue (✓ on its corner, a tap takes it out),
+   the equalizer while it's the one playing – like the heart, the state shows before you tap */
+.song-row .x-jam { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.song-row .x-jam.on, .song-row .x-jam.now { background: rgb(var(--c-accent) / .14) !important; color: var(--accent); }
+.song-row .x-jam .x-ck { position: absolute; inset-block-start: 1px; inset-inline-end: 1px; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); display: grid; place-items: center; animation: xck .35s cubic-bezier(.3,1.6,.5,1); }
+.song-row .x-jam .x-ck svg { width: 11px; height: 11px; stroke-width: 3; }
+@keyframes xck { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .song-row .x-jam .x-ck { animation: none; } }
+
+/* ===== amber buttons: one rule =====
+   Every solid amber button is raised (a light top edge, a darker lower edge) and sinks when pressed – amber always
+   means "the one to press". Amber-tinted or amber-outlined buttons (מילים לכולם, הוסף, גלריה) stay flat: they're
+   secondary. Big hero buttons keep their own deeper edge from their own rules. */
+.btn.primary:not(:disabled), .sb-btn.sb-add, .play-mode .pm-play, .q-play, .modal:has(.slot.cf) [data-after] .btn.primary {
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); transition: transform .08s, box-shadow .08s; }
+.btn.primary:not(:disabled):active, .sb-btn.sb-add:active, .play-mode .pm-play:active, .q-play:active, .modal:has(.slot.cf) [data-after] .btn.primary:active {
+  transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
+/* playing: ❚❚ stays exactly where ▶ was (the ring around the cover shows the progress) */
+.song-modal .sm-id .r-pv.on i { inset: auto; inset-inline-start: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); font-size: var(--fs-small); box-shadow: 0 1px 4px rgb(var(--c-shade) / .4); }
+
+/* ===== the gallery: the same ✕ as the other full-screen tools, and a flat slider whose ends say their colour
+   before you drag (red = skip, green = into the queue) ===== */
+.gal-ov .gal-top .pm-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  background: var(--s-surface); border: 0; border-radius: 50%; box-shadow: none; color: var(--text); }
+.gal-ov .gal-pill { height: 64px; border-radius: 32px; background: var(--s-surface); border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gal-ov .gp-g { height: 56px; margin-top: -28px; border-radius: 28px; }
+.gal-ov .gp-end { width: 48px; height: 48px; margin-top: -24px; }
+.gal-ov .gp-end.l { background: color-mix(in srgb, var(--no) 14%, transparent); color: var(--no); }
+.gal-ov .gp-end.r { background: rgb(var(--c-good) / .14); color: var(--good); }
+.gal-ov .gp-end.full.l { background: color-mix(in srgb, var(--no) 28%, transparent); }
+.gal-ov .gp-end.full.r { background: rgb(var(--c-good) / .28); }
+.gal-ov .gp-end .hi { width: 22px; height: 22px; stroke-width: 2.4; }
+.gal-ov .gp-ring { inset: -4px; width: 56px; height: 56px; }
+.gal-ov .gp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 0; box-shadow: 0 2px 8px rgb(var(--c-shade) / .35); }
+.gal-ov .gp-knob:not([data-st=yes]):not([data-st=no]) { background: var(--s-surface2); color: var(--text); }
+.gal-ov .gp-knob[data-st=yes], .gal-ov .gp-knob[data-st=no] { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+/* the chords row (with ⛶) stays at the top of the sheet while the words scroll under it */
+.song-modal .sm-card[data-lyricscard] > .sm-lbar { position: sticky; top: -20px; z-index: 4; margin: -16px -20px 0; padding: 16px 20px 10px;
+  background: var(--s-surface); border-radius: 26px 26px 0 0; }

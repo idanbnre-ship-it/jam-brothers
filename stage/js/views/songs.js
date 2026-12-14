@@ -2,6 +2,7 @@
 import * as db from '../db.js';
 import { computeStats, allSongs as allSongsList, lyricHit } from '../store.js';
 import { assignToJam } from './assign.js';
+import { loadDraft } from '../jamdraft.js';
 import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh, fillToBottom } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
@@ -34,15 +35,23 @@ export async function renderSongs(el, _p, query) {
   // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
   if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
   let st = await computeStats();
+  // the jam that's on: songs already in its queue light their 🎸, the one playing shows the equalizer
+  const jd = await loadDraft();
+  const jam = { q: new Set(jd.ses.queue.map((x) => x.songId)), now: jd.ses.now?.songId || '' };
   const fresh = []; // songs added during this visit – shown first
 
+  const jamBtn = (id) => jam.now === id
+    ? `<button class="x x-jam now" data-assign="${id}" aria-label="מנגנים עכשיו"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>`
+    : jam.q.has(id)
+      ? `<button class="x x-jam on" data-assign="${id}" aria-pressed="true" aria-label="בתור של הג׳אם · הקשה מוציאה">🎸<i class="x-ck" aria-hidden="true">${ic('tick-02')}</i></button>`
+      : `<button class="x x-jam" data-assign="${id}" aria-pressed="false" aria-label="לתור של הג׳אם">🎸</button>`;
   const visible = () => {
     const q = view.q.trim().toLowerCase();
     let rows = st.rows.filter((r) => {
       const s = r.song;
       r.hit = '';
       // by name or artist, or by words from the lyrics (shown under the title)
-      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '')).toLowerCase().includes(q) && !nameStartsLike(q, s.artist) && !nameStartsLike(q, s.artistAlt) && !(r.hit = lyricHit(s, q))) return false;
+      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '') + ' ' + (s.titleAlt || '')).toLowerCase().includes(q) && !nameStartsLike(q, s.artist) && !nameStartsLike(q, s.artistAlt) && !(r.hit = lyricHit(s, q))) return false;
       switch (view.filter) {
         case 'fav': return s.favorite;
         case 'r5': return s.rating === 5;
@@ -96,7 +105,7 @@ export async function renderSongs(el, _p, query) {
         <div class="sw-act sw-start"><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
         <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
-        ${s.sheet || s.chords ? `<button class="x x-play" data-play="${s.id}" aria-label="נגן">${ic('play-circle-02')}</button>` : `<span class="x x-play x-ph" aria-hidden="true">${ic('play-circle-02')}</span>`}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
+        ${s.sheet || s.chords ? `<button class="x x-play" data-play="${s.id}" aria-label="נגן">${ic('play-circle-02')}</button>` : `<span class="x x-play x-ph" aria-hidden="true">${ic('play-circle-02')}</span>`}${jamBtn(s.id)}</div></div>`;
     };
     const NO_ARTIST = 'בלי אמן';
     // small round photo: Wikipedia (loaded after render) → else one of the artist's album covers → else the initial
@@ -195,7 +204,7 @@ export async function renderSongs(el, _p, query) {
     sync();
   });
   // the run that gives Hebrew songs their artist's Hebrew name: progress while it runs, then the result (for 10 minutes)
-  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists, artistsLeft }) => {
+  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists, artistsLeft, namesLeft }) => {
     const b = el.querySelector('[data-art]'); if (!b) return;
     b.onclick = showArtists;
     // always there while Hebrew songs still have a Latin-letter artist; progress while the names are looked up
@@ -204,13 +213,13 @@ export async function renderSongs(el, _p, query) {
       if (!el.isConnected) return off();
       const j = artistJob(), my = ++n;
       const { allSongs } = await import('../store.js');
-      const left = artistsLeft(await allSongs()).reduce((t, x) => t + x.n, 0);
+      const all = await allSongs(), left = artistsLeft(all).reduce((t, x) => t + x.n, 0) + namesLeft(all).length;
       if (my !== n || !el.isConnected) return;
       const recent = j && !j.running && Date.now() - j.at < 10 * 60e3;
       b.hidden = !j?.running && !left && !recent;
       if (b.hidden) return;
       b.querySelector('.lj-ic').innerHTML = j?.running ? '<span class="lj-spin"></span>' : left ? ic('alert-02') : ic('checkmark-circle-02');
-      b.querySelector('[data-artn]').textContent = j?.running ? artistLine(j) : left ? `עוד ${left} ${left === 1 ? 'שיר' : 'שירים'} עם שם אמן באנגלית` : artistLine(j);
+      b.querySelector('[data-artn]').textContent = j?.running ? artistLine(j) : left ? `${left === 1 ? 'שיר אחד' : `${left} שירים`} בעברית עם שם באנגלית` : artistLine(j);
       b.querySelector('b').textContent = left && !j?.running ? 'תיקון ←' : 'פרטים ←';
     };
     const off = onArtistJob(sync); sync();

@@ -96,6 +96,39 @@ export async function renameArtist(from, to) {
   return n;
 }
 /** Hebrew songs whose artist is still in Latin letters, one entry per artist: [{ artist, n }], most songs first */
+/** words mostly in Hebrew letters (chord lines and English words don't count against it) */
+const heWords = (t) => { const he = (t.match(/[\u0590-\u05FF]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return he > 40 && he > la; };
+/** Hebrew songs whose name came in Latin letters (the words tell they're Hebrew); each can get a Hebrew name */
+export function namesLeft(songs) {
+  return songs.filter((s) => !s.removed && s.title && !hebrew(s.title) && !hebrew(s.artist || '') && !s.nameNo && heWords(s.sheet || ''));
+}
+/** give one song a new name: the old one stays as titleAlt (search still finds it); a new artist name goes to all
+ *  the artist's songs. The song becomes Hebrew when its new name is. */
+export async function renameSong(id, title, artist) {
+  const f = await db.get('songs', id); if (!f) return;
+  title = title.trim(); artist = artist.trim();
+  const oldArtist = f.artist;
+  if (title && title !== f.title) { f.titleAlt = f.title; f.title = title; }
+  if (hebrew(f.title + ' ' + (artist || f.artist || ''))) f.lang = 'he';
+  await db.put('songs', f);
+  if (artist && artist !== oldArtist) await renameArtist(oldArtist, artist);
+  artEmit();
+}
+/** a small sheet: the song's name and artist, with the old ones under the fields */
+export function editSongName(song, done) {
+  modal(`<h2>שם השיר</h2>
+    <label class="ls-f"><span>שם השיר</span><input class="input" data-nt dir="auto" value="${esc(song.title)}"></label>
+    <label class="ls-f"><span>אמן</span><input class="input" data-na dir="auto" value="${esc(song.artist || '')}"></label>
+    <p class="muted small" style="margin:6px 0 0">שם אמן חדש מתעדכן בכל השירים שלו. החיפוש ימצא את השיר גם בשם הקודם.</p>
+    <div class="row" style="margin-top:14px;justify-content:flex-end;gap:8px"><button class="btn" data-close>ביטול</button><button class="btn primary" data-save>שמור</button></div>`, (m, close) => {
+    m.querySelector('[data-close]').onclick = close;
+    const t = m.querySelector('[data-nt]'), a = m.querySelector('[data-na]');
+    m.querySelector('[data-save]').onclick = async () => {
+      if (!t.value.trim()) { t.focus(); return; }
+      await renameSong(song.id, t.value, a.value); close(); toast('השם עודכן'); refresh(); done?.();
+    };
+  });
+}
 export function artistsLeft(songs) {
   const g = new Map();
   for (const s of songs) {
@@ -149,7 +182,7 @@ async function fixArtists() {
 export function showArtists() {
   const leftRows = (left) => left.map((x) => `<div class="item lj-row ar-left" data-artist="${esc(x.artist)}"><span class="grow"><b dir="auto">${esc(x.artist)}</b><small>${x.n === 1 ? 'שיר אחד' : `${x.n} שירים`}</small></span><button class="btn small" data-fixart>תקן</button></div>`).join('');
   const doneRows = (log) => log.map((x) => `<div class="item lj-row" data-song="${x.id}"><span class="grow"><b>${esc(x.title)}</b><small><bdi dir="ltr">${esc(x.from)}</bdi> ← <bdi>${esc(x.to)}</bdi></small></span><button class="btn small" data-undo="${x.id}">בטל</button></div>`).join('');
-  modal(`<div class="lf-head"><h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 0"></p></div><div class="ar-body"></div>
+  modal(`<div class="lf-head"><h2>שמות בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 0"></p></div><div class="ar-body"></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
     const hd = m.querySelector('.lf-head'); if (hd) hd.prepend(m.querySelector(':scope > .modal-close')); // the ✕ stays with the pinned head
@@ -157,8 +190,11 @@ export function showArtists() {
     const draw = async () => {
       if (!m.isConnected) return off();
       const left = artistsLeft(await allSongs()), log = readArtLog();
-      m.querySelector('.ar-sum').textContent = art?.running ? artistLine() : left.length ? `${left.reduce((t, x) => t + x.n, 0)} שירים עדיין עם שם אמן באנגלית` : 'כל שמות האמנים בשירים העבריים כתובים בעברית';
-      m.querySelector('.ar-body').innerHTML = (left.length ? `<h3 class="ar-h">עדיין באנגלית</h3><p class="muted small ar-hint">"תקן" משנה את השם בכל השירים של האמן.</p><div class="list lf-list">${leftRows(left)}</div>` : '')
+      const nn = namesLeft(await allSongs()).length + left.reduce((t, x) => t + x.n, 0);
+      m.querySelector('.ar-sum').textContent = art?.running ? artistLine() : nn ? `${nn === 1 ? 'שיר אחד' : `${nn} שירים`} בעברית עדיין עם שם באנגלית` : 'כל השירים העבריים כתובים בעברית';
+      const names = namesLeft(await allSongs());
+      m.querySelector('.ar-body').innerHTML = (names.length ? `<h3 class="ar-h">שירים בעברית עם שם באנגלית</h3><div class="list lf-list">${names.map((x) => `<div class="item lj-row" data-nameof="${x.id}"><span class="grow"><b dir="auto">${esc(x.title)}</b><small dir="auto">${esc(x.artist || '')}</small></span><button class="btn small" data-fixname>תקן</button></div>`).join('')}</div>` : '')
+        + (left.length ? `<h3 class="ar-h">עדיין באנגלית</h3><p class="muted small ar-hint">"תקן" משנה את השם בכל השירים של האמן.</p><div class="list lf-list">${leftRows(left)}</div>` : '')
         + (log.length ? `<h3 class="ar-h">עודכנו לאחרונה</h3><div class="list lf-list">${doneRows(log)}</div>` : '');
       if (editing) openEdit(editing);
     };
@@ -178,6 +214,8 @@ export function showArtists() {
     };
     const off = onArtistJob(() => { if (!editing) draw(); }); draw();
     m.querySelector('.ar-body').onclick = async (e) => {
+      const fn = e.target.closest('[data-fixname]');
+      if (fn) { e.stopPropagation(); const so = await db.get('songs', fn.closest('[data-nameof]').dataset.nameof); if (so) editSongName(so, draw); return; }
       const fx = e.target.closest('[data-fixart]');
       if (fx) { e.stopPropagation(); openEdit(fx.closest('[data-artist]').dataset.artist); return; }
       const u = e.target.closest('[data-undo]');
