@@ -46,7 +46,8 @@ const routes = [
 const GUEST = /^#\/live(\?|$)/.test(location.hash) ? location.hash : '';
 if (GUEST) document.body.classList.add('guest');
 
-let cleanup = null;
+let cleanup = null, prevTab = null;
+const TAB_ORDER = [...document.querySelectorAll('.tabbar a[data-tab]')].map((a) => a.dataset.tab);
 async function route(keepModal = false) {
   if (GUEST && !/^#\/live(\?|$)/.test(location.hash)) { location.replace(GUEST); return; }
   try { cleanup?.(); } catch (e) { console.warn(e); }
@@ -70,7 +71,12 @@ async function route(keepModal = false) {
     try { cleanup = (await fn(view, m[1], query)) || null; }
     catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
     // a new screen fades in with a slight grow (not on a refresh of the same screen)
-    if (keepModal !== true && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // switching tabs: the new screen slides in from the side of the tab that was tapped (RTL: a tab further on sits to the left)
+    const dir = prevTab && prevTab !== tab ? Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(prevTab)) : 0;
+    prevTab = tab;
+    if (dir && keepModal !== true && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      view.animate([{ opacity: 0, transform: `translateX(${-dir * 32}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } else if (keepModal !== true && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       view.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 0, transform: 'scale(.98)', offset: 0.3 }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
     }
     return;

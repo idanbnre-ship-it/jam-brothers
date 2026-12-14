@@ -33,14 +33,14 @@ export async function renderHome(el) {
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
     <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
     <span class="btn primary hb-go">🎸 חזרה לג׳אם</span></a>`
-    : `<div class="card hero hero-big hb-idle"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
+    : `<div class="card hero hero-big hb-idle"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak" data-streak="${streak}"><i class="hb-fire">🔥</i> ${streak} שבועות ברצף</span>` : ''}</div>
     <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
-    ${t.sessions ? `<small class="hb-line">${t.sessions} ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · ${t.plays} שירים · ${t.recordings} ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
+    ${t.sessions ? `<small class="hb-line"><span data-cu="${t.sessions}">${t.sessions}</span> ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · <span data-cu="${t.plays}">${t.plays}</span> שירים · <span data-cu="${t.recordings}">${t.recordings}</span> ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
   <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
-    ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
+    ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
@@ -57,6 +57,19 @@ export async function renderHome(el) {
       : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>`;
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the hero's numbers run up from 0 the first time home opens in a visit
+  let firstVisit = false; try { firstVisit = !sessionStorage.getItem('homeCU'); sessionStorage.setItem('homeCU', '1'); } catch { /* */ }
+  if (firstVisit && !still) el.querySelectorAll('[data-cu]').forEach((n) => {
+    const to = +n.dataset.cu, t0 = performance.now() + 200;
+    const tick = (now) => { const p = Math.min(1, Math.max(0, (now - t0) / 900)); n.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
+    n.textContent = '0'; requestAnimationFrame(tick);
+  });
+  if (firstVisit && !still) el.querySelector('.tp-row')?.classList.add('enter'); // the covers come in one after another
+  // the streak grew since it was last seen: the flame flares once
+  const sk = el.querySelector('[data-streak]');
+  if (sk) { let seen = 0; try { seen = +localStorage.getItem('seenStreak') || 0; localStorage.setItem('seenStreak', sk.dataset.streak); } catch { /* */ }
+    if (+sk.dataset.streak > seen && seen > 0) sk.classList.add('flare'); }
   wireTiles(el);
   // recordings: the shared player; swipe left deletes, right downloads
   let unRecs = () => {};

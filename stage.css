@@ -542,3 +542,23 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .ses-meta input[type=date]::-webkit-date-and-time-value { text-align: start; }
 /* the save bar sits on the ground right above the tab bar, with a small gap; nothing shows under it */
 .save-bar { bottom: 0; margin: 0 -16px; padding: 18px 16px 12px; border-radius: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 16px); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- motion round ---------- */
+/* home: covers slide in one after another (first visit), the streak flame flares once when it grew */
+.tp-row.enter .tp-tile { animation: tpIn .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.08s + min(var(--i), 5) * .06s); }
+@keyframes tpIn { from { opacity: 0; transform: translateX(-28px) scale(.94); } }
+.hb-fire { display: inline-block; font-style: normal; transform-origin: 50% 90%; }
+.hb-streak.flare .hb-fire { animation: flare 1s ease-out .5s 2; }
+@keyframes flare { 0%, 100% { transform: none; } 30% { transform: scale(1.45) rotate(-8deg); } 60% { transform: scale(1.15) rotate(6deg); } }
+/* empty states: the icon gives one small nudge when the screen shows */
+.empty .big, p.muted.small > .hi { display: inline-block; animation: nudge .7s ease-in-out .35s; }
+@keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateY(-4px) rotate(-10deg); } 65% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .tp-row.enter .tp-tile, .hb-streak.flare .hb-fire, .empty .big, p.muted.small > .hi { animation: none; } }
+/* songs: a song taken out of the jam queue – the ✓ shrinks away and the guitar dims */
+.song-row .x-jam.ck-out .x-ck { animation: xckOut .22s ease-in forwards; }
+.song-row .x-jam.ck-out { background: transparent; color: var(--s-dim); transition: background .2s, color .2s; }
+@keyframes xckOut { to { transform: scale(0) rotate(-45deg); opacity: 0; } }
+/* song card: the cover's colour spills out from the cover when it's found */
+.song-modal .sm-hd.spot-in::before { transform-origin: var(--glow-x, calc(100% - 75px)) 95px; animation: spotIn 1s cubic-bezier(.2,.8,.2,1); }
+@keyframes spotIn { from { opacity: 0; transform: scale(.45); } }
+@media (prefers-reduced-motion: reduce) { .song-modal .sm-hd.spot-in::before { animation: none; } }

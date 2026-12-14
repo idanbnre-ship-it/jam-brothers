@@ -87,7 +87,22 @@ export async function renderSongs(el, _p, query) {
     }
   }
 
+  // rows that stay slide to their new place, new ones fade in (search / filter / sort), instead of the list jumping
   function drawList() {
+    const box = el.querySelector('[data-list]');
+    if (!box.childElementCount || matchMedia('(prefers-reduced-motion: reduce)').matches) { paintList(); return; }
+    const vh = innerHeight, before = new Map();
+    box.querySelectorAll('[data-swipe]').forEach((r) => { const b = r.getBoundingClientRect(); if (b.bottom > -80 && b.top < vh + 80) before.set(r.dataset.swipe, b.top); });
+    paintList();
+    let n = 0;
+    box.querySelectorAll('[data-swipe]').forEach((r) => {
+      const b = r.getBoundingClientRect(); if (b.bottom < -80 || b.top > vh + 80) return;
+      const was = before.get(r.dataset.swipe);
+      if (was != null) { if (Math.abs(was - b.top) > 1) r.animate([{ transform: `translateY(${was - b.top}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      else r.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: Math.min(n++, 8) * 25, easing: 'ease-out', fill: 'backwards' });
+    });
+  }
+  function paintList() {
     const rows = visible();
     const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
     const active = !!(fl || view.sort !== 'plays' || view.group);

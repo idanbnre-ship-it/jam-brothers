@@ -194,7 +194,7 @@ export async function summaryStrip(id) {
   const s = await stats(id);
   if (!s || !s.songs) return '';
   const short = { c1: s.songs === 1 ? 'שיר' : 'שירים', c2: s.mins >= 60 ? 'שעות' : 'דקות', c3: 'ברצף 🔥', c4: s.fresh === 1 ? 'חדש' : 'חדשים', c5: s.recs === 1 ? 'הקלטה' : 'הקלטות' };
-  const cs = cards(s).filter((c) => c.n > 0).map((c) => ({ ...c, l: short[c.c] }));
+  const cs = cards(s).filter((c) => c.n > 0 && c.c !== 'c3').map((c) => ({ ...c, l: short[c.c] }));
   return `<button type="button" class="ses-sum" data-wrapped aria-label="לסיכום המלא">
     <span class="ss-hd"><b>✨ סיכום הערב</b>${s.star ? `<small>השיר של הערב: <bdi>${esc(s.star.title)}</bdi></small>` : ''}</span>
     <span class="ss-row">${cs.map((c) => `<span class="ss-t ${c.c}"><b>${(c.fmt || String)(c.n)}</b><small>${esc(c.l)}</small></span>`).join('')}</span></button>`;

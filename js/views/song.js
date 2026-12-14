@@ -230,7 +230,7 @@ export async function openSong(id, opts = {}) {
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
     const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
       // stage side version: the cover's own colour lights the spot behind it
-      coverTint(url).then((c) => { if (c) m.style.setProperty('--spot', glowOf(c)); }); };
+      coverTint(url).then((c) => { if (c) { m.style.setProperty('--spot', glowOf(c)); m.querySelector('.sm-hd')?.classList.add('spot-in'); } }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
@@ -262,7 +262,12 @@ export async function openSong(id, opts = {}) {
     // ── tabs
     // the sheet keeps its full height on every tab (no jump when switching)
     m.classList.add('sm-tall');
+    const TABS = ['ly', 'ma', 'rc'];
     const showTab = (t) => {
+      // the content slides in from the side of the tab (RTL: a later tab sits to the left), with the pill
+      const from = m.querySelector('[data-pane].on')?.dataset.pane, dir = Math.sign(TABS.indexOf(t) - TABS.indexOf(from));
+      const pane = m.querySelector(`[data-pane="${t}"]`);
+      if (from && dir && pane && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => pane.animate([{ opacity: 0, transform: `translateX(${-dir * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }));
       m.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
     };
@@ -414,8 +419,12 @@ export async function openSong(id, opts = {}) {
       lsrch.querySelector('[data-lsback]').onclick = lsClose;
     };
     $('[data-findnow]').onclick = lsSearch;
-    $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); };
-    $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); };
+    // the key rolls up or down with the step, and the chords blink to their new names
+    const roll = (dir) => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      $('[data-key]').animate([{ transform: `translateY(${dir * 10}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      m.querySelectorAll('[data-sheetview] .sl.ch').forEach((l) => l.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })); };
+    $('[data-tup]').onclick = () => { transpose = transpose >= 11 ? 0 : transpose + 1; drawLyrics(); keepTranspose(); roll(-1); };
+    $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); roll(1); };
     const showEdit = (on, text) => {
       $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on;
       if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; } else drawLyrics();

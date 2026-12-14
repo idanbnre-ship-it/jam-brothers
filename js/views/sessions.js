@@ -161,7 +161,7 @@ export async function renderSession(el, id) {
 
     const sum = isNew ? '' : await summaryStrip(ses.id);
     el.innerHTML = `${sum}
-    <div class="card ses-meta">
+    <div class="card ses-meta"><h2>📝 על הג׳אם</h2>
       <div class="row nowrap"><label class="field grow"><span>תאריך</span><input class="input" type="date" data-f="date" value="${esc(ses.date)}"></label>
       <label class="field grow"><span>איפה?</span><input class="input" data-f="location" value="${esc(ses.location)}" placeholder="אצל אסף / בים…"></label></div>
       <label class="field" style="margin:0"><span>הערות</span><textarea class="input" rows="2" data-f="notes" placeholder="מה היה הכי כיף? מה לנסות בפעם הבאה?">${esc(ses.notes)}</textarea></label>
