@@ -473,3 +473,21 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* playing: ❚❚ stays exactly where ▶ was (the ring around the cover shows the progress) */
 .song-modal .sm-id .r-pv.on i { inset: auto; inset-inline-start: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%;
   background: var(--accent); color: var(--on-accent); font-size: var(--fs-small); box-shadow: 0 1px 4px rgb(var(--c-shade) / .4); }
+
+/* ===== the gallery: the same ✕ as the other full-screen tools, and a flat slider whose ends say their colour
+   before you drag (red = skip, green = into the queue) ===== */
+.gal-ov .gal-top .pm-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  background: var(--s-surface); border: 0; border-radius: 50%; box-shadow: none; color: var(--text); }
+.gal-ov .gal-pill { height: 64px; border-radius: 32px; background: var(--s-surface); border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.gal-ov .gp-g { height: 56px; margin-top: -28px; border-radius: 28px; }
+.gal-ov .gp-end { width: 48px; height: 48px; margin-top: -24px; }
+.gal-ov .gp-end.l { background: color-mix(in srgb, var(--no) 14%, transparent); color: var(--no); }
+.gal-ov .gp-end.r { background: rgb(var(--c-good) / .14); color: var(--good); }
+.gal-ov .gp-end.full.l { background: color-mix(in srgb, var(--no) 28%, transparent); }
+.gal-ov .gp-end.full.r { background: rgb(var(--c-good) / .28); }
+.gal-ov .gp-end .hi { width: 22px; height: 22px; stroke-width: 2.4; }
+.gal-ov .gp-ring { inset: -4px; width: 56px; height: 56px; }
+.gal-ov .gp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 0; box-shadow: 0 2px 8px rgb(var(--c-shade) / .35); }
+.gal-ov .gp-knob:not([data-st=yes]):not([data-st=no]) { background: var(--s-surface2); color: var(--text); }
+.gal-ov .gp-knob[data-st=yes], .gal-ov .gp-knob[data-st=no] { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
