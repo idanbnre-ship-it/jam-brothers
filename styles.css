@@ -436,7 +436,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-arm { from { transform: none; } to { transform: rotate(220deg); } }
 @keyframes sp-spark { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
-@keyframes sp-word { from { opacity: 0; transform: translateY(35%); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* no blur here: iPhone Safari can leave an animated blur stuck on an image inside a filtered parent (the logo's drop-shadow) */
+@keyframes sp-word { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } }
 
 /* v1.5 – backups */
