@@ -390,3 +390,15 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .rp-row .sm-wave.sm { margin-top: 6px; }
 .song-modal .rp-row .sm-play { flex: none; align-self: center; }
 .song-modal .sm-recnote { color: var(--s-dim); font-size: var(--fs-caption); margin-top: 12px; }
+
+/* play mode: one quiet ground, no frames or divider lines; round flat buttons; the hold-to-record button is bigger */
+.play-mode { background: var(--s-ground); }
+.play-mode .pm-top { border-bottom: 0; }
+.play-mode .pm-btn { background: var(--s-surface); border: 0; border-radius: 50%; width: 44px; min-width: 44px; height: 44px; box-shadow: none; }
+.play-mode .pm-title span { color: var(--s-dim); }
+.play-mode .pm-bar { border-top: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 26%); }
+.play-mode .pm-play { width: 60px; height: 60px; box-shadow: none; }
+.play-mode .pm-fab { width: 76px; height: 76px; bottom: calc(100% + 10px); }
+.play-mode .pm-fcore { width: 60px; height: 60px; background: var(--s-surface); }
+.play-mode .pm-fcore svg { width: 28px; height: 28px; }
+.play-mode .pm-hint { bottom: calc(100% + 96px); }
