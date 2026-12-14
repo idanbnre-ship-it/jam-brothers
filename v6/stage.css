@@ -645,3 +645,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal.has-wash.has-pal .sm-hd::before {
   background: radial-gradient(45% 45% at var(--pal1-at), var(--pal1), transparent 75%), radial-gradient(40% 40% at var(--pal2-at), var(--pal2), transparent 75%), var(--cov) center / cover;
   filter: blur(36px) saturate(1.6) brightness(var(--wash-dim, 1.05)); opacity: .85; }
+
+/* songs, nothing matches: "נקה עבורי פילטרים פעילים ונסה שוב" under the search button */
+.empty .empty-unf { margin: 14px 0 0; font-size: var(--fs-small); }
+.empty .empty-unf .linkish { padding: 0; }
+
+/* search ＋: a clearly wide tap zone, the whole row height and the row last 88px */
+.result .r-add::after { width: 88px; }
