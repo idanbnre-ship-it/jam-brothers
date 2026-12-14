@@ -78,6 +78,19 @@ export async function renderSongs(el, _p, query) {
     }
   }
 
+  // stage side version: the covers get a stage – a row of large tiles above the list (only on the plain, unfiltered list)
+  function drawTop() {
+    const box = el.querySelector('[data-top]'); if (!box) return;
+    const plain = !view.q.trim() && view.filter === 'all' && !view.group && st.songs.length >= 6;
+    const played = st.rows.filter((r) => r.plays > 0).sort((a, b) => b.plays - a.plays);
+    const pick = played.length >= 3 ? played : st.rows.filter((r) => r.song.rating >= 4).sort((a, b) => (b.song.rating || 0) - (a.song.rating || 0));
+    if (!plain || pick.length < 3) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="tp-hd"><b>${played.length >= 3 ? 'הכי מנוגנים' : 'הכי אהובים'}</b><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+      <div class="tp-row">${pick.slice(0, 8).map((r) => `<button type="button" class="tp-tile" data-song="${r.song.id}">${songArt(r.song, 'lg')}<b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}${r.plays ? ` · ניגנו ${r.plays}` : ''}</small></button>`).join('')}</div>
+      <div class="tp-hd all"><b>כל השירים</b></div>`;
+  }
+
   function drawList() {
     const rows = visible();
     const fl = view.filter !== 'all' ? FILTERS.find(([k]) => k === view.filter)?.[1] : '';
@@ -89,8 +102,9 @@ export async function renderSongs(el, _p, query) {
       const isNew = fresh.includes(s.id);
       // the row stays light: no play count, no heart (favorite is in the right swipe), delete in the left swipe
       // each piece in its own <bdi>, so an English artist name can't drag the Hebrew/number parts out of order
-      const meta = [view.group ? '' : s.artist, s.sheet || s.chords ? '📜' : '', r.recs ? `🎙️${r.recs > 1 ? r.recs : ''}` : '']
-        .filter(Boolean).map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ');
+      // stage side version: one quiet meta line – artist · ★N · played N (the tappable stars live in the song's card)
+      const meta = [view.group ? '' : `<bdi>${esc(s.artist || '')}</bdi>`, s.rating ? `<b class="st-r">★${s.rating}</b>` : '', r.plays ? `<bdi>ניגנו ${r.plays === 1 ? 'פעם אחת' : r.plays}</bdi>` : '']
+        .filter((x) => x && x !== '<bdi></bdi>').join(' · ');
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
@@ -116,6 +130,7 @@ export async function renderSongs(el, _p, query) {
           <button class="artist-head" data-artist="${esc(a)}" aria-expanded="${!closed}">${avatar(a, list)}<span class="grow">${esc(a)}</span><span class="badge">${list.length}</span><span class="caret">▾</span></button>
           ${closed ? '' : `<div class="list artist-songs">${list.map(rowHtml).join('')}</div>`}</div>`; }).join('');
     };
+    drawTop(rows);
     el.querySelector('[data-list]').innerHTML = rows.length ? (view.group ? grouped() : rows.map(rowHtml).join('')) : st.songs.length ? `<div class="empty"><span class="big">🎵</span>אין שירים שמתאימים לסינון.${view.q.trim() ? `<button class="btn primary empty-add" data-addq type="button">${ic('add-01')}<span>חפש את "${esc(view.q.trim())}"</span></button>` : ''}</div>` : '';
     try { localStorage.setItem(LS_KEY, JSON.stringify({ filter: view.filter, sort: view.sort, open: view.open, group: view.group })); } catch { /* */ }
     if (view.group) loadArtistPics();
@@ -155,6 +170,7 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
+    <div class="tp-strip" data-top hidden></div>
     <div class="list" data-list></div>`;
   // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
   const LJ = import('../autolyrics.js');

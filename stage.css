@@ -1,0 +1,92 @@
+/* ===== Stage side version: a layer over styles.css, in the language of the home "stage" sketch =====
+   Three rules:
+   1. One calm ground. Colour comes only from the covers, the amber action and the coral "new" accent.
+   2. The covers get the stage: large tiles above the list, and a 64px cover leading every row.
+   3. No frames inside frames: rows sit straight on the ground, no cards, no rules, no borders. */
+
+:root {
+  --s-ground: #120d1b;
+  --c-s-ground: 18 13 27;
+  --s-surface: #211a2d;
+  --s-surface2: #2c2440;
+  --s-dim: #a69cc2;
+}
+
+/* ---------- 1. one calm ground ---------- */
+html, body { background: var(--s-ground); }
+body::before { display: none; }
+.topbar { background: rgb(var(--c-s-ground) / .92); border-bottom: 0; box-shadow: none; }
+.topbar h1 { font-family: var(--font-body); font-size: var(--fs-display); font-weight: 800; letter-spacing: -.01em; }
+.icon-btn { background: var(--s-surface); border: 0; border-radius: 50%; box-shadow: none; }
+
+/* in-page tabs: separate pills, the chosen one white */
+.seg { background: none; border: 0; padding: 0; gap: 8px; display: flex; }
+.seg > a, .seg > button { flex: none; padding: 9px 18px; border-radius: 999px; background: var(--s-surface); color: var(--s-dim); font-weight: 700; box-shadow: none !important; }
+.seg > a.on, .seg > button.on, .seg.has-pill > a.on, .seg.has-pill > button.on { background: var(--text); color: var(--ink-dark); }
+.seg > a .hi, .seg > button .hi { display: none; }
+.seg-pill { display: none; }
+.group-seg { display: flex; }
+.group-seg > button { flex: 1; }
+
+/* ---------- songs action bar: one field and the amber add ---------- */
+.song-bar::before { background: rgb(var(--c-s-ground) / .94); border-bottom: 0; box-shadow: none; }
+.song-bar.stuck { box-shadow: none; }
+.sb-field { background: var(--s-surface); border: 0; border-radius: 16px; height: 48px; box-shadow: none; }
+.sb-btn { width: 48px; height: 48px; border-radius: 16px; border: 0; background: var(--s-surface); box-shadow: none; }
+.sb-btn.sb-add { background: var(--accent); color: var(--on-accent); box-shadow: none; border: 0; }
+.sb-menu { background: var(--s-surface); border: 0; border-radius: 20px; }
+.sb-count { color: var(--s-dim); }
+
+/* the banners above the bar: plain lines of text on the ground, not boxes */
+.qf-ban { background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 16px; }
+
+/* ---------- 2. the covers get the stage ---------- */
+.tp-strip { margin: 6px 0 4px; }
+.tp-hd { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; }
+.tp-hd b { font-size: var(--fs-lead); font-weight: 800; }
+.tp-hd.all { margin: 22px 0 4px; }
+.tp-hd .eq { height: 18px; gap: 3px; }
+.tp-hd .eq i { width: 4px; }
+.tp-row { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding-bottom: 4px; overscroll-behavior-x: contain; }
+.tp-row::-webkit-scrollbar { display: none; }
+.tp-tile { flex: 0 0 120px; scroll-snap-align: start; border: 0; background: none; padding: 0; color: var(--text); text-align: start; font: inherit; cursor: pointer; min-width: 0; }
+.tp-tile .art { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; display: grid; place-items: center; font-size: var(--fs-display);
+  background: var(--s-surface2); box-shadow: 0 10px 22px -10px rgb(var(--c-shade) / .7); }
+.tp-tile b { display: block; margin-top: 8px; font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+.tp-tile small { display: block; color: var(--s-dim); font-size: var(--fs-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-tile:active .art { transform: scale(.97); }
+
+/* ---------- 3. rows straight on the ground ---------- */
+.list { gap: 2px !important; }
+.list .swipe { border-radius: 14px; }
+.swipe .sw-row { background: var(--s-ground); }
+.art-strip .song-row, .song-row.item { background: var(--s-ground); border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; column-gap: 14px; min-height: 80px; }
+.art-strip .song-row > .art, .song-row > .art { align-self: center; width: 64px; height: 64px; min-height: 0; margin: 0; border-radius: 12px !important; object-fit: cover; }
+.song-row .t { font-size: var(--fs-lead); font-weight: 700; }
+.song-row .s { color: var(--s-dim); font-size: var(--fs-small); margin-top: 2px; }
+.song-row .st-r { color: var(--accent); font-weight: 700; }
+.song-row .stars { display: none; }
+.song-row .x { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--s-dim); }
+.song-row .x-ph { visibility: hidden; }
+.song-row.fresh { background: var(--s-ground); }
+
+/* artist groups: the same quiet rows */
+.artist-head { background: none; border: 0; box-shadow: none; }
+
+/* ---------- tab bar: the flat capsule, an amber rounded-square jam ---------- */
+.tabbar { background: transparent; border-top: 0; padding: 8px 18px calc(env(safe-area-inset-bottom) + 10px);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tabbar::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0 12px calc(env(safe-area-inset-bottom) + 4px);
+  border-radius: 24px; background: var(--s-surface); box-shadow: 0 -12px 24px 4px var(--s-ground); }
+.tab-pill { display: none; }
+.tabbar a.active { background: none; color: var(--text); }
+.tabbar a.tab-jam { font-size: 0; justify-content: center; }
+.tabbar a.tab-jam > span { margin-top: 0; width: 52px; height: 52px; border-radius: 16px; box-shadow: none; }
+.tabbar a.tab-jam > span::after { display: none; }
+.tabbar a.tab-jam.active > span { box-shadow: 0 0 0 3px rgb(var(--c-accent) / .35); }
+.tabbar a.tab-jam.press > span { transform: scale(.94); }
+
+/* ---------- sheets and menus: the same surface, no borders ---------- */
+.modal:not(.song-modal) { background: var(--s-surface); border: 0; }
+.pop-menu { background: var(--s-surface); border: 0; }
