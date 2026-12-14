@@ -349,3 +349,22 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* the info button sits beside ✕ at the top of the now card, the same size and look */
 .ns-top .ns-info { width: 40px; height: 40px; background: rgb(var(--c-over) / .08); margin-inline-start: 6px; }
 .ns-top .ns-info .hi { width: 20px; height: 20px; }
+
+/* random-song draw ("זרם עטיפות בזרקור"): no purple/orange box – the covers flow straight over the sheet and stop,
+   and the spotlight behind the pick takes its colour. Buttons are flat; the main one stays amber. */
+.modal:has(.slot.cf) { background: var(--s-surface); border: 0; }
+.modal:has(.slot.cf) > .modal-close { background: var(--s-surface2); border: 0; color: var(--text); }
+.slot.cf, .slot.cf.done { background: none; border: 0; border-radius: 0; animation: none; overflow: visible; padding: 4px 0 8px; margin-bottom: 8px; }
+.slot.cf::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -10px; width: min(360px, 100%); height: 250px; translate: -50% 0; pointer-events: none;
+  background: radial-gradient(closest-side, var(--spot, rgb(var(--c-accent) / .55)), transparent); opacity: .3; transition: opacity .6s ease, background .6s ease; }
+.slot.cf.done::before { opacity: .75; }
+.slot.cf .cf-stage { height: 196px; }
+.slot.cf .cf-item { top: 14px; width: 150px; height: 150px; margin-left: -75px; border-radius: 16px; box-shadow: 0 16px 34px rgb(var(--c-shade) / .5);
+  -webkit-box-reflect: none; }
+.slot.cf .cf-item.pick { animation: flowPick .55s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes flowPick { 0% { scale: 1; } 60% { scale: 1.12; } 100% { scale: 1.06; } }
+.slot.cf .cf-cap .s { color: var(--s-dim); }
+.modal:has(.slot.cf) [data-after] .btn { border: 0; box-shadow: none; border-radius: 999px; min-height: 48px; }
+.modal:has(.slot.cf) [data-after] .btn:not(.primary) { background: var(--s-surface2); color: var(--text); }
+.modal:has(.slot.cf) > p.muted { color: var(--s-dim); }
+@media (prefers-reduced-motion: reduce) { .slot.cf .cf-item.pick { animation: none; } }

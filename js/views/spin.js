@@ -5,6 +5,7 @@ import { weightedPick } from '../store.js';
 import { addToCurrentJam } from '../jamdraft.js';
 import { artSize, esc, modal, toast, confetti } from '../ui.js';
 import { openSong, playMode } from './song.js';
+import { coverTint } from '../nowviz.js';
 
 const defaultActions = (r) => `${r.song.sheet || r.song.chords ? '<button class="btn primary grow" data-go="play">▶️ נגן עכשיו</button>' : ''}
   <button class="btn grow" data-go="jam">🔴 לתור של הג׳אם</button>
@@ -64,7 +65,7 @@ export function spinPick(rows, opts = {}) {
       // "הגרל שוב" never lands on the same song twice in a row (when there's a choice)
       pick = weightedPick(pick && rows.length > 1 ? rows.filter((x) => x !== pick) : rows);
       after.hidden = true;
-      slot.classList.remove('done'); slot.classList.add('spin');
+      slot.classList.remove('done'); slot.classList.add('spin'); slot.style.removeProperty('--spot');
       const target = reduce ? 0 : 24;
       const strip = [];
       let prev = null;
@@ -80,6 +81,10 @@ export function spinPick(rows, opts = {}) {
       const land = () => {
         place(els, target);
         els[target].classList.add('pick');
+        // the spotlight behind the covers takes the picked cover's colour
+        const hue = [...(pick.song.title || 'x')].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+        slot.style.setProperty('--spot', `hsl(${hue} 70% 55%)`);
+        if (pick.song.artwork) coverTint(artSize(pick.song.artwork, 300)).then((c) => { if (c && m.isConnected) slot.style.setProperty('--spot', c); });
         slot.classList.remove('spin'); slot.classList.add('done');
         const r = pick;
         cap.innerHTML = caption(r.song, `<div class="s small">${[r.song.rating ? '★'.repeat(r.song.rating) : '', r.plays ? `ניגנו ${r.plays} פעמים` : '', r.song.favorite ? '❤️' : '', r.song.sheet ? '📜' : ''].filter(Boolean).join(' · ')}</div>`);
