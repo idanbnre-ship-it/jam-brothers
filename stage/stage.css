@@ -198,3 +198,12 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
   .sm-tabrow .sm-tg { gap: 4px; }
   .sm-tabrow .sm-rcn { display: none; }
 }
+
+/* עוד – one flat list: rows on the ground, an icon square in the surface colour, groups split by space only */
+.more-list { gap: 0; margin: 0 0 18px; }
+.more-list .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 9px 0; gap: 14px; }
+.more-list .item .art { width: 48px; height: 48px; border-radius: 14px; background: var(--s-surface2); border: 0; }
+.more-list .item > span:last-child { color: var(--s-dim); }
+.more-about { background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px 0 0 !important; margin-top: 8px !important; }
+.more-about h2 { font-size: var(--fs-lead); font-weight: 800; }
+.more-about .about-rights { border: 0; padding-top: 0; }
