@@ -495,3 +495,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .gal-ov .gp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 0; box-shadow: 0 2px 8px rgb(var(--c-shade) / .35); }
 .gal-ov .gp-knob:not([data-st=yes]):not([data-st=no]) { background: var(--s-surface2); color: var(--text); }
 .gal-ov .gp-knob[data-st=yes], .gal-ov .gp-knob[data-st=no] { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+/* the chords row (with ⛶) stays at the top of the sheet while the words scroll under it */
+.song-modal .sm-card[data-lyricscard] > .sm-lbar { position: sticky; top: -20px; z-index: 4; margin: -16px -20px 0; padding: 16px 20px 10px;
+  background: var(--s-surface); border-radius: 26px 26px 0 0; }
