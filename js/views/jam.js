@@ -148,13 +148,8 @@ export async function renderJam(el, _p, query) {
       <div class="ns-hd"><button class="ns-art" data-spin aria-label="נגן / עצור">${songArt(now, 'lg')}</button>
         <div class="grow ns-tt"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted" data-open="${now.id}">${esc(now.artist)}</div>
           <div class="ns-rate">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
+        <button class="btn primary ns-next" data-next>✅<span>לשיר הבא</span></button>
       </div>
-      <div class="seg ns-tabs">
-        <button type="button" data-nowtab="ly" data-open="${now.id}">מילים</button>
-        <button type="button" data-nowtab="ma" data-open="${now.id}">מאשאפ</button>
-        <button type="button" class="${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>${recFmt(recSecs())}</span>' : 'הקלט'}</button>
-      </div>
-      <button class="btn primary big block ns-next" data-next>✅ לשיר הבא</button>
       ${queue.length ? `<div class="muted small ns-upnext">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>
 
@@ -255,7 +250,7 @@ export async function renderJam(el, _p, query) {
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
       if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) { nowCard.style.setProperty('--spot', c); nowCard.style.setProperty('--tint', c); } });
-      fitViz(nowCard); startViz(); // the faint equalizer along the card's bottom, moving while the song plays
+      fitViz(nowCard, '.ns-rate'); startViz(); // the faint equalizer along the card's bottom, moving while the song plays
     }
   }
 

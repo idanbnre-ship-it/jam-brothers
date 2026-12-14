@@ -9,8 +9,8 @@ let raf = 0;
 export const vizMarkup = () => `<span class="now-viz" aria-hidden="true">${'<span><i></i></span>'.repeat(40)}</span>`;
 
 /** Add the bars to the card (last, behind everything). Height: from the card's bottom to 8px above the "next song" button; follows layout changes. */
-export function fitViz(card) {
-  const btn = card.querySelector('[data-next]');
+export function fitViz(card, top = '[data-next]') {
+  const btn = card.querySelector(top);
   if (!btn) return;
   if (!card.querySelector('.now-viz')) card.insertAdjacentHTML('beforeend', vizMarkup());
   const v = card.querySelector('.now-viz');

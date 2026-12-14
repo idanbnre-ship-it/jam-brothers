@@ -281,7 +281,17 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .seg.ns-tabs { margin: 12px 0 0; gap: 6px; }
 .seg.ns-tabs > button { padding: 9px 13px; background: var(--s-surface2); }
 .seg.ns-tabs > button.rec-on { color: var(--rec); }
-.ns-next { margin-top: 12px; }
+.ns-next { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 76px; min-height: 76px; padding: 8px 6px; border-radius: 20px; font-size: var(--fs-small); font-weight: 800; line-height: 1.1; text-align: center; white-space: normal; }
+.ns-next .hi { width: 24px; height: 24px; }
+.now-card.ns .ns-upnext { margin-top: 12px; }
+/* small phones: the cover, the stars and "next song" shrink a little so the title column keeps room */
+@media (max-width: 374px) {
+  .ns-hd { gap: 10px; }
+  .ns-art .art.lg { width: 68px; height: 68px; }
+  .ns-next { width: 64px; min-height: 64px; border-radius: 18px; }
+  .ns-rate .stars button { min-width: 0; padding: 10px 2px; font-size: var(--fs-body); }
+}
 .ns-upnext { margin-top: 8px; }
 .now-card.grow-ghost { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none; isolation: auto; }
 .now-card.grow-ghost::before, .now-card.grow-ghost::after { display: none; }
