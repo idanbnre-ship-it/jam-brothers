@@ -8,7 +8,10 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 let refresher = () => {};
 export const setRefresher = (fn) => { refresher = fn; };
-export const refresh = () => refresher();
+// a redraw while a full-screen search is open would replace the page under it and close it mid-use
+// (lyrics found for a song just added with ＋ used to do that): it waits until the search closes
+let refreshLater = false;
+export const refresh = () => { if (document.body.classList.contains('search-open')) { refreshLater = true; return; } return refresher(); };
 
 export function toast(msg) {
   const t = $('#toast');
@@ -278,6 +281,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     input.blur();
     settle();
     opts.onClose?.();
+    if (refreshLater) { refreshLater = false; setTimeout(refresh, 0); }
   };
   input.addEventListener('focus', open);
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeList(); close(); } });

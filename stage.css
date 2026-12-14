@@ -649,3 +649,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* songs, nothing matches: "נקה עבורי פילטרים פעילים ונסה שוב" under the search button */
 .empty .empty-unf { margin: 14px 0 0; font-size: var(--fs-small); }
 .empty .empty-unf .linkish { padding: 0; }
+
+/* search ＋: a clearly wide tap zone, the whole row height and the row last 88px */
+.result .r-add::after { width: 88px; }
