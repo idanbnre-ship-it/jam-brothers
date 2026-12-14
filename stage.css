@@ -645,3 +645,13 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal.has-wash.has-pal .sm-hd::before {
   background: radial-gradient(45% 45% at var(--pal1-at), var(--pal1), transparent 75%), radial-gradient(40% 40% at var(--pal2-at), var(--pal2), transparent 75%), var(--cov) center / cover;
   filter: blur(36px) saturate(1.6) brightness(var(--wash-dim, 1.05)); opacity: .85; }
+/* …and drifts very slowly: the blurred cover and its glows sway, breathe and turn a little (transform only: no repaint) */
+.song-modal.has-wash.has-pal .sm-hd::before { animation: washDrift 26s ease-in-out infinite alternate; will-change: transform; }
+.song-modal.has-wash.has-pal .sm-hd.spot-in::before { animation: cgIn .8s ease both, washDrift 26s ease-in-out .8s infinite alternate; }
+@keyframes washDrift {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  35% { transform: translate(-14px, 8px) scale(1.06) rotate(-2deg); }
+  70% { transform: translate(10px, -6px) scale(1.03) rotate(2.5deg); }
+  100% { transform: translate(-6px, 10px) scale(1.08) rotate(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) { .song-modal.has-wash.has-pal .sm-hd::before, .song-modal.has-wash.has-pal .sm-hd.spot-in::before { animation: none; } }
