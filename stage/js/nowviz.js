@@ -52,6 +52,16 @@ function tick(t) {
 
 const tints = new Map();
 /** The cover's main colour (saturation-weighted average), or null when it can't be read (no CORS). */
+/** a cover's colour as a glow: same hue, brighter and more saturated (a grey cover stays grey) */
+export function glowOf(rgb) {
+  const [r, g, b] = (rgb.match(/\d+/g) || [0, 0, 0]).map((n) => n / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return `hsl(${Math.round(h)} ${Math.round(s < 0.08 ? s * 100 : Math.min(80, s * 180 + 30))}% 50%)`;
+}
+
 export function coverTint(url) {
   if (!url) return Promise.resolve(null);
   if (tints.has(url)) return tints.get(url);
