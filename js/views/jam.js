@@ -148,9 +148,8 @@ export async function renderJam(el, _p, query) {
       <div class="ns-hd"><button class="ns-art" data-spin aria-label="נגן / עצור">${songArt(now, 'lg')}</button>
         <div class="grow ns-tt"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted" data-open="${now.id}">${esc(now.artist)}</div>
           <div class="ns-rate">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
-        <button class="btn primary ns-next" data-next>✅<span>לשיר הבא</span></button>
       </div>
-      ${queue.length ? `<div class="muted small ns-upnext">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
+      <div class="ns-foot"><div class="muted small grow ns-upnext">${queue.length ? `הבא בתור: <b>${esc(queue[0].s.title)}</b>` : ''}</div><button class="btn primary ns-next" data-next>✅ לשיר הבא</button></div>
     </div>
 
     ${queue.length ? '' : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים אחר כך?</div>
