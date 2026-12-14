@@ -615,3 +615,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal.has-wash .sm-hd.spot-in::before { animation: cgIn .8s ease both; }
 .song-modal.has-wash .sm-id .art.lg { box-shadow: 0 14px 34px rgb(var(--c-shade) / .5); }
 .song-modal.has-wash .sm-tt .muted { color: rgb(var(--c-over) / .78); }
+/* song card: tabs a little closer to the cover; the words sit on a milky surface like the tab track (no darker strip
+   behind the chords row – the row is clear, only ⛶ floats once the words scroll) */
+.song-modal .sm-tabrow { margin-top: 12px; }
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: rgb(var(--c-over) / .07) !important; }
+.song-modal .sm-card[data-lyricscard] > .sm-lbar { background: transparent; }
