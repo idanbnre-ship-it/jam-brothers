@@ -1,5 +1,6 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
+import { coverTint } from '../nowviz.js';
 import * as db from '../db.js';
 import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
@@ -216,7 +217,9 @@ export async function openSong(id, opts = {}) {
       <button class="btn sm-nb" data-nav="1" aria-label="השיר הבא" ${idx === list.length - 1 ? 'disabled' : ''}>←</button></div>` : '<button class="btn block" data-close>סגור</button>'}</div>`, (m, close) => {
     m.classList.add('song-modal');
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
-    const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash'); };
+    const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
+      // stage side version: the cover's own colour lights the spot behind it
+      coverTint(url).then((c) => { if (c) m.style.setProperty('--spot', c); }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
