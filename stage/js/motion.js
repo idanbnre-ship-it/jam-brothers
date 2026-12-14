@@ -321,7 +321,7 @@ export function growFromCard(card, wrap) {
     const g = document.createElement('div');
     g.className = c.className + ' grow-ghost';
     g.setAttribute('aria-hidden', 'true');
-    for (const el of c.querySelectorAll(':scope > .ns-top, :scope > .ns-foot')) {
+    for (const el of c.querySelectorAll(':scope > .ns-top, :scope > .ns-foot, :scope > .ns-upnext')) {
       const r = el.getBoundingClientRect(), k = el.cloneNode(true);
       Object.assign(k.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
       g.appendChild(k);
