@@ -7,6 +7,7 @@ import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, s
 import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
 import { renderSheet, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
+import { coverTint } from '../nowviz.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
@@ -214,7 +215,9 @@ export async function openSong(id, opts = {}) {
       <button class="btn sm-nb" data-nav="1" aria-label="השיר הבא" ${idx === list.length - 1 ? 'disabled' : ''}>←</button></div>` : '<button class="btn block" data-close>סגור</button>'}</div>`, (m, close) => {
     m.classList.add('song-modal');
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
-    const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash'); };
+    const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
+      // the whole sheet takes the cover's own colour (music side version)
+      coverTint(url).then((c) => { if (c) { m.style.setProperty('--tint', c); m.classList.add('has-tint'); } }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {

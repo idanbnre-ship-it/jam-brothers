@@ -1,0 +1,99 @@
+/* ===== Music side version: a layer over styles.css, in the spirit of a music player app =====
+   Idea: the music leads. Lists are plain rows on a quiet ground (no cards, hairline rules);
+   a song's sheet takes the cover's own colour; lyrics are big and bold; buttons are soft
+   translucent capsules over that colour; the one loud thing is the amber jam action. */
+
+:root {
+  --m-ground: #0f0b16;
+  --m-rule: rgb(var(--c-over) / .09);
+  --m-soft: rgb(var(--c-over) / .12);
+  --m-soft-hi: rgb(var(--c-over) / .2);
+  --m-dim: rgb(var(--c-over) / .58);
+}
+
+/* ---------- a quiet ground: no stage lights behind lists ---------- */
+html, body { background: var(--m-ground); }
+body::before { opacity: .35; }
+
+/* ---------- top bar: the large title sits on the ground ---------- */
+.topbar { background: rgb(15 11 22 / .86); border-bottom: 1px solid transparent; }
+.topbar h1 { font-family: var(--font-body); font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+.icon-btn { background: var(--m-soft); border: 0; border-radius: 50%; }
+
+/* ---------- segmented tabs: a soft track, the chosen tab a lighter capsule ---------- */
+.seg { background: var(--m-soft); border: 0; border-radius: 999px; padding: 3px; }
+.seg > a, .seg > button { border-radius: 999px; opacity: 1; color: var(--m-dim); font-weight: 600; }
+.seg > a.on, .seg > button.on { color: var(--text); font-weight: 700; }
+.seg-pill { border-radius: 999px; background: var(--m-soft-hi); box-shadow: none; }
+
+/* ---------- songs action bar: a search field and two round buttons ---------- */
+.song-bar::before { background: rgb(15 11 22 / .9); border-bottom: 0; }
+.song-bar.stuck { box-shadow: 0 1px 0 var(--m-rule); }
+.sb-field { background: var(--m-soft); border: 0; border-radius: 12px; height: 40px; }
+.sb-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-soft); }
+.sb-btn.sb-add { box-shadow: none; border: 0; }
+.sb-menu { background: #221a30; border: 0; border-radius: 18px; }
+
+/* ---------- the list: plain rows, a hairline under each, from the text's start ---------- */
+.list { gap: 0 !important; }
+.list .swipe { border-radius: 0; }
+.song-row.item { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 9px 0; gap: 12px; position: relative; min-height: 72px; }
+.song-row.item::after { content: ''; position: absolute; bottom: 0; inset-inline-start: 68px; inset-inline-end: 0; height: 1px; background: var(--m-rule); }
+.song-row .art { width: 56px !important; height: 56px !important; border-radius: 6px !important; margin: 0 !important; align-self: center; }
+.song-row .t { font-size: 17px; font-weight: 600; }
+.song-row .s { color: var(--m-dim); font-size: 14px; }
+.song-row .stars { opacity: .85; }
+.song-row .x { background: none !important; border: 0 !important; color: var(--m-dim); }
+.sb-count { color: var(--m-dim); }
+
+/* ---------- tab bar: one soft floating capsule ---------- */
+.tabbar { background: transparent; border-top: 0; padding: 6px 18px calc(env(safe-area-inset-bottom) + 10px);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tabbar::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 2px 12px calc(env(safe-area-inset-bottom) + 4px);
+  border-radius: 34px; background: rgb(38 31 52 / .82); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: 0 8px 24px rgb(var(--c-shade) / .5); }
+.tab-pill { border-radius: 28px; background: var(--m-soft); }
+.tabbar a.tab-jam > span { box-shadow: 0 4px 0 var(--accent-edge), 0 10px 20px rgb(var(--c-accent) / .3); }
+.tabbar a.tab-jam.press > span { box-shadow: 0 1px 0 var(--accent-edge); }
+.tabbar a.tab-jam.active > span { box-shadow: 0 4px 0 var(--accent-edge), 0 0 0 3px rgb(var(--c-accent) / .35); }
+
+/* ---------- the song sheet takes the cover's colour ---------- */
+.song-modal.has-tint {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 58%, #0d0912), color-mix(in srgb, var(--tint) 34%, #0d0912));
+  border: 0; border-radius: 14px 14px 0 0; }
+.song-modal.has-tint::before, .song-modal.has-tint::after { display: none; }
+.song-modal.has-tint .sm-hd, .song-modal.has-tint .sm-foot { background: transparent; box-shadow: none; border: 0; }
+.song-modal.has-tint .sm-foot { border-top: 0; }
+.song-modal.has-tint .sm-grip { background: rgb(var(--c-over) / .35); }
+.song-modal.has-tint .sm-art .art { border-radius: 8px; box-shadow: 0 8px 20px rgb(var(--c-shade) / .35); }
+.song-modal.has-tint h2 { font-weight: 700; }
+.song-modal.has-tint .sm-tt .muted { color: rgb(var(--c-over) / .62); }
+.song-modal.has-tint .modal-close { background: var(--m-soft); border: 0; }
+/* buttons: soft capsules of white over the colour, no edges, no shadows */
+.song-modal.has-tint .sm-acts .btn, .song-modal.has-tint .sm-foot .btn, .song-modal.has-tint .sm-heart {
+  background: var(--m-soft) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--text); }
+.song-modal.has-tint .sm-acts .btn.on { background: rgb(var(--c-over) / .85) !important; color: var(--ink-dark); }
+.song-modal.has-tint .sm-tabs { background: rgb(var(--c-shade) / .16); }
+/* lyrics: no card, big bold lines straight on the colour */
+.song-modal.has-tint .sm-card { background: transparent !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-inline: 4px; }
+.song-modal.has-tint .sm-sheet .sl.ly { font-family: var(--font-body); font-size: 25px; font-weight: 800; line-height: 1.3; color: var(--text); letter-spacing: -.005em; }
+.song-modal.has-tint .sm-sheet .sl.gap { height: .7em; }
+.song-modal.has-tint .sm-sheet .sl.ch { font-size: 17px; color: var(--accent-pale); }
+.song-modal.has-tint .sm-lbar .btn, .song-modal.has-tint .sm-tg { background: var(--m-soft); border: 0; box-shadow: none; }
+
+/* rows stay compact: the stars share the artist's line, at its far end */
+.song-row .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline-end: 96px; }
+.song-row .stars { grid-row: 2; justify-self: end; margin-top: 0; opacity: .8; }
+.song-row .stars button { font-size: 13px; padding: 0 1px; min-height: 28px; }
+.song-row .stars .hi, .song-row .stars svg { width: 15px; height: 15px; }
+.song-row > .art { grid-row: 1 / span 2; }
+.song-row > button { grid-row: 1 / span 2; }
+
+/* the sheet's colour: the cover's hue at a fixed, deep lightness, a little richer than the cover */
+.song-modal.has-tint {
+  background: linear-gradient(180deg, oklch(from var(--tint) .44 calc(c * 1.6 + .02) h), oklch(from var(--tint) .27 calc(c * 1.3 + .01) h)); }
+.song-modal.has-tint .sm-tg { background: none !important; }
+.song-row .s { padding-inline-end: 96px; }
+.song-row .stars button { min-width: 18px; width: 18px; }
+.song-modal.has-tint .sm-tg { color: rgb(var(--c-over) / .78); }
