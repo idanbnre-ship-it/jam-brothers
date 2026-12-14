@@ -161,21 +161,19 @@ export async function renderJam(el, _p, query) {
       ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>
 
-    ${queue.length ? '' : `<div class="card"><h2>🎶 מה מנגנים אחר כך?</h2>
-      <div class="row nowrap"><button class="btn big grow" data-random>🎲 תגריל שיר</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
-      <div class="muted small center" style="margin-top:10px">או פשוט חפש והוסף לתור ⬇️</div>
+    ${queue.length ? '' : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים אחר כך?</div>
+      <div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מהגלריה או מפלייליסט, או חפשו שיר למטה ⬇️</div>
+      <div class="row nowrap now-pick3"><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
     </div>`}` : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים?</div>
       ${queue.length ? `<div class="next-preview" data-open="${queue[0].s.id}">${songArt(queue[0].s, 'lg')}
           <div class="np-text"><div class="np-label">ראשון בתור</div><div class="np-title">${esc(queue[0].s.title)}</div><div class="muted np-artist">${esc(queue[0].s.artist)}</div></div>
-          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button></div>
-        <div class="or-sep"><span>או</span></div>`
-        : '<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מהגלריה או מפלייליסט, או חפשו שיר למטה ⬇️</div>'}
-      <div class="row nowrap now-pick3"><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
+          <button class="np-play" data-next aria-label="נגן עכשיו" title="נגן עכשיו"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 6.6v10.8a1.1 1.1 0 0 0 1.68.93l8.55-5.4a1.1 1.1 0 0 0 0-1.86L9.68 5.67A1.1 1.1 0 0 0 8 6.6z" fill="currentColor"/></svg></button></div>`
+        : `<div class="muted small" style="margin:4px 0 12px">התור ריק. הגרילו, בחרו מהגלריה או מפלייליסט, או חפשו שיר למטה ⬇️</div>
+      <div class="row nowrap now-pick3"><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>`}
     </div>`}
 
-    <div class="card"><h2>⏭️ הבאים בתור (${queue.length})</h2>
+    <div class="card"><h2 class="q-hd">⏭️ הבאים בתור (${queue.length})${queue.length ? '<button type="button" class="q-add" data-addmenu aria-haspopup="menu">＋ הוסף</button>' : ''}</h2>
       <div data-search style="margin-bottom:10px"></div>
-      ${now && queue.length ? '<div class="queue-tools"><button class="btn small" data-random>🎲 הגרל לתור</button><button class="btn small" data-frompl>📜 מפלייליסט</button></div>' : ''}
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}" data-sid="${q.s.id}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
@@ -486,6 +484,7 @@ export async function renderJam(el, _p, query) {
     }
     if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
     if (q('[data-pmore]')) { e.stopPropagation(); return playedMenu(q('[data-pmore]')); }
+    if (q('[data-addmenu]')) { e.stopPropagation(); return addMenu(q('[data-addmenu]')); }
     if (q('[data-pickbtn]')) { el.querySelector(`[data-pick="${q('[data-pickbtn]').dataset.pickbtn}"]`)?.click(); return; }
     if (q('[data-di]')) {
       const list = d.media.filter((m) => m.blob).map((m) => ({ ...m, inDraft: true })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -554,7 +553,31 @@ export async function renderJam(el, _p, query) {
   // "⋮" on a played song: back to the queue, or delete
   let menu = null;
   const closeMenu = () => { menu?.remove(); menu = null; document.removeEventListener('pointerdown', outside, true); };
-  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore]')) closeMenu(); };
+  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore], [data-addmenu]')) closeMenu(); };
+  // "＋ הוסף" beside "הבאים בתור": the three ways to add songs, once the queue has songs
+  function addMenu(btn) {
+    const wasOpen = menu?.dataset.i === 'add';
+    closeMenu();
+    if (wasOpen) return;
+    menu = document.createElement('div');
+    menu.className = 'pop-menu'; menu.setAttribute('role', 'menu'); menu.dataset.i = 'add';
+    menu.innerHTML = '<button role="menuitem" data-aact="random">🎲 תגריל</button><button role="menuitem" data-aact="gal">🖼 מגלריה</button><button role="menuitem" data-aact="pl">📜 מפלייליסט</button>';
+    document.getElementById('scroller').appendChild(menu);
+    const r = btn.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
+    const top = r.bottom + 6 + mh > window.innerHeight - 80 ? r.top - mh - 6 : r.bottom + 6;
+    menu.style.top = `${Math.max(8, top) + getY()}px`;
+    // hangs from the button's start (right) edge and grows to the left; the button sits at the row's far left,
+    // so when that would leave the screen it aligns to the button's left edge instead
+    menu.style.left = `${r.right - mw >= 8 ? r.right - mw : Math.max(8, Math.min(r.left, window.innerWidth - mw - 8))}px`;
+    document.addEventListener('pointerdown', outside, true);
+    menu.onclick = (ev) => {
+      const b = ev.target.closest('[data-aact]'); if (!b) return;
+      closeMenu();
+      const k = b.dataset.aact;
+      if (k === 'random') randomPick(); else if (k === 'pl') fromPlaylist();
+      else el.querySelector('[data-search] [data-gallery]')?.click();
+    };
+  }
   function playedMenu(btn) {
     const i = +btn.dataset.pmore;
     const wasOpen = menu?.dataset.i === String(i);

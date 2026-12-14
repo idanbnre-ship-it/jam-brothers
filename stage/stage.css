@@ -241,3 +241,10 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .top-li:active { opacity: .7; }
 .hero.hero-big .hb-top { min-height: 30px; }
 .hero-big small.hb-line, .hb-live > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ג׳אם – תגריל · מגלריה · מפלייליסט: big flat tiles while the queue is empty, "＋ הוסף" beside "הבאים בתור" once it has songs */
+.now-pick3 .btn { border: 0; background: var(--s-surface2); box-shadow: none; padding: 14px 4px; }
+.now-pick3 .btn:active { background: var(--s-surface); }
+.q-hd .q-add { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px; border: 0; border-radius: 99px;
+  background: rgb(var(--c-accent) / .14); color: var(--accent); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+.q-hd .q-add:active { transform: scale(.96); }
