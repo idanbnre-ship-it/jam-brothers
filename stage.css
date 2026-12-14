@@ -345,3 +345,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .tb-live { height: 40px; border-radius: 999px; padding-inline: 14px; }
 .topbar.slot-on .tb-live { padding-inline: 0; width: 40px; justify-content: center; }
 .topbar.slot-on .tb-live-l { display: none; }
+/* the info button sits beside ✕ at the top of the now card, the same size and look */
+.ns-top .ns-info { width: 40px; height: 40px; background: rgb(var(--c-over) / .08); margin-inline-start: 6px; }
+.ns-top .ns-info .hi { width: 20px; height: 20px; }
