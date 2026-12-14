@@ -440,9 +440,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-sheet .sl.hd { font-size: var(--fs-caption); font-weight: 800; color: var(--accent); letter-spacing: .02em; margin-top: 10px; }
 /* the floating ⛶: the size of the row's ⋯, round, with a ring of the words' surface so lines pass cleanly behind it,
    and room under the last line so the end of the song is never hidden */
-.song-modal .sm-fab { width: 48px; height: 48px; border-radius: 50%;
+.song-modal .sm-fab { width: 48px; height: 48px; border-radius: 16px;
   box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); }
 .song-modal .sm-fab svg { width: 20px; height: 20px; }
 .song-modal .sm-fab:active { box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 72px; }
 .song-modal .sm-fabwrap { padding-inline-end: 14px; }
+@media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
