@@ -250,6 +250,8 @@ export async function renderJam(el, _p, query) {
     setupDrag(el.querySelector('[data-queue]'));
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
+      // v5's colours: the cover itself, blurred and saturated, fills the card behind a dark veil (see .now-card.ns.cg)
+      if (now.artwork) { nowCard.style.setProperty('--cover', `url('${artSize(now.artwork, 300)}')`); nowCard.classList.add('cg'); }
       if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) { nowCard.style.setProperty('--spot', glowOf(c)); nowCard.style.setProperty('--tint', c); if (glowFor !== now.id) { glowFor = now.id; nowCard.classList.add('spot-in'); } } });
       fitViz(nowCard, '.ns-rate'); startViz(); // the faint equalizer along the card's bottom, moving while the song plays
     }
