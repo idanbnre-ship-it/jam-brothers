@@ -336,8 +336,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* ===== Splash: a 9:16 stage (full screen on a phone, centred on desktop) over the music background.
    Layers: bg 1 · warm glow 2 · ring 3 · the two characters, masked to the ring's inner circle 4 · logo 5.
    It waits for its images (max 1.5s), then plays: bg zoom 0s · logo .32s · ring + glow .58s ·
-   singer .92s, guitarist .98s · idle sway from 1.55s. The inline script in index.html runs it.
-   Layer 4 is no longer a round mask: see .sp-cast. */
+   both characters .92s · two breaths from 1.6s. The inline script in index.html runs it.
+   Layer 4 is not a round mask: see .sp-cast. */
 #splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--splash-night); transition: opacity .35s ease; cursor: pointer; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #splash img { display: block; user-select: none; -webkit-user-drag: none; }
@@ -348,19 +348,14 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-glow { z-index: 2; width: 66%; aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, rgb(var(--c-glow) / .7) 0, rgb(var(--c-glow) / .32) 42%, rgb(var(--c-glow) / 0) 70%); }
 .sp-ring { z-index: 3; width: 72%; height: auto; }
-/* The characters break out of the ring like a badge: everything above a line a little under the ring's centre shows
-   (heads over the ring top, mic and guitar past its sides); below it, the bodies are cut by the ring's inner circle
-   (85.6% of the ring image, so radius 30.8% of the stage width), behind the logo. Sizes are in stage widths (cqw). */
+/* The characters break out of the ring like a badge: heads over the ring top, mic and guitar past its sides, hands
+   whole. Only the flat bottom edge of the picture is hidden, by a soft fade that ends behind the logo.
+   One picture for both, so nothing can open a seam between them. Sizes are in stage widths (cqw). */
 .sp-stage { container-type: inline-size; }
 .sp-cast { z-index: 4; inset: 0; translate: none; left: 0; top: 0;
-  -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 30.4cqw, transparent 30.6cqw), linear-gradient(#000 calc(40% + 11cqw), transparent calc(40% + 21cqw));
-  mask-image: radial-gradient(circle at 50% 40%, #000 30.4cqw, transparent 30.6cqw), linear-gradient(#000 calc(40% + 11cqw), transparent calc(40% + 21cqw)); }
-.sp-group { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; aspect-ratio: 747 / 549; translate: -50% 0; }
-.sp-ch { position: absolute; top: 0; height: 100%; }
-.sp-ch.l { inset-inline-start: 0; width: 45.515%; }
-.sp-ch.r { inset-inline-start: 45.515%; width: 54.485%; top: -2.5%; } /* the guitarist stands a little higher */
-.sp-group { direction: ltr; } /* the picture keeps its own left/right */
-.sp-ch img { width: 100%; height: 100%; transform-origin: 50% 100%; }
+  -webkit-mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw));
+  mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw)); }
+.sp-chars { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; height: auto; translate: -50% 0; transform-origin: 50% 100%; }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; height: auto; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
@@ -384,9 +379,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-logo { animation: sp-logo .6s .32s cubic-bezier(.34, 1.56, .64, 1) both; }
 #splash.go .sp-ring { animation: sp-ring .67s .58s cubic-bezier(.34, 1.45, .64, 1) both; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
-#splash.go .sp-ch { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
-#splash.go .sp-ch.r { animation-delay: .98s; }
-#splash.go .sp-ch img { animation: sp-sway 2.4s 1.55s ease-in-out infinite; }
+/* both rise together, then breathe twice and rest */
+#splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both, sp-breathe 1.3s 1.6s ease-in-out 2; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
 @keyframes sp-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.06); } }
 @keyframes sp-logo { from { opacity: 0; transform: translateY(70%) scale(.85); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
@@ -394,7 +388,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes sp-glowp { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
 @keyframes sp-pop { from { opacity: 0; transform: translateY(42%); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes sp-sway { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-1.5%) rotate(-1.2deg); } 75% { transform: translateY(-1.5%) rotate(1.2deg); } }
+@keyframes sp-breathe { 0%, 100% { transform: none; } 45% { transform: translateY(-1%) scale(1.035); } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } }
 
 /* v1.5 – backups */
