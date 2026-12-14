@@ -217,8 +217,9 @@ export async function openSong(id, opts = {}) {
     // the album art washes the top of the sheet with its colours (like the playing song in the jam)
     const wash = (url) => { m.style.setProperty('--cov', `url('${url}')`); m.classList.add('has-wash');
       // the whole sheet takes the cover's own colour (music side version)
-      coverTint(url).then((c) => { if (c) { m.style.setProperty('--tint', c); m.classList.add('has-tint'); } }); };
+      coverTint(url).then((c) => { m.style.setProperty('--tint', c || 'rgb(112 92 168)'); m.classList.add('has-tint'); }); };
     if (song.artwork) wash(artSize(song.artwork, 300));
+    else { m.style.setProperty('--tint', 'rgb(112 92 168)'); m.classList.add('has-tint'); }
     // ‹ › through the list it was opened from: the next song replaces this sheet in place
     if (nav) {
       const go = async (dir) => {

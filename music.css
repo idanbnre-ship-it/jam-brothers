@@ -97,3 +97,20 @@ body::before { opacity: .35; }
 .song-row .s { padding-inline-end: 96px; }
 .song-row .stars button { min-width: 18px; width: 18px; }
 .song-modal.has-tint .sm-tg { color: rgb(var(--c-over) / .78); }
+
+/* round 2: smaller buttons, lyrics that fit more words */
+.song-modal.has-tint .sm-acts { gap: 6px; margin-top: 12px; }
+.song-modal.has-tint .sm-acts .btn { min-height: 38px; height: 38px; font-size: var(--fs-body); padding-block: 0; }
+.song-modal.has-tint .sm-ico { width: 38px; min-width: 38px; }
+.song-modal.has-tint .sm-heart { width: 38px; height: 38px; }
+.song-modal.has-tint .sm-heart .hi { width: 19px; height: 19px; }
+.song-modal.has-tint .sm-tabs { margin: 2px 0 6px; padding: 2px; }
+.song-modal.has-tint .sm-tabs button { padding-block: 6px; }
+.song-modal.has-tint .sm-ch .sm-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; border-radius: 50%; }
+.song-modal.has-tint .sm-foot .btn { min-height: 40px; padding-block: 6px; }
+.song-modal.has-tint .sm-nav .sm-nb { width: 46px; }
+/* lyrics: bold but reading-size; with chords on, the mono font stays so chords line up over their words */
+.song-modal.has-tint .sm-sheet .sl.ly { font-size: 19px; font-weight: 700; line-height: 1.45; }
+.song-modal.has-tint .sm-sheet:has(.sl.ch) .sl.ly { font-family: var(--font-mono-rtl); font-size: var(--fs-body); font-weight: 500; line-height: 1.5; }
+.song-modal.has-tint .sm-sheet:has(.sl.ch)[dir="ltr"] .sl.ly { font-family: var(--font-mono); }
+.song-modal.has-tint .sm-sheet .sl.hd { color: rgb(var(--c-over) / .6); font-size: var(--fs-small); }
