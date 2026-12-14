@@ -99,25 +99,19 @@ body::before { display: none; }
 .song-modal .sm-hd, .song-modal.has-wash .sm-hd { box-shadow: none; padding-top: 8px; }
 .song-modal .sm-hd::after { display: none; }
 /* the spot: a soft ellipse of the cover's colour, fading into the ground */
-.song-modal .sm-hd::before, .song-modal.has-wash .sm-hd::before { display: block; content: ''; position: absolute; inset: 0 0 auto; height: 300px; clip-path: none; filter: none; opacity: 1;
-  background: radial-gradient(60% 55% at 50% 34%, color-mix(in srgb, var(--spot, var(--violet-deep)) 72%, transparent), transparent 70%);
+.song-modal .sm-hd::before, .song-modal.has-wash .sm-hd::before { display: block; content: ''; position: absolute; inset: 0 0 auto; height: 240px; clip-path: none; filter: none; opacity: 1;
+  background: radial-gradient(70% 90% at var(--spot-x, 85%) 35%, color-mix(in srgb, var(--spot, var(--violet-deep)) 40%, transparent), transparent 70%);
   z-index: -1; pointer-events: none; }
 .sm-grip { background: rgb(var(--c-over) / .22); }
 
-/* the cover leads, centred; title and stars under it, the heart at the far end of the title row */
-.sm-id { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; gap: 4px 10px; }
-.sm-id .sm-art { grid-column: 1 / -1; justify-self: center; margin: 4px 0 10px; }
-.sm-id .art.lg { width: 152px; height: 152px; border-radius: 22px; box-shadow: 0 18px 40px -12px rgb(var(--c-shade) / .75); }
-.sm-id .r-pv { border-radius: 25px; }
-.sm-id .r-pv .art { border-radius: 22px; }
-.sm-tt { grid-column: 2; text-align: center; }
-.sm-tt h2 { font-size: var(--fs-heading); font-weight: 800; }
-.sm-tt .muted { color: var(--s-dim); margin-top: 2px; }
-.sm-rate { display: flex; justify-content: center; margin-top: 6px; }
-.sm-heart { grid-column: 3; grid-row: 2; align-self: start; background: var(--s-surface); border: 0; }
+/* the header keeps the original layout (cover at the start, title and stars beside it, the heart at the end), flat */
+.sm-tt h2 { font-weight: 800; }
+.sm-tt .muted { color: var(--s-dim); }
+.sm-heart { background: var(--s-surface); border: 0; }
 .sm-heart.on { background: rgb(var(--c-rec) / .16); border: 0; }
 
 /* actions: flat pills on the surface, no edges, no shadows */
+:root[dir="ltr"] .song-modal { --spot-x: 15%; }
 .sm-acts { margin-top: 14px; }
 .song-modal .sm-acts .btn, .song-modal .sm-foot .btn, .song-modal .sm-ch .btn:not(.primary) {
   background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px;
