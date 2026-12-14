@@ -580,3 +580,14 @@ body[data-tab="jam"] #btn-settings { display: none; }
   .modal:not(.song-modal) > :nth-child(n+5) { animation-delay: .27s; }
   @keyframes sheetPart { from { opacity: 0; transform: translateY(14px); } }
 }
+/* now playing: the same cover light as the song card – a round glow of the cover's (brightened) colour around the
+   cover, and a shadow of that colour under it – so growing the card into the song card keeps one light */
+.now-card.ns::before { height: 300px;
+  background: radial-gradient(circle 200px at var(--glow-x, calc(100% - 56px)) 82px,
+    color-mix(in srgb, var(--spot, var(--violet-deep)) 50%, transparent),
+    color-mix(in srgb, var(--spot, var(--violet-deep)) 14%, transparent) 50%, transparent); }
+:root[dir="ltr"] .now-card.ns { --glow-x: 56px; }
+.now-card.ns { isolation: isolate; overflow: hidden; }
+.ns-art .art.lg { box-shadow: 0 12px 30px color-mix(in srgb, var(--spot, var(--violet-deep)) 55%, transparent), 0 2px 8px rgb(var(--c-shade) / .4); }
+.now-card.ns.spot-in::before { transform-origin: var(--glow-x, calc(100% - 56px)) 82px; animation: spotIn 1s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .now-card.ns.spot-in::before { animation: none; } }

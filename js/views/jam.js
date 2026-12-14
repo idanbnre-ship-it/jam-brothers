@@ -8,7 +8,7 @@ import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
-import { coverTint, fitViz, startViz } from '../nowviz.js';
+import { coverTint, glowOf, fitViz, startViz } from '../nowviz.js';
 import { searching, onLyricsJob, LS_ICON } from '../autolyrics.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { setTopSlot, artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
@@ -30,6 +30,7 @@ const SHORT_MIN = 10; // a jam open less than this can be closed without saving 
 /** Now-playing cover: playing (breathing halo + equalizer) ↔ paused. */
 function spin(card, on) { card.classList.toggle('playing', on); }
 
+let glowFor = ''; // the song whose cover light last spilled in (a redraw of the same song doesn't replay it)
 export async function renderJam(el, _p, query) {
   const tabs = (past, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
   if (query.get('tab') === 'past') {
@@ -249,7 +250,7 @@ export async function renderJam(el, _p, query) {
     setupDrag(el.querySelector('[data-queue]'));
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
-      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) { nowCard.style.setProperty('--spot', c); nowCard.style.setProperty('--tint', c); } });
+      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) { nowCard.style.setProperty('--spot', glowOf(c)); nowCard.style.setProperty('--tint', c); if (glowFor !== now.id) { glowFor = now.id; nowCard.classList.add('spot-in'); } } });
       fitViz(nowCard, '.ns-rate'); startViz(); // the faint equalizer along the card's bottom, moving while the song plays
     }
   }

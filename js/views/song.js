@@ -1,6 +1,6 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
-import { coverTint } from '../nowviz.js';
+import { coverTint, glowOf } from '../nowviz.js';
 import { growFromCard } from '../motion.js';
 import * as db from '../db.js';
 import { autoScroll } from '../autoscroll.js';
@@ -15,16 +15,6 @@ import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } fro
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
-
-/** The cover's colour made into a light: same hue, livelier and mid-bright (a grey cover stays grey). */
-function glowOf(rgb) {
-  const [r, g, b] = (rgb.match(/\d+/g) || [0, 0, 0]).map((n) => n / 255);
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  let h = 0;
-  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; }
-  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-  return `hsl(${Math.round(h)} ${Math.round(s < 0.08 ? s * 100 : Math.min(80, s * 180 + 30))}% 50%)`;
-}
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
