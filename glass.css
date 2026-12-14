@@ -1,0 +1,112 @@
+/* ===== Glass side version: a layer over styles.css =====
+   Rules (stage 1): glass only on the functional layer (bars, tabs, floating controls, sheets, menus, toast);
+   content (rows, cards, lyrics) stays opaque. Every glass surface has a solid fallback for
+   "reduce transparency" and "increase contrast". */
+
+:root {
+  --g-tint: rgb(var(--c-bg2) / .36);
+  --g-sheen: linear-gradient(180deg, rgb(var(--c-over) / .14), rgb(var(--c-over) / .03) 55%, rgb(var(--c-over) / .06));
+  --g-edge: rgb(var(--c-over) / .16);
+  --g-hi: inset 0 1px 0 rgb(var(--c-over) / .28), inset 0 -1px 0 rgb(var(--c-over) / .06);
+  --g-blur: blur(22px) saturate(2.1);
+  --g-thick: rgb(var(--c-bg2) / .78);
+  --g-lift: 0 10px 30px -8px rgb(var(--c-shade) / .55);
+  /* the specular rim: light catches the top-start and bottom-end edges, like a lens */
+  --g-rim: linear-gradient(150deg, rgb(var(--c-over) / .55), rgb(var(--c-over) / .1) 32%, rgb(var(--c-over) / .03) 62%, rgb(var(--c-over) / .28)) border-box;
+}
+/* a glass control: tinted fill + sheen inside, the rim on the border */
+.seg, .sb-field, .sb-btn:not(.sb-add), .topbar .icon-btn, .topbar .tb-end > button, .pop-menu, .sb-menu, #toast, .modal-close {
+  border-color: transparent !important;
+  background: var(--g-sheen) padding-box, linear-gradient(var(--g-tint), var(--g-tint)) padding-box, var(--g-rim) !important;
+}
+
+/* ---------- top bar: clear-ish glass, the page scrolls under it and softens at its edge ---------- */
+.topbar {
+  background: linear-gradient(180deg, rgb(var(--c-night) / .8), rgb(var(--c-night) / .62));
+  -webkit-backdrop-filter: blur(30px) saturate(2.1); backdrop-filter: blur(30px) saturate(2.1);
+  border-bottom: 0;
+}
+.topbar::after { content: ''; position: absolute; inset-inline: 0; top: 100%; height: 14px; pointer-events: none;
+  background: linear-gradient(rgb(var(--c-night) / .62), transparent); }
+.topbar .icon-btn, .topbar .tb-end > button {
+  background: var(--g-sheen), var(--g-tint); border: 1px solid var(--g-edge); box-shadow: var(--g-hi); border-radius: 50%; }
+
+/* the songs action bar continues the top bar's material while stuck */
+.song-bar::before { background: linear-gradient(180deg, rgb(var(--c-night) / .62), rgb(var(--c-night) / .5));
+  -webkit-backdrop-filter: blur(30px) saturate(2.1); backdrop-filter: blur(30px) saturate(2.1); border-bottom: 0; }
+.song-bar.stuck { box-shadow: none; }
+.song-bar.stuck::after { content: ''; position: absolute; inset-inline: 0; top: 100%; height: 14px; pointer-events: none;
+  background: linear-gradient(rgb(var(--c-night) / .5), transparent); }
+.sb-field, .sb-btn:not(.sb-add) {
+  background: var(--g-sheen), var(--g-tint); border-color: var(--g-edge); box-shadow: var(--g-hi);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+.sb-field { border-radius: 23px; }
+.sb-btn { border-radius: 50%; }
+.sb-btn.sb-add { border-radius: 50%; }
+
+/* ---------- segmented tabs: a glass track, the chosen tab a lit amber capsule ---------- */
+.seg { background: var(--g-sheen), var(--g-tint); border: 1px solid var(--g-edge); box-shadow: var(--g-hi);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-radius: 999px; padding: 4px; }
+.seg > a, .seg > button, .seg-pill { border-radius: 999px; }
+.seg-pill { background: linear-gradient(180deg, rgb(var(--c-accent-bright) / .34), rgb(var(--c-accent) / .2));
+  box-shadow: inset 0 1px 0 rgb(var(--c-over) / .35), inset 0 0 0 1px rgb(var(--c-accent) / .55), 0 4px 14px rgb(var(--c-accent) / .22); }
+#top-slot .seg { border-radius: 999px; }
+
+/* ---------- tab bar: a floating glass capsule inside the frame's last row ---------- */
+.tabbar { padding: 8px 18px calc(env(safe-area-inset-bottom) + 12px); border: 0 !important; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* the capsule is drawn inside the frame's last row, so the row itself still ends at the screen's bottom */
+.tabbar::before { content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 4px 12px calc(env(safe-area-inset-bottom) + 6px); border-radius: 32px; border: 1px solid transparent;
+  background: var(--g-sheen) padding-box, linear-gradient(rgb(var(--c-bg2) / .48), rgb(var(--c-bg2) / .48)) padding-box, var(--g-rim);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); box-shadow: var(--g-hi), var(--g-lift); }
+.tab-pill { border-radius: 26px; background: rgb(var(--c-over) / .1); box-shadow: inset 0 1px 0 rgb(var(--c-over) / .16); }
+/* the jam disc keeps its amber ledge, but its ring is no longer a hole cut in the bar */
+.tabbar a.tab-jam > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 12px 22px rgb(var(--c-accent) / .38), 0 0 0 1px rgb(var(--c-over) / .12); }
+.tabbar a.tab-jam.press > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge), 0 4px 8px rgb(var(--c-accent) / .25); }
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 12px 22px rgb(var(--c-accent) / .5), 0 0 0 3px rgb(var(--c-accent) / .35); }
+/* the toast sits above the floating bar */
+#toast { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 40px); }
+
+/* ---------- sheets: regular (thicker) glass, concentric with the screen corners ---------- */
+.modal-backdrop { background: rgb(var(--c-shade) / .45); }
+.modal { border: 1px solid var(--g-edge); border-bottom: 0; border-radius: 34px 34px 0 0; box-shadow: var(--g-hi); }
+.modal:not(.song-modal) {
+  background: linear-gradient(180deg, rgb(var(--c-over) / .07), rgb(var(--c-over) / 0) 140px), rgb(var(--c-bg2) / .84);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+}
+.modal-close { background: var(--g-sheen), var(--g-tint); border-color: var(--g-edge); box-shadow: var(--g-hi); }
+
+/* ---------- menus and popovers: regular glass ---------- */
+.pop-menu, .sb-menu {
+  background: var(--g-sheen), rgb(var(--c-bg2) / .8);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); border-radius: 22px; box-shadow: var(--g-hi), 0 20px 40px -10px rgb(var(--c-shade) / .7);
+}
+
+/* ---------- toast: a glass capsule ---------- */
+#toast { background: var(--g-sheen), rgb(var(--c-bg2) / .72); color: var(--text);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); box-shadow: var(--g-hi), var(--g-lift); }
+#toast .tick circle, #toast .tick path { stroke: var(--good); }
+
+/* ---------- content stays opaque: a touch more depth so it reads under the glass bars ---------- */
+.song-row, .card { box-shadow: inset 0 1px 0 rgb(var(--c-over) / .05); }
+
+/* text-heavy glass (menus, toast) and the tab bar get a thicker tint */
+.pop-menu, .sb-menu, #toast { background: var(--g-sheen) padding-box, linear-gradient(rgb(var(--c-bg2) / .93), rgb(var(--c-bg2) / .93)) padding-box, var(--g-rim) !important; }
+.tabbar { background: transparent !important; }
+
+/* ---------- accessibility fallbacks: solid surfaces ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .song-bar::before, .tabbar::before, .modal, .pop-menu, .sb-menu, #toast, .seg, .sb-field, .sb-btn:not(.sb-add) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg2) !important; }
+}
+@media (prefers-contrast: more) {
+  .topbar, .tabbar::before, .modal, .pop-menu, .sb-menu, #toast, .seg, .sb-field, .sb-btn:not(.sb-add) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg2) !important; border-color: rgb(var(--c-over) / .5) !important; }
+}
+
+/* the tabs that move up into the top bar sit on the bar's own glass: no second blur, a thicker fill */
+#top-slot .seg { -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--g-sheen) padding-box, linear-gradient(rgb(var(--c-bg2) / .9), rgb(var(--c-bg2) / .9)) padding-box, var(--g-rim) !important; }
