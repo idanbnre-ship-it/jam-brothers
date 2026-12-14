@@ -71,6 +71,9 @@
 - Every `font-size` uses a `--fs-*` token (7 sizes, see `DESIGN.md`); fields stay `--fs-input` (16px) so iPhone doesn't zoom.
 - After touching CSS, also run `node tests/type.js`.
 
-## Small changes (a value, a text, a single rule)
-- Skip the local test: make the change, bump the build, commit and deploy.
-- Run the deploy in the background and answer right away; report when it is live (or if it failed).
+## Check locally before every deploy
+- Never deploy a change you haven't seen working locally, however small: serve the repo, open the changed screen
+  in Playwright at phone size (iPhone 13, and iPhone SE when height matters), and look at a screenshot of the exact
+  thing that changed (for animations, frames at the moments that matter). Run the colour/type checks after CSS changes.
+- Say in the answer what was checked locally and what can only be seen on a real iPhone.
+- Then run the deploy in the background and answer right away; report when it is live (or if it failed).
