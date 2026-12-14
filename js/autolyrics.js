@@ -7,7 +7,7 @@ import { refresh, toast, modal, esc, songArt, liftToast } from './ui.js';
 import { K } from './config.js';
 import { structureLyrics } from './structure.js';
 import { hebrew, latin, spelledAlike } from './translit.js';
-import { hasChordsIn } from './sheet.js';
+import { hasChordsIn, fixHebrewMojibake } from './sheet.js';
 
 const API = 'https://lrclib.net/api/search';
 const MAX = 40;                 // songs per run
@@ -17,7 +17,7 @@ export const LYRV = 2;
 const GAPS = [1, 3, 7, 14].map((d) => d * 24 * 3600e3);
 const due = (s) => !s.lyrNo && (s.lyrV !== LYRV || !s.lyrTry || Date.now() - s.lyrTry > GAPS[Math.min((s.lyrN || 1) - 1, GAPS.length - 1)]);
 const markMiss = (s) => { s.lyrN = s.lyrV === LYRV ? (s.lyrN || 0) + 1 : 1; s.lyrV = LYRV; s.lyrTry = Date.now(); };
-const markFound = (s, txt) => { s.sheet = txt; s.lyricsOnly = true; s.lyrS = 1; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
+const markFound = (s, txt) => { s.sheet = fixHebrewMojibake(txt); s.lyricsOnly = true; s.lyrS = 1; delete s.lyrTry; delete s.lyrN; delete s.lyrV; };
 /** we only ask the user to paste lyrics for a song the search already tried (with the current search) and missed */
 export const askUser = (s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim() && (s.lyrNo || (s.lyrV === LYRV && !!s.lyrTry));
 /** the user took the found words off: never look this song up by itself again */
