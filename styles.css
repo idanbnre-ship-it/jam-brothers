@@ -338,7 +338,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
    It waits for its images (max 1.5s), then plays: bg zoom 0s · logo .32s · ring + glow .58s ·
    both characters .92s. The inline script in index.html runs it.
    Layer 4 is not a round mask: see .sp-cast. */
-#splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--splash-night); transition: opacity .35s ease; cursor: pointer; }
+#splash { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--splash-night); transition: opacity .35s ease; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #splash img { display: block; user-select: none; -webkit-user-drag: none; }
 .sp-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
@@ -375,11 +375,25 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-chars { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; height: auto; translate: -50% 0; transform-origin: 50% 100%; }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
+/* "יאללה מתחילים": comes in after the slogan, then flashes every 3s (a light sweep and a glow) to invite the tap */
+.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 6svh);
+  width: min(78vw, 320px); min-height: 58px; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font: 700 var(--fs-title) var(--font-display);
+  box-shadow: 0 5px 0 var(--accent-edge), 0 12px 30px rgb(var(--c-shade) / .45); opacity: 0; }
+.sp-go::after { content: ''; position: absolute; inset: 0; translate: 130% 0; pointer-events: none;
+  background: linear-gradient(100deg, rgb(var(--c-over) / 0) 30%, rgb(var(--c-over) / .8) 50%, rgb(var(--c-over) / 0) 70%); }
+.sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge), 0 8px 20px rgb(var(--c-shade) / .45); }
+#splash.go .sp-go { animation: sp-cta .5s 2.9s cubic-bezier(.34, 1.56, .64, 1) both, sp-flash 3s 3.6s ease-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 3s 3.6s ease-in-out infinite; }
+@keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes sp-flash { 0%, 40%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 12px 30px rgb(var(--c-shade) / .45); }
+  12% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 6px rgb(var(--c-accent) / .35), 0 0 44px 8px rgb(var(--c-glow) / .85); } }
+@keyframes sp-shine { 0% { translate: 130% 0; } 30%, 100% { translate: -130% 0; } }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
   border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35); color: var(--text-hi);
   font-size: var(--fs-lead); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .sp-close[hidden], .sp-test[hidden] { display: none; }
-.sp-test { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column;
+.sp-test { position: absolute; z-index: 6; inset-inline: 16px; top: calc(env(safe-area-inset-top) + 64px); display: flex; flex-direction: column;
   align-items: center; gap: 10px; padding: 14px; border-radius: 24px; background: rgb(var(--c-shade) / .5);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text-hi); }
 .sp-clock { font: 700 var(--fs-display)/1 var(--font-display); font-variant-numeric: tabular-nums; }
@@ -421,7 +435,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-spark { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
 @keyframes sp-word { from { opacity: 0; transform: translateY(35%); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-fill { --sp-p: 220deg; } }
+@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } }
 
 /* v1.5 – backups */
 .backup-warn { border-color: rgb(var(--c-accent) / .6); background: linear-gradient(180deg, rgb(var(--c-accent) / .14), var(--bg2)); }
