@@ -383,11 +383,11 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-#splash.go .sp-go { animation: sp-cta .5s 5.75s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 10.05s ease-in-out infinite; }
-#splash.go .sp-go::after { animation: sp-shine 3.6s 6.35s ease-in-out both; }
+#splash.go .sp-go { animation: sp-cta .5s 7.15s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 11.45s ease-in-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 3.6s 7.75s ease-in-out both; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes sp-shine { from { translate: 130% 0; } to { translate: -130% 0; } } /* one slow diagonal sweep */
-/* after the sweep (10.05s): a faint warm glow breathes behind the button */
+/* after the sweep (11.45s): a faint warm glow breathes behind the button */
 @keyframes sp-aura { 0%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 0 rgb(var(--c-glow) / 0); }
   50% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 28px 4px rgb(var(--c-glow) / .28); } }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
@@ -419,10 +419,10 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-arm { animation: sp-arm 1.3s 1.55s cubic-bezier(.45, .05, .55, .95) both; }
 #splash.go .sp-spark { animation: sp-spark 1.3s 1.55s linear both, sp-twinkle .2s 1.55s ease-in-out 7 alternate; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
-/* .4s after the ring fill completes (2.85s) the slogan fades in slowly, word by word (3.25s → 5.65s);
+/* .8s after the ring fill completes (2.85s) the slogan fades in slowly, word by word (3.65s → 7.05s);
    then the button, its sweep and its glow, one after another */
-#splash.go .sp-tag { animation: sp-word 1.2s ease-out both; }
-#splash.go .sp-tag.t1 { animation-delay: 3.25s; } #splash.go .sp-tag.t2 { animation-delay: 3.85s; } #splash.go .sp-tag.t3 { animation-delay: 4.45s; }
+#splash.go .sp-tag { animation: sp-word 1.8s ease-out both; }
+#splash.go .sp-tag.t1 { animation-delay: 3.65s; } #splash.go .sp-tag.t2 { animation-delay: 4.45s; } #splash.go .sp-tag.t3 { animation-delay: 5.25s; }
 /* both rise together, once */
 #splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
