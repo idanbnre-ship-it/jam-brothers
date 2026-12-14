@@ -181,7 +181,7 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
 .song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
 /* ⛶ lives in the chords row, at its far end (the floating one is gone) */
-.song-modal .sm-lbar .sm-exp:not([hidden]) { display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 14px; background: var(--accent) !important; color: var(--on-accent);
+.song-modal .sm-lbar .sm-exp:not([hidden]) { position: relative; display: grid; place-items: center; width: 40px; min-width: 0; height: 28px; min-height: 0; padding: 0; border-radius: 9px; background: var(--accent) !important; color: var(--on-accent);
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge) !important; }
 .song-modal .sm-lbar .sm-exp:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
 .song-modal .sm-fabwrap { display: none !important; }
@@ -451,3 +451,7 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 24px; }
 .song-modal .sm-fabwrap { padding-inline-end: 14px; }
 @media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
+/* the toggle's height, with a finger-sized tap area around it */
+.song-modal .sm-lbar .sm-exp svg { width: 16px; height: 16px; }
+.song-modal .sm-lbar .sm-exp::after { content: ''; position: absolute; inset: -8px -4px; }
+@media (max-width: 380px) { .song-modal .sm-lbar .sm-exp:not([hidden]) { height: 24px; width: 36px; } }
