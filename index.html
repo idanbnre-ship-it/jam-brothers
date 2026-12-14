@@ -36,7 +36,7 @@
   <button class="sp-replay" type="button" aria-label="הפעל שוב" hidden>↻</button>
 </div>
 <script>
-/* Splash controller. Plays once its images are decoded (max 1.5s); leaves with a 350ms fade once it has run 2.6s
+/* Splash controller. Plays once its images are decoded (max 1.5s); leaves with a 350ms fade once it has run 3.6s
    AND the app called window.splashReady(). A tap skips (as soon as the app is ready).
    Test mode: add ?splash to the URL to keep it up with a replay button (tap anywhere else to close). */
 (function () {
@@ -44,7 +44,7 @@
   var test = /[?&]splash\b/.test(location.search), ready = false, min = false, gone = false, t;
   function hide() { if (gone) return; gone = true; sp.classList.add('hide'); setTimeout(function () { sp.remove(); }, 360); }
   function check() { if (ready && min && !test) hide(); }
-  function play() { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); clearTimeout(t); t = setTimeout(function () { min = true; check(); }, 2600); }
+  function play() { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); clearTimeout(t); t = setTimeout(function () { min = true; check(); }, 3600); }
   var imgs = [].slice.call(sp.querySelectorAll('img'));
   Promise.race([
     Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : 0; })),
