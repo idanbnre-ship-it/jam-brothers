@@ -8,7 +8,7 @@ import { jamShow, showIn, wrapped } from '../celebrate.js';
 import { startLive, resend as resendLive, qrSvg } from '../live.js';
 import { loadDraft, saveDraft, commitDraft, discardDraft, hasContent, startJam, finishCurrent, playNow, enqueue, settleTryOuts, TRY_MS } from '../jamdraft.js';
 import { toastUndo } from '../recplayer.js';
-import { startViz, fitViz, coverTint } from '../nowviz.js';
+import { coverTint } from '../nowviz.js';
 import { searching, onLyricsJob, LS_ICON } from '../autolyrics.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
 import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
@@ -142,23 +142,19 @@ export async function renderJam(el, _p, query) {
       <button class="amber-chip" data-live>📲 מילים לכולם</button>
     </div>
 
-    ${now ? `<div class="card now-card${now.artwork ? ' cg' : ''}${ses.now.paused ? '' : ' playing'}"${now.artwork ? ` style="--cover:url('${esc(artSize(now.artwork, 300)).replace(/'|&#39;/g, '%27')}')"` : ''}>
-      <div class="row nowrap" style="margin-bottom:4px"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
-      <div class="row nowrap"><button class="now-disc${now.artwork ? '' : ' noart'}" data-spin aria-label="נגן / עצור"><span class="now-rot">${songArt(now, 'lg')}</span></button>
-        <div class="grow" style="min-width:0"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted">${esc(now.artist)}</div>
-          <div style="margin-top:4px">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
-        <button class="fav ${now.favorite ? 'on' : ''}" data-fav="${now.id}" aria-label="מועדף" style="font-size:1.6rem">❤️</button>
+    ${now ? `<div class="card now-card ns${ses.now.paused ? '' : ' playing'}">
+      <div class="row nowrap ns-top"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
+      <div class="ns-hd"><button class="ns-art" data-spin aria-label="נגן / עצור">${songArt(now, 'lg')}</button>
+        <div class="grow ns-tt"><div class="now-title" data-open="${now.id}">${esc(now.title)}</div><div class="muted" data-open="${now.id}">${esc(now.artist)}</div>
+          <div class="ns-rate">${stars(now.rating || 0, `data-rate="${now.id}"`)}</div></div>
       </div>
-      <div class="jam-actions3">
-        <button class="btn" data-lyrics="${now.id}">📜 מילים</button>
-        <a class="btn" href="#/mashup?song=${now.id}">🎧 מאשאפ</a>
-        <button class="btn ${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>${recFmt(recSecs())}</span>' : '🎙️ הקלט'}</button>
+      <div class="seg ns-tabs">
+        <button type="button" data-nowtab="ly" data-open="${now.id}">מילים</button>
+        <button type="button" data-nowtab="ma" data-open="${now.id}">מאשאפ</button>
+        <button type="button" class="${rec.mr ? 'rec-on' : ''}" data-rec aria-label="הקלטה">${rec.mr ? '⏹️ <span data-rectime>${recFmt(recSecs())}</span>' : 'הקלט'}</button>
       </div>
-      <div class="row nowrap" style="margin-top:10px">
-        <button class="btn big" data-open="${now.id}" aria-label="פרטי השיר" title="פרטי השיר">ℹ️</button>
-        <button class="btn primary big grow" data-next>✅ לשיר הבא</button>
-      </div>
-      ${queue.length ? `<div class="muted small" style="margin-top:8px">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
+      <button class="btn primary big block ns-next" data-next>✅ לשיר הבא</button>
+      ${queue.length ? `<div class="muted small ns-upnext">הבא בתור: <b>${esc(queue[0].s.title)}</b></div>` : ''}
     </div>
 
     ${queue.length ? '' : `<div class="card now-empty"><div class="now-empty-title">🎶 מה מנגנים אחר כך?</div>
@@ -256,8 +252,7 @@ export async function renderJam(el, _p, query) {
     setupDrag(el.querySelector('[data-queue]'));
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
-      fitViz(nowCard); startViz();
-      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) nowCard.style.setProperty('--tint', c); });
+      if (now.artwork) coverTint(artSize(now.artwork, 300)).then((c) => { if (c) nowCard.style.setProperty('--spot', c); });
     }
   }
 
@@ -471,7 +466,7 @@ export async function renderJam(el, _p, query) {
         spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
       }
     }
-    if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
+    if (q('[data-open]')) { const o = q('[data-open]'), card = o.closest('.now-card'); return openSong(o.dataset.open, card ? { from: card, tab: q('[data-nowtab]')?.dataset.nowtab } : {}); }
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
     if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); setY(0, true); return; }
     if (q('[data-unplay]')) {

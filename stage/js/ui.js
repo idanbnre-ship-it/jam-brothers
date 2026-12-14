@@ -33,6 +33,7 @@ export function modal(html, onMount, onClose) {
     if (!wrap.isConnected || wrap.classList.contains('closing')) return;
     wrap.classList.add('closing');
     const sheet = wrap.querySelector('.modal');
+    if (wrap._shrink?.(() => { wrap.remove(); onClose?.(); })) return; // grew out of a card: shrinks back into it
     if (!sheetMotion()) { wrap.remove(); onClose?.(); return; }
     sheet.style.animation = 'none';
     sheet.style.transition = 'transform .26s cubic-bezier(.4,0,1,1)';
@@ -60,7 +61,7 @@ export function setupSheetStack() {
   const layers = () => [document.querySelector('.topbar'), document.getElementById('view'), document.querySelector('.tabbar'), card, document.querySelector('.rec-strip')].filter(Boolean);
   let on = false, t = 0;
   const sync = () => {
-    const want = sheetMotion() && !!root.querySelector(':scope > .modal-backdrop:not(.closing)');
+    const want = sheetMotion() && !!root.querySelector(':scope > .modal-backdrop:not(.closing):not(.grow-wrap)');
     if (want === on) return;
     on = want;
     clearTimeout(t);
