@@ -1,4 +1,4 @@
-// 🏠 בית – quick look: 3 stats, top 10 most played (2 columns, ▶ play), latest recordings, back-to-jam card.
+// 🏠 בית – quick look: 3 stats, top 10 most played as a row of covers, latest recordings, back-to-jam card.
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
@@ -40,7 +40,7 @@ export async function renderHome(el) {
   <div data-backup-banner></div>
 
   <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
-    ${top.length ? `<ol class="top-list">${top.slice(0, 5).map((r, i) => `<li><button type="button" class="top-li" data-song="${r.song.id}"><b class="top-n">${i + 1}</b>${songArt(r.song)}<span class="grow"><span class="t">${esc(r.song.title)}</span><span class="s">${esc(r.song.artist || '')}</span></span><span class="top-x" dir="ltr">×${r.plays}</span></button></li>`).join('')}</ol>`
+    ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
@@ -52,8 +52,9 @@ export async function renderHome(el) {
         lead: s ? `<span class="hr-art" data-song="${s.id}">${songArt(s, 'sm')}</span>` : '<span class="art sm">🎙️</span>' });
     }).join('')}</div>` : '<p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
   </div>
-  ${pics.length ? `<div class="card home-pics"><h2>📸 מהג׳אמים<a class="top-all" href="#/media">לכל המדיה ←</a></h2>
-    <div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div></div>` : ''}`;
+  <div class="card home-pics"><h2>📸 מהג׳אמים<a class="top-all" href="#/media">לכל המדיה ←</a></h2>
+    ${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
+      : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>`;
 
   mountBackupBanner(el.querySelector('[data-backup-banner]'));
   wireTiles(el);

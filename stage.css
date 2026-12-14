@@ -498,3 +498,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* the chords row (with ⛶) stays at the top of the sheet while the words scroll under it */
 .song-modal .sm-card[data-lyricscard] > .sm-lbar { position: sticky; top: -20px; z-index: 4; margin: -16px -20px 0; padding: 16px 20px 10px;
   background: var(--s-surface); border-radius: 26px 26px 0 0; }
+/* home: rank number on each cover */
+.tp-tile .tp-art { position: relative; display: block; }
+.tp-tile .tp-n { position: absolute; inset-inline-start: 8px; bottom: 8px; min-width: 28px; height: 28px; padding-inline: 6px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-style: normal; font-weight: 800; font-size: var(--fs-small);
+  box-shadow: 0 1px 4px rgb(var(--c-shade) / .4); }
