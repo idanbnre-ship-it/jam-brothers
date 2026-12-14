@@ -513,3 +513,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-tabrow .sm-tabs.has-pill > .seg-pill { display: block; border-radius: 999px; background: var(--text); box-shadow: 0 2px 8px rgb(var(--c-shade) / .3); }
 .song-modal .sm-tabrow .sm-tabs.has-pill > button.on { background: transparent; box-shadow: none !important; }
 .song-modal .sm-tabrow .sm-tabs.has-pill.sliding > button.on { color: var(--s-dim); }
+/* scrolled: the strip goes clear and the switch steps aside, ⛶ floats over the words with a soft shadow */
+.song-modal .sm-card[data-lyricscard] > .sm-lbar { transition: background-color .2s; }
+.song-modal .sm-card[data-lyricscard] > .sm-lbar .sm-tg { transition: opacity .2s, transform .2s; }
+.song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar { background: transparent; pointer-events: none; }
+.song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar > * { pointer-events: auto; }
+.song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar .sm-tg { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+.song-modal .sm-card[data-lyricscard].lb-float .sm-exp:not([hidden]) { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge), 0 8px 18px rgb(var(--c-shade) / .55) !important; }

@@ -631,6 +631,8 @@ export async function openSong(id, opts = {}) {
       im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); wash(url); };
       im.src = artSize(url, 300);
     });
+    // once the words scroll, the chords row lets go of its strip: only ⛶ stays, floating over the words
+    { const lc = $('[data-lyricscard]'); lc.addEventListener('scroll', () => lc.classList.toggle('lb-float', lc.scrollTop > 12), { passive: true }); }
     if (opts.focus === 'lyrics') {
       const card = $('[data-lyricscard]');
       setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
