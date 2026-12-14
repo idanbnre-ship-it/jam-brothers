@@ -322,6 +322,8 @@ body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0
 .ar-hint { color: var(--s-dim); }
 .ar-left > .grow { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; } /* an English name keeps its own direction but lines up with the rows (start side) */
 .ar-left > .grow > b { max-width: 100%; }
+.ar-left:has(> .ar-edit) { align-items: flex-end; } /* while editing, the buttons line up with the field, not with the label above it */
+.ar-left > .ar-edit .input { min-height: 40px; box-sizing: border-box; padding-block: 0; border-radius: 999px; padding-inline: 16px; }
 /* no box-in-a-box scrolling: the whole sheet scrolls (no row cut off under the hint, no edge line beside the covers),
    and "close" stays pinned at the bottom over a soft fade, like the song card's foot */
 .modal:is(:has(.lf-list), :has(.ar-body)) .lf-list { max-height: none; overflow: visible; }
