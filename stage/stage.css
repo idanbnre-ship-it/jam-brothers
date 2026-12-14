@@ -224,3 +224,20 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
   .jam-start .jam-quick { flex-wrap: nowrap; gap: 6px; }
   .jam-start .jq { padding: 9px 11px; gap: 4px; font-size: var(--fs-small); white-space: nowrap; }
 }
+
+/* בית – the party card in both states (before a jam and during one): light beams, kicker, title, one text line, the button – same height */
+.hb-idle { isolation: isolate; }
+.hero.hero-big .hb-title { font-size: var(--fs-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-big small.hb-line { opacity: .88; }
+/* הכי מנוגנים – a numbered list with covers */
+.top-list { list-style: none; margin: 0; padding: 0; }
+.top-li { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 0; border: 0; background: none; color: inherit; text-align: start; font: inherit; }
+.top-li .art { width: 56px; height: 56px; border-radius: 12px; flex: none; }
+.top-li .grow { min-width: 0; display: grid; }
+.top-li .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-li .s { color: var(--s-dim); font-size: var(--fs-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-li .top-n { width: 18px; font-size: var(--fs-lead); }
+.top-li .top-x { color: var(--s-dim); font-size: var(--fs-small); flex: none; }
+.top-li:active { opacity: .7; }
+.hero.hero-big .hb-top { min-height: 30px; }
+.hero-big small.hb-line, .hb-live > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

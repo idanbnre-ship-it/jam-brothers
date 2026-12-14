@@ -33,15 +33,14 @@ export async function renderHome(el) {
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
     <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
     <span class="btn primary hb-go">🎸 חזרה לג׳אם</span></a>`
-    : `<div class="card hero hero-big"><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
+    : `<div class="card hero hero-big hb-idle"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker">היי ${esc(names.me)} ו${esc(names.partner)}</span>${streak > 1 ? `<span class="hb-streak">🔥 ${streak} שבועות ברצף</span>` : ''}</div>
     <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
-    ${last ? `<small>ג׳אם אחרון ${agoText(daysAgo(last.date))} · ${(last.entries || []).length} שירים</small>` : '<small>מוסיפים כמה שירים ומתחילים</small>'}
-    ${t.sessions ? `<div class="hb-stats"><span><b>${t.sessions}</b>ג׳אמים</span><span><b>${t.plays}</b>שירים שניגנו</span><span><b>${t.recordings}</b>הקלטות</span></div>` : ''}
+    ${t.sessions ? `<small class="hb-line">${t.sessions} ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · ${t.plays} שירים · ${t.recordings} ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
-  <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b>${top.length ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}<a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
-    ${top.length ? `<div class="tp-row">${top.map((r) => `<button type="button" class="tp-tile" data-song="${r.song.id}">${songArt(r.song, 'lg')}<b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · ניגנו ${r.plays}</small></button>`).join('')}</div>`
+  <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
+    ${top.length ? `<ol class="top-list">${top.slice(0, 5).map((r, i) => `<li><button type="button" class="top-li" data-song="${r.song.id}"><b class="top-n">${i + 1}</b>${songArt(r.song)}<span class="grow"><span class="t">${esc(r.song.title)}</span><span class="s">${esc(r.song.artist || '')}</span></span><span class="top-x" dir="ltr">×${r.plays}</span></button></li>`).join('')}</ol>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
