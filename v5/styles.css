@@ -373,8 +373,10 @@ details.card > summary { font-weight: 700; color: var(--text); }
   -webkit-mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw));
   mask-image: linear-gradient(#000 calc(40% + 22cqw), transparent calc(40% + 36cqw)); }
 .sp-chars { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; height: auto; translate: -50% 0; transform-origin: 50% 100%; }
-.sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
-  filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
+.sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%; }
+/* the shadow sits on the logo picture only: when a word finished its animation inside a filtered parent,
+   iPhone Safari repainted it into that blurred layer and the word went soft */
+.sp-logo-art { filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
 /* "יאללה מתחילים": comes in after the slogan, then one slow diagonal light sweep crosses it, then a faint glow breathes behind it */
 .sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 10svh);
   width: min(78vw, 320px); min-height: 58px; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
@@ -383,8 +385,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-#splash.go .sp-go { animation: sp-cta .5s 5.25s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 10.65s ease-in-out infinite; }
-#splash.go .sp-go::after { animation: sp-shine 3.6s 6.95s ease-in-out both; }
+#splash.go .sp-go { animation: sp-cta .5s 7.15s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 12.55s ease-in-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 3.6s 8.85s ease-in-out both; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes sp-shine { from { translate: 130% 0; } to { translate: -130% 0; } } /* one slow diagonal sweep */
 /* after the sweep (11.15s): a faint warm glow breathes behind the button */
@@ -408,7 +410,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* before the images are ready, show only the night colour */
 .sp-logo-art { width: 100%; height: 100%; }
 /* PLAY · CONNECT · JAM are cut out of the logo picture (rows 563–630 of 638) and sit back exactly where they were */
-.sp-tag { position: absolute; top: 88.245%; height: 10.502%; width: auto; }
+.sp-tag { position: absolute; top: 88.245%; height: 10.502%; width: auto; will-change: opacity, transform; }
 .sp-tag.t1 { left: 19.510%; } .sp-tag.t2 { left: 34.996%; } .sp-tag.t3 { left: 66.492%; }
 #splash:not(.go) .sp-bg, #splash:not(.go) .sp-stage { visibility: hidden; }
 #splash.go .sp-bg { animation: sp-zoom .6s ease-out both, sp-pulse 3.2s .6s ease-in-out infinite; }
@@ -419,10 +421,10 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-arm { animation: sp-arm 1.3s 1.55s cubic-bezier(.45, .05, .55, .95) both; }
 #splash.go .sp-spark { animation: sp-spark 1.3s 1.55s linear both, sp-twinkle .2s 1.55s ease-in-out 7 alternate; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
-/* .8s after the ring fill completes (2.85s) the slogan fades in slowly, word by word, .5s each (3.65s → 5.15s);
+/* .8s after the ring fill completes (2.85s) the slogan fades in slowly, word by word, 1.8s each, .8s apart (3.65s → 7.05s);
    then the button, its sweep and its glow, one after another */
-#splash.go .sp-tag { animation: sp-word .5s ease-out both; }
-#splash.go .sp-tag.t1 { animation-delay: 3.65s; } #splash.go .sp-tag.t2 { animation-delay: 4.15s; } #splash.go .sp-tag.t3 { animation-delay: 4.65s; }
+#splash.go .sp-tag { animation: sp-word 1.8s ease-out both; }
+#splash.go .sp-tag.t1 { animation-delay: 3.65s; } #splash.go .sp-tag.t2 { animation-delay: 4.45s; } #splash.go .sp-tag.t3 { animation-delay: 5.25s; }
 /* both rise together, once */
 #splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
@@ -438,8 +440,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
 /* no blur and no scale on the logo or its words: iPhone Safari rasterises a layer at its smallest animated size
    and can keep it soft; the words are lossless PNGs */
-/* opacity only: moving the words makes iPhone Safari redraw them soft inside the logo's drop-shadow */
-@keyframes sp-word { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sp-word { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } }
 
 /* v1.5 – backups */
