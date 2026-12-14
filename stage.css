@@ -562,3 +562,21 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-hd.spot-in::before { transform-origin: var(--glow-x, calc(100% - 75px)) 95px; animation: spotIn 1s cubic-bezier(.2,.8,.2,1); }
 @keyframes spotIn { from { opacity: 0; transform: scale(.45); } }
 @media (prefers-reduced-motion: reduce) { .song-modal .sm-hd.spot-in::before { animation: none; } }
+/* recordings: ▶ and ❚❚ turn into each other; the waveform fills softly; a just-saved recording drops in with a flash */
+.sm-rp.tg .sm-play .pi, .sm-rp.tg.on .sm-play .pa { animation: ppIn .28s cubic-bezier(.3,1.5,.5,1); }
+@keyframes ppIn { from { transform: rotate(-90deg) scale(.4); opacity: 0; } }
+.sm-wave i { transition: background-color .25s; }
+.sm-rp.rec-new { animation: recNew 1.4s cubic-bezier(.2,.8,.2,1); }
+@keyframes recNew { 0% { opacity: 0; transform: translateY(-14px); background-color: rgb(var(--c-accent) / .22); } 25% { opacity: 1; transform: none; background-color: rgb(var(--c-accent) / .22); } }
+/* recording now: a red ring breathes around the button */
+.rec-on, .sm-rec.on { animation: recBreath 1.6s ease-in-out infinite; }
+@keyframes recBreath { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--c-rec) / .45); } 50% { box-shadow: 0 0 0 7px rgb(var(--c-rec) / 0); } }
+@media (prefers-reduced-motion: reduce) { .sm-rp.tg .sm-play .pi, .sm-rp.tg.on .sm-play .pa, .sm-rp.rec-new, .rec-on, .sm-rec.on { animation: none; } }
+/* sheets (rename, confirms, pickers): their content rises in one part after another as the sheet comes up */
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .modal:not(.song-modal) > :not(.modal-close) { animation: sheetPart .42s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: .12s; }
+  .modal:not(.song-modal) > :nth-child(3) { animation-delay: .17s; }
+  .modal:not(.song-modal) > :nth-child(4) { animation-delay: .22s; }
+  .modal:not(.song-modal) > :nth-child(n+5) { animation-delay: .27s; }
+  @keyframes sheetPart { from { opacity: 0; transform: translateY(14px); } }
+}
