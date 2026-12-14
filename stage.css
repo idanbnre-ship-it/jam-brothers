@@ -285,3 +285,18 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .ns-upnext { margin-top: 8px; }
 .now-card.grow-ghost { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none; isolation: auto; }
 .now-card.grow-ghost::before, .now-card.grow-ghost::after { display: none; }
+
+/* ===== live jam: the same calm look as the songs and home screens. The playing card (and "what's next?") is the
+   one surface; the queue, played songs, documentation and details sit straight on the ground as sections with a
+   heading, and their songs are flat rows, not framed rows inside a framed card. */
+body[data-tab="jam"] #view > .card:not(.now-card):not(.now-empty), body[data-tab="jam"] #view > details.card {
+  background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 28px 0 8px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-tab="jam"] #view > .card:not(.now-card):not(.now-empty) > h2, body[data-tab="jam"] #view > details.card > summary { font-size: var(--fs-lead); font-weight: 800; margin: 0 0 12px; }
+body[data-tab="jam"] #view .now-empty { background: var(--s-surface); border: 0; box-shadow: none; border-radius: 24px; }
+body[data-tab="jam"] #view .list > .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; gap: 14px; }
+body[data-tab="jam"] #view .list > .item .art { width: 52px; height: 52px; border-radius: 12px; }
+body[data-tab="jam"] #view .list > .item.pressing { background: rgb(var(--c-over) / .06); border-radius: 14px; }
+body[data-tab="jam"] #view .list > .item.dragging { background: var(--s-surface2); border-radius: 14px; box-shadow: 0 16px 34px rgb(var(--c-shade) / .55); }
+body[data-tab="jam"] #view .doc-acts .btn, body[data-tab="jam"] #view .more-details .btn:not(.primary) { background: var(--s-surface); border: 0; box-shadow: none; }
+/* past jams: the two quiet actions under the last jam's card, flat like every other button on the stage */
+body[data-tab="jam"] #view .hb-quiet .btn { background: var(--s-surface); border: 0; box-shadow: none; }
