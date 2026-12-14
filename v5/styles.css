@@ -363,9 +363,12 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-ch img { width: 100%; height: 100%; transform-origin: 50% 100%; }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; height: auto; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
-.sp-replay { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px;
-  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35);
-  color: var(--text-hi); font-size: var(--fs-title); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.sp-test { position: absolute; z-index: 6; inset-inline: 12px; top: calc(env(safe-area-inset-top) + 12px); display: flex; align-items: center; gap: 8px; }
+.sp-test[hidden] { display: none; }
+.sp-test button { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35);
+  color: var(--text-hi); font-size: var(--fs-lead); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.sp-time { flex: 1; text-align: center; padding: 8px 12px; border-radius: 99px; background: rgb(var(--c-shade) / .45); color: var(--text-hi);
+  font-size: var(--fs-small); font-weight: 700; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 /* before the images are ready, show only the night colour */
 #splash:not(.go) .sp-bg, #splash:not(.go) .sp-stage { visibility: hidden; }
 #splash.go .sp-bg { animation: sp-zoom .6s ease-out both, sp-pulse 3.2s .6s ease-in-out infinite; }

@@ -33,18 +33,22 @@
     </div></div>
     <img class="sp-logo" src="assets/splash/logo.webp" alt="Jam Brothers">
   </div>
-  <button class="sp-replay" type="button" aria-label="הפעל שוב" hidden>↻</button>
+  <div class="sp-test" hidden>
+    <button class="sp-replay" type="button" aria-label="הפעל שוב">↻</button>
+    <span class="sp-time">נגיעה כשהספקת להתרשם</span>
+    <button class="sp-close" type="button" aria-label="סגור">✕</button>
+  </div>
 </div>
 <script>
 /* Splash controller. Plays once its images are decoded (max 1.5s); leaves with a 350ms fade once it has run 3.6s
    AND the app called window.splashReady(). A tap skips (as soon as the app is ready).
-   Test mode: add ?splash to the URL to keep it up with a replay button (tap anywhere else to close). */
+   Test mode: add ?splash to the URL to keep it up; a tap shows how long it has played, ↻ replays, ✕ closes. */
 (function () {
   var sp = document.getElementById('splash'); if (!sp) return;
-  var test = /[?&]splash\b/.test(location.search), ready = false, min = false, gone = false, t;
+  var test = /[?&]splash\b/.test(location.search), ready = false, min = false, gone = false, t, t0 = 0;
   function hide() { if (gone) return; gone = true; sp.classList.add('hide'); setTimeout(function () { sp.remove(); }, 360); }
   function check() { if (ready && min && !test) hide(); }
-  function play() { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); clearTimeout(t); t = setTimeout(function () { min = true; check(); }, 3600); }
+  function play() { sp.classList.remove('go'); void sp.offsetWidth; sp.classList.add('go'); t0 = performance.now(); if (test) sp.querySelector('.sp-time').textContent = 'נגיעה כשהספקת להתרשם'; clearTimeout(t); t = setTimeout(function () { min = true; check(); }, 3600); }
   var imgs = [].slice.call(sp.querySelectorAll('img'));
   Promise.race([
     Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : 0; })),
@@ -52,9 +56,10 @@
   ]).then(play);
   sp.addEventListener('click', function (e) {
     if (e.target.closest('.sp-replay')) { play(); return; }
+    if (test && !e.target.closest('.sp-close')) { sp.querySelector('.sp-time').textContent = 'התרשמת אחרי ' + ((performance.now() - t0) / 1000).toFixed(1) + ' שניות'; return; }
     test = false; min = true; check();
   });
-  if (test) sp.querySelector('.sp-replay').hidden = false;
+  if (test) sp.querySelector('.sp-test').hidden = false;
   window.splashReady = function () { ready = true; check(); };
   setTimeout(function () { if (!test) hide(); }, 8000); /* never stuck */
 })();
