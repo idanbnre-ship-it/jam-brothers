@@ -66,7 +66,7 @@ Don't write `rgba(245,158,11,.12)` or `color-mix` of a literal; the check will f
 | `--bg2` | `#1d1230` | second background (bars, inputs) · channels `--c-bg2` |
 | `--bg-deep` | `#0b0614` | full-screen tools (play mode, countdown, quick fill) |
 | `--card` | `#241840` | cards · channels `--c-card` |
-| `--card2` | `#2e2050` | raised card / pressed card |
+| `--card2` | `#2e2050` | raised card / pressed card · channels `--c-card2` (see-through button fills) |
 | `--surface-3` | `#2a1d40` | menus and popovers |
 | `--line` | `#3b2c63` | borders and dividers |
 | `--text` | `#f6f1ff` | body text |
