@@ -260,3 +260,11 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .sm-fab[hidden] { display: none; }
 .sm-fab svg { width: 24px; height: 24px; }
 .sm-fab:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
+
+/* now playing → song sheet (growFromCard in js/motion.js): the sheet keeps the card's cover colours from the first frame,
+   and the card's buttons are copied over it only to fade away */
+.song-modal.grown.has-wash::before, .song-modal.grown.has-wash::after { display: block; }
+.song-modal.grown.has-wash::before { animation: none; }
+.song-modal.grown .sm-hd::before { display: none; }
+.now-card.grow-ghost { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none; isolation: auto; }
+.now-card.grow-ghost::before, .now-card.grow-ghost::after { display: none; }

@@ -471,7 +471,7 @@ export async function renderJam(el, _p, query) {
         spin(card, on); ses.now.paused = !on; navigator.vibrate?.(15); await save(); return;
       }
     }
-    if (q('[data-open]')) return openSong(q('[data-open]').dataset.open);
+    if (q('[data-open]')) { const o = q('[data-open]'); return openSong(o.dataset.open, o.closest('.now-card') ? { from: o.closest('.now-card') } : {}); }
     if (q('[data-fav]')) { const b = q('[data-fav]'); const s = await db.get('songs', b.dataset.fav); s.favorite = !s.favorite; await db.put('songs', s); b.classList.toggle('on', s.favorite); return; }
     if (q('[data-playq]')) { const it = ses.queue[+q('[data-playq]').dataset.playq]; if (rec.mr) stopRec(); playNow(d, it.songId, it.by); await save(); await draw(); setY(0, true); return; }
     if (q('[data-unplay]')) {

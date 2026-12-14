@@ -285,3 +285,78 @@ export function swipeHint(list) {
     try { localStorage.setItem(K('swipeHint'), String(n + 1)); } catch { /* */ }
   }, 900);
 }
+
+/** "now playing" card → song sheet: the card itself grows into the sheet (same cover-coloured ground);
+ *  the cover, name and stars stay where they are and settle into the sheet's header, the card's buttons
+ *  give way to the tabs and the words, and the floating full-screen button comes in last.
+ *  Closing shrinks the sheet back into the card. Phones only; returns false when it can't run. */
+export function growFromCard(card, wrap) {
+  const m = wrap?.querySelector('.modal');
+  if (!m || !card?.isConnected || reduce() || !matchMedia('(max-width: 639px)').matches) return false;
+  const a = card.getBoundingClientRect();
+  if (!a.width || a.top < 0 || a.bottom > innerHeight) return false;
+  wrap.classList.add('grow-wrap');
+  m.classList.add('grown');
+  m.style.animation = 'none';
+  const ease = 'cubic-bezier(.2,.8,.3,1)', T = 440;
+  const cr = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 20;
+  const sr = parseFloat(getComputedStyle(m).borderTopLeftRadius) || 22;
+  const clipOf = (r) => { const b = m.getBoundingClientRect();
+    return `inset(${r.top - b.top}px ${b.right - r.right}px ${b.bottom - r.bottom}px ${r.left - b.left}px round ${cr}px ${cr}px ${cr}px ${cr}px)`; };
+  const full = `inset(0px 0px 0px 0px round ${sr}px ${sr}px 0px 0px)`;
+  // the parts that travel: card element → sheet element, anchored at their start (right) top corner
+  const PAIRS = [['.now-rot', '.sm-art'], ['.now-title', '.sm-tt h2'], ['.now-title + .muted', '.sm-tt > .muted'], ['.stars', '.sm-rate .stars'], ['.fav', '.sm-heart']];
+  const flip = (c, from, back) => PAIRS.map(([cs, ss]) => {
+    const x = c.querySelector(cs), y = m.querySelector(ss);
+    if (!x || !y) return null;
+    const ra = x.getBoundingClientRect(), rb = y.getBoundingClientRect();
+    if (!ra.width || !rb.width) return null;
+    const s = cs === '.now-rot' ? ra.width / rb.width : ra.height / rb.height;
+    const k = [{ transformOrigin: '100% 0', transform: `translate(${ra.right - rb.right}px, ${ra.top - rb.top}px) scale(${s})` }, { transformOrigin: '100% 0', transform: 'none' }];
+    return y.animate(back ? k.reverse() : k, { duration: T, easing: ease, fill: back ? 'forwards' : 'none', delay: back ? 60 : 0 });
+  });
+  // the card's own buttons, copied over the growing sheet where they were, to fade out (or back in)
+  const ghost = (c) => {
+    const g = document.createElement('div');
+    g.className = c.className + ' grow-ghost';
+    g.setAttribute('aria-hidden', 'true');
+    for (const el of c.querySelectorAll(':scope > .row:first-child, :scope > .jam-actions3, :scope > .row:has([data-next]), :scope > .small')) {
+      const r = el.getBoundingClientRect(), k = el.cloneNode(true);
+      Object.assign(k.style, { position: 'fixed', margin: '0', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
+      g.appendChild(k);
+    }
+    wrap.appendChild(g);
+    return g;
+  };
+  const rest = () => [...m.children].filter((c) => !c.matches('.sm-hd, .sm-fabwrap, .modal-close')).concat([...m.querySelectorAll('.sm-hd > :not(.sm-id)')]);
+  const fab = m.querySelector('.sm-fab:not([hidden])');
+
+  // open
+  m.animate([{ clipPath: clipOf(a) }, { clipPath: full }], { duration: T, easing: ease });
+  wrap.animate([{ background: 'rgba(5,2,10,0)' }, { background: getComputedStyle(wrap).backgroundColor }], { duration: T });
+  flip(card, false);
+  const g = ghost(card);
+  g.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(10px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = () => g.remove();
+  rest().forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 200, easing: 'ease-out', fill: 'backwards' }));
+  fab?.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(1.08)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 340, delay: T + 80, easing: 'ease-out', fill: 'backwards' });
+
+  // close: shrink back into the card (if it's still there, on screen and the sheet wasn't swiped away)
+  const songId = card.querySelector('[data-open]')?.dataset.open;
+  wrap._shrink = (done) => {
+    const c = document.querySelector('.now-card');
+    const r = c?.getBoundingClientRect();
+    if (!c || !r?.width || r.top < 0 || r.bottom > innerHeight || m.style.transform || (songId && !c.querySelector(`[data-open="${CSS.escape(songId)}"]`))) return false;
+    m.getAnimations().forEach((x) => x.finish());
+    const f = m.querySelector('.sm-fab:not([hidden])');
+    f?.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.5)' }], { duration: 140, fill: 'forwards' });
+    rest().forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(12px)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' }));
+    const g2 = ghost(c);
+    g2.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: T - 160, easing: 'ease-out', fill: 'both' });
+    flip(c, true);
+    wrap.style.transition = `background ${T}ms`; wrap.style.background = 'rgba(5,2,10,0)';
+    const an = m.animate([{ clipPath: full }, { clipPath: clipOf(r) }], { duration: T, delay: 60, easing: ease, fill: 'forwards' });
+    an.onfinish = done; an.oncancel = done;
+    return true;
+  };
+  return true;
+}
