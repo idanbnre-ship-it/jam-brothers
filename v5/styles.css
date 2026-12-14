@@ -375,20 +375,20 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-chars { position: absolute; left: 50%; top: calc(40% - 31cqw); width: 98cqw; height: auto; translate: -50% 0; transform-origin: 50% 100%; }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
-/* "יאללה מתחילים": comes in after the slogan, then flashes every 3s (a light sweep and a glow) to invite the tap */
-.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 6svh);
+/* "יאללה מתחילים": comes in after the slogan, then flashes every 5s (a light sweep and a glow) to invite the tap */
+.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 10svh);
   width: min(78vw, 320px); min-height: 58px; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
   background: var(--accent); color: var(--on-accent); font: 700 var(--fs-title) var(--font-display);
   box-shadow: 0 5px 0 var(--accent-edge), 0 12px 30px rgb(var(--c-shade) / .45); opacity: 0; }
-.sp-go::after { content: ''; position: absolute; inset: 0; translate: 130% 0; pointer-events: none;
-  background: linear-gradient(100deg, rgb(var(--c-over) / 0) 30%, rgb(var(--c-over) / .8) 50%, rgb(var(--c-over) / 0) 70%); }
+.sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
+  background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge), 0 8px 20px rgb(var(--c-shade) / .45); }
-#splash.go .sp-go { animation: sp-cta .5s 2.9s cubic-bezier(.34, 1.56, .64, 1) both, sp-flash 3s 3.6s ease-out infinite; }
-#splash.go .sp-go::after { animation: sp-shine 3s 3.6s ease-in-out infinite; }
+#splash.go .sp-go { animation: sp-cta .5s 2.9s cubic-bezier(.34, 1.56, .64, 1) both, sp-flash 5s 3.6s ease-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 5s 3.6s ease-in-out infinite; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes sp-flash { 0%, 40%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 12px 30px rgb(var(--c-shade) / .45); }
-  12% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 6px rgb(var(--c-accent) / .35), 0 0 44px 8px rgb(var(--c-glow) / .85); } }
-@keyframes sp-shine { 0% { translate: 130% 0; } 30%, 100% { translate: -130% 0; } }
+@keyframes sp-flash { 0%, 34%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 12px 30px rgb(var(--c-shade) / .45); }
+  14% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 6px rgb(var(--c-accent) / .35), 0 0 44px 8px rgb(var(--c-glow) / .85); } }
+@keyframes sp-shine { 0% { translate: 130% 0; } 30%, 100% { translate: -130% 0; } } /* a 1.5s diagonal sweep, then 3.5s rest */
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
   border-radius: 50%; border: 1px solid rgb(var(--c-over) / .35); background: rgb(var(--c-shade) / .35); color: var(--text-hi);
   font-size: var(--fs-lead); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
