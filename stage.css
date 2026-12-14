@@ -333,3 +333,9 @@ body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0
 .lf-head { position: sticky; top: -20px; z-index: 3; margin: -20px -16px 0; padding: 20px 16px 10px; background: var(--s-ground); }
 .lf-head > .modal-close { top: 18px; background: var(--s-surface); border: 0; color: var(--text); }
 .lf-head .lf-seg { margin-bottom: 0; }
+/* jam: no settings gear; "מילים לכולם" takes its place in the top bar, and folds to its icon once the tabs move up */
+body[data-tab="jam"] #btn-settings { display: none; }
+.tb-end:has(.tb-live) { display: flex; align-items: center; }
+.tb-live { height: 40px; border-radius: 999px; padding-inline: 14px; }
+.topbar.slot-on .tb-live { padding-inline: 0; width: 40px; justify-content: center; }
+.topbar.slot-on .tb-live-l { display: none; }

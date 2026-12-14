@@ -59,6 +59,7 @@ async function route(keepModal = false) {
     if (!m) continue;
     $('#page-title').textContent = title;
     setTopSlot('');
+    $$('.tb-end [data-tb-extra]').forEach((x) => x.remove()); // a screen's own top-bar button (jam: "מילים לכולם")
     $('#btn-back').hidden = !sub;
     document.body.dataset.tab = tab; // the "more" area keeps a calm background (no stage lights)
     $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));

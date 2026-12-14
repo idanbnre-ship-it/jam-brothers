@@ -11,7 +11,7 @@ import { toastUndo } from '../recplayer.js';
 import { coverTint } from '../nowviz.js';
 import { searching, onLyricsJob, LS_ICON } from '../autolyrics.js';
 import { startRec as bgStart, stopRec as bgStop, recording, onRec, elapsed as recSecs, fmt as recFmt } from '../bgrec.js';
-import { artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
+import { setTopSlot, artSize, esc, songArt, stars, songSearch, toast, confirmDialog, fmtDate, refresh, modal, daysAgo, agoText } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { pickNextSet } from './playlists.js';
 import { spinPick } from './spin.js';
@@ -31,9 +31,9 @@ const SHORT_MIN = 10; // a jam open less than this can be closed without saving 
 function spin(card, on) { card.classList.toggle('playing', on); }
 
 export async function renderJam(el, _p, query) {
-  const tabs = (past) => `<div class="seg"><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
+  const tabs = (past, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
   if (query.get('tab') === 'past') {
-    el.innerHTML = tabs(true) + '<div data-past></div>';
+    setTopSlot(tabs(true)); el.innerHTML = tabs(true, true) + '<div data-past></div>';
     await renderPastJams(el.querySelector('[data-past]'), query.get('saved'));
     return;
   }
@@ -136,11 +136,12 @@ export async function renderJam(el, _p, query) {
     const docCounts = () => `<span class="muted small">${[['image', '📷'], ['video', '🎥'], ['audio', '🎙️']].map(([t, ic]) => { const n = docMedia.filter((m) => m.type === t).length; return n ? `${ic} ${n}` : ''; }).filter(Boolean).join(' · ')}</span>`;
     const moreSummary = () => { const bits = [people.length ? `👥 ${people.length}` : '', ses.notes.trim() ? '📝' : '']; const t = bits.filter(Boolean).join(' · '); return t ? ` <span class="muted small">${t}</span>` : ''; };
 
-    el.innerHTML = tabs(false) + `
-    <div class="jam-head">
-      <div class="muted small">${fmtDate(ses.date, false)} · ${elapsed()}</div>
-      <button class="amber-chip" data-live>📲 מילים לכולם</button>
-    </div>
+    setTopSlot(tabs(false));
+    // "מילים לכולם" sits in the top bar, in place of the settings gear (hidden on this screen)
+    const tbEnd = document.querySelector('.tb-end');
+    if (tbEnd && !tbEnd.querySelector('.tb-live')) tbEnd.insertAdjacentHTML('afterbegin', '<button class="amber-chip tb-live" data-tb-extra aria-label="מילים לכולם">📲 <span class="tb-live-l">מילים לכולם</span></button>');
+    const tbLive = document.querySelector('.tb-live'); if (tbLive) tbLive.onclick = () => openLive();
+    el.innerHTML = tabs(false, true) + `
 
     ${now ? `<div class="card now-card ns${ses.now.paused ? '' : ' playing'}">
       <div class="row nowrap ns-top"><span class="muted small grow now-label"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>מנגנים עכשיו${SHOW_BY && ses.now.by ? ' · הציע/ה: ' + esc(byLabel(ses.now.by)) : ''}</span>${recorded.has(now.id) ? '<span class="badge gold">🎙️ הוקלט</span>' : ''}<button class="x now-x" data-unplay aria-label="בטל והחזר לראש התור" title="בטל והחזר לראש התור">✕</button></div>
