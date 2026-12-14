@@ -620,3 +620,9 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-tabrow { margin-top: 12px; }
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: rgb(var(--c-over) / .07) !important; }
 .song-modal .sm-card[data-lyricscard] > .sm-lbar { background: transparent; }
+/* song card: the milky surface moves to the pane, so the scrolling words can fade at the edges without fading it */
+.song-modal .sm-pane[data-pane="ly"] { background: rgb(var(--c-over) / .07); border-radius: 26px; margin-top: 16px; }
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: transparent !important; margin-top: 0; }
+.song-modal .sm-card[data-lyricscard].fade-t { -webkit-mask: linear-gradient(transparent, #000 20px); mask: linear-gradient(transparent, #000 20px); }
+.song-modal .sm-card[data-lyricscard].fade-b { -webkit-mask: linear-gradient(#000 calc(100% - 44px), transparent); mask: linear-gradient(#000 calc(100% - 44px), transparent); }
+.song-modal .sm-card[data-lyricscard].fade-t.fade-b { -webkit-mask: linear-gradient(transparent, #000 20px, #000 calc(100% - 44px), transparent); mask: linear-gradient(transparent, #000 20px, #000 calc(100% - 44px), transparent); }

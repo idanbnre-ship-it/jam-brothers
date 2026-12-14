@@ -631,7 +631,9 @@ export async function openSong(id, opts = {}) {
       im.src = artSize(url, 300);
     });
     // once the words scroll, the chords row lets go of its strip: only ⛶ stays, floating over the words
-    { const lc = $('[data-lyricscard]'); lc.addEventListener('scroll', () => lc.classList.toggle('lb-float', lc.scrollTop > 12), { passive: true }); }
+    { const lc = $('[data-lyricscard]'); const edges = () => { lc.classList.toggle('lb-float', lc.scrollTop > 12); lc.classList.toggle('fade-t', lc.scrollTop > 4); lc.classList.toggle('fade-b', lc.scrollHeight - lc.scrollTop - lc.clientHeight > 4); };
+      // the words fade out where they meet the card's top and bottom edges (only on the sides with more to scroll)
+      lc.addEventListener('scroll', edges, { passive: true }); new ResizeObserver(edges).observe(lc); }
     if (opts.focus === 'lyrics') {
       const card = $('[data-lyricscard]');
       setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
