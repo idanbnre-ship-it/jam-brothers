@@ -383,11 +383,11 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-#splash.go .sp-go { animation: sp-cta .5s 7.15s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 12.55s ease-in-out infinite; }
-#splash.go .sp-go::after { animation: sp-shine 3.6s 8.85s ease-in-out both; }
+#splash.go .sp-go { animation: sp-cta .5s 5.75s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 11.15s ease-in-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 3.6s 7.45s ease-in-out both; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes sp-shine { from { translate: 130% 0; } to { translate: -130% 0; } } /* one slow diagonal sweep */
-/* after the sweep (12.55s): a faint warm glow breathes behind the button */
+/* after the sweep (11.15s): a faint warm glow breathes behind the button */
 @keyframes sp-aura { 0%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 0 rgb(var(--c-glow) / 0); }
   50% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 28px 4px rgb(var(--c-glow) / .28); } }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
@@ -419,15 +419,15 @@ details.card > summary { font-weight: 700; color: var(--text); }
 #splash.go .sp-arm { animation: sp-arm 1.3s 1.55s cubic-bezier(.45, .05, .55, .95) both; }
 #splash.go .sp-spark { animation: sp-spark 1.3s 1.55s linear both, sp-twinkle .2s 1.55s ease-in-out 7 alternate; }
 #splash.go .sp-glow { animation: sp-glow .67s .58s ease-out both, sp-glowp 3.2s 1.25s ease-in-out infinite; }
-/* .8s after the ring fill completes (2.85s) the slogan fades in slowly, word by word (3.65s → 7.05s);
+/* .8s after the ring fill completes (2.85s) the slogan fades in slowly, word by word (3.65s → 5.65s);
    then the button, its sweep and its glow, one after another */
-#splash.go .sp-tag { animation: sp-word 1.8s ease-out both; }
-#splash.go .sp-tag.t1 { animation-delay: 3.65s; } #splash.go .sp-tag.t2 { animation-delay: 4.45s; } #splash.go .sp-tag.t3 { animation-delay: 5.25s; }
+#splash.go .sp-tag { animation: sp-word 1s ease-out both; }
+#splash.go .sp-tag.t1 { animation-delay: 3.65s; } #splash.go .sp-tag.t2 { animation-delay: 4.15s; } #splash.go .sp-tag.t3 { animation-delay: 4.65s; }
 /* both rise together, once */
 #splash.go .sp-chars { animation: sp-pop .6s .92s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes sp-zoom { from { transform: scale(1.1); } to { transform: none; } }
 @keyframes sp-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.06); } }
-@keyframes sp-logo { from { opacity: 0; transform: translateY(70%) scale(.85); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sp-logo { from { opacity: 0; transform: translateY(70%); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes sp-ring { from { opacity: 0; transform: rotate(-145deg) scale(.7); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes sp-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 @keyframes sp-glowp { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
@@ -436,7 +436,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 @keyframes sp-arm { from { transform: none; } to { transform: rotate(220deg); } }
 @keyframes sp-spark { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sp-twinkle { from { transform: scale(.8) rotate(0deg); } to { transform: scale(1.15) rotate(45deg); } }
-/* no blur here: iPhone Safari can leave an animated blur stuck on an image inside a filtered parent (the logo's drop-shadow) */
+/* no blur and no scale on the logo or its words: iPhone Safari rasterises a layer at its smallest animated size
+   and can keep it soft; the words are lossless PNGs */
 @keyframes sp-word { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } }
 
