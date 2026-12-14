@@ -368,3 +368,7 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .modal:has(.slot.cf) [data-after] .btn:not(.primary) { background: var(--s-surface2); color: var(--text); }
 .modal:has(.slot.cf) > p.muted { color: var(--s-dim); }
 @media (prefers-reduced-motion: reduce) { .slot.cf .cf-item.pick { animation: none; } }
+
+/* build-from-gallery: the filters are the Songs-screen pills (flat; the chosen one white) */
+.gal-chips .fchip { border: 0; background: var(--s-surface); color: var(--s-dim); font-weight: 700; padding: 8px 15px; }
+.gal-chips .fchip.on { background: var(--text); color: var(--ink-dark); }
