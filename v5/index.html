@@ -54,7 +54,12 @@
   var sp = document.getElementById('splash'); if (!sp) return;
   var test = /[?&]splash\b/.test(location.search), auto = !!navigator.webdriver, ready = false, min = false, gone = false, t, t0 = 0;
   /* once per launch: a refresh (same session) goes straight to the app */
-  var seen = false; try { seen = !!sessionStorage.getItem('jb-splash'); sessionStorage.setItem('jb-splash', '1'); } catch (e) {}
+  /* three signals, since iPhone home-screen apps don't always keep sessionStorage across a reload:
+     the navigation type, a mark on window.name (kept by the tab across reloads) and sessionStorage */
+  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  var seen = (nav && nav.type === 'reload') || /(^|;)jb-splash(;|$)/.test(window.name);
+  try { seen = seen || !!sessionStorage.getItem('jb-splash'); sessionStorage.setItem('jb-splash', '1'); } catch (e) {}
+  if (!/(^|;)jb-splash(;|$)/.test(window.name)) window.name = (window.name ? window.name + ';' : '') + 'jb-splash';
   if (seen && !test) { sp.remove(); return; }
   function hide() { if (gone) return; gone = true; sp.classList.add('hide'); setTimeout(function () { sp.remove(); }, 360); }
   function check() { if (ready && min && !test) hide(); }
