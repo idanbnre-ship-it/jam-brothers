@@ -69,13 +69,14 @@ export function recRow(r, i, o) {
   const ext = extOf(r), nm = safeFile(baseName(r)), u = o.url;
   const rate = `<span class="rec-stars">${stars(r.rating || 0, 'data-rrate title="כמה ההקלטה טובה"')}</span>`;
   const pin = r.hero ? '<span class="rec-pin" title="מוצמדת למעלה">📌</span>' : '';
+  const fresh = r.createdAt && Date.now() - new Date(r.createdAt) < 10000 ? ' rec-new' : ''; // just saved: lands with a flash
   const play = `<button class="sm-play${o.big ? '' : ' sm'}" data-pp aria-label="ניגון"><span class="pi">▶</span><span class="pa">❚❚</span></button>`;
   const inner = o.big
-    ? `<div class="sm-rp big${o.compact ? ' compact' : ''}" data-rp><audio preload="metadata" src="${u}"></audio>
+    ? `<div class="sm-rp big${o.compact ? ' compact' : ''}${fresh}" data-rp><audio preload="metadata" src="${u}"></audio>
         <div class="sm-rtop"><span class="grow"><b>${esc(o.title || baseName(r))}</b><small>${esc(o.sub)}</small>${o.compact ? '' : rate}</span>${r.hero ? '<span class="rec-herotag">📌 מוצמדת</span>' : ''}</div>
         <div class="sm-wave" data-wave>${bars}</div>
         <div class="sm-rctl">${play}<span class="sm-tm"><b data-cur>0:00</b> / <span data-dur>–:––</span></span><span class="grow"></span>${o.compact ? rate.replace('class="rec-stars"', 'class="rec-stars" dir="rtl"') : '<button class="sm-spd" data-spd>1×</button>'}</div></div>`
-    : `<div class="sm-rp rp-row" data-rp><audio preload="metadata" src="${u}"></audio>${o.lead || ''}
+    : `<div class="sm-rp rp-row${fresh}" data-rp><audio preload="metadata" src="${u}"></audio>${o.lead || ''}
         <span class="grow sm-rmid"><b>${pin}${esc(o.title || baseName(r))}</b><small class="muted">${esc(o.sub)} · <span data-cur dir="ltr">–:––</span></small>${rate}<span class="sm-wave sm" data-wave>${bars}</span></span>
         ${play}</div>`;
   // the same swipe row as the songs list (swipe.js): left reveals מחק (all the way = delete), right reveals הורדה · שיתוף · עוד (the menu)
@@ -115,8 +116,8 @@ export function mountRecs(root, o) {
     };
     ['timeupdate', 'loadedmetadata', 'durationchange'].forEach((ev) => au.addEventListener(ev, paint));
     au.addEventListener('error', () => { toMemory(au, rp); }); // fixed before the first tap, as a rule
-    au.addEventListener('play', () => { audios().forEach((x) => x !== au && x.pause()); rp.classList.add('on'); });
-    au.addEventListener('pause', () => rp.classList.remove('on'));
+    au.addEventListener('play', () => { audios().forEach((x) => x !== au && x.pause()); rp.classList.add('on', 'tg'); });
+    au.addEventListener('pause', () => { rp.classList.remove('on'); rp.classList.add('tg'); });
     au.addEventListener('ended', () => { rp.classList.remove('on'); au.currentTime = 0; paint(); });
     rp.querySelector('[data-pp]').onclick = async (e) => {
       e.stopPropagation();
