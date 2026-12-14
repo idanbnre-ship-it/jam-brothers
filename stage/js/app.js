@@ -9,7 +9,9 @@ import { renderSongs } from './views/songs.js';
 import { renderJam, renderShared } from './views/jam.js';
 import { renderMore } from './views/more.js';
 import { renderMedia } from './views/media.js';
-import { IS_PREVIEW, ART_STRIP } from './config.js';
+import { IS_PREVIEW, ART_STRIP, MERGE_FROM } from './config.js';
+// the one-time merge of the older version's data (db.js) says what it brought
+window.addEventListener('data:merged', async (e) => { const { mergeMsg } = await import('./views/settings.js'); toast(`🔀 מגרסה ${MERGE_FROM?.label}: ${mergeMsg(e.detail)}`); });
 document.documentElement.classList.toggle('art-strip', ART_STRIP);
 import { openSettings } from './views/settings.js';
 import { setupPullToRefresh } from './pull.js';

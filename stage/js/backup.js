@@ -153,7 +153,14 @@ export async function restoreBackup(file) {
 /** Merges backup data (songs, jams, playlists, names, planned jams, mashup history) into what's here. Deletes nothing. */
 export async function restoreData(data) {
   let n = 0;
-  for (const s of data.songs || []) { await db.put('songs', s); n++; }
+  // a song that's already here keeps its edits and only gains the fields it lacks (lyrics, chords, art…)
+  const blank = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+  for (const s of data.songs || []) {
+    const mine = await db.get('songs', s.id);
+    if (mine) { let ch = false; for (const k in s) if (blank(mine[k]) && !blank(s[k])) { mine[k] = s[k]; ch = true; } if (ch) await db.put('songs', mine); }
+    else await db.put('songs', s);
+    n++;
+  }
   for (const s of data.sessions || []) { await db.put('sessions', s); n++; }
   for (const p of data.playlists || []) { await db.put('playlists', p); n++; }
   if (data.names) await db.kvSet('names', data.names);

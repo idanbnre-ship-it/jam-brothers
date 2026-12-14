@@ -1,11 +1,19 @@
 import * as db from '../db.js';
-import { SEED_FROM, ENV, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
+import { SEED_FROM, MERGE_FROM, ENV, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import * as spotify from '../spotify.js';
 import { backupNow, restoreBackup, lastBackupAt, needsBackup } from '../backup.js';
 import { modal, esc, toast, refresh } from '../ui.js';
 import * as cloud from '../cloud.js';
 
 export const APP_VERSION = '3.0 (בטא)';
+
+/** "נוספו 12 שירים, 3 ג׳אמים · 5 שירים קיבלו מילים/אקורדים" */
+export function mergeMsg(r) {
+  const c = (n, one, many) => (n === 1 ? one : `${n} ${many}`);
+  const add = [r.songs && c(r.songs, 'שיר אחד', 'שירים'), r.sessions && c(r.sessions, 'ג׳אם אחד', 'ג׳אמים'), r.playlists && c(r.playlists, 'פלייליסט אחד', 'פלייליסטים'), r.media && c(r.media, 'קובץ מדיה אחד', 'קבצי מדיה')].filter(Boolean);
+  const parts = [add.length && `נוספו ${add.join(', ')}`, r.filled && `${c(r.filled, 'שיר אחד הושלם', 'שירים הושלמו')} (מילים, אקורדים…)`].filter(Boolean);
+  return parts.length ? parts.join(' · ') + ' ✅' : 'הכל כבר כאן ✅';
+}
 
 export async function openSettings() {
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
@@ -48,6 +56,11 @@ export async function openSettings() {
       <p class="small" style="margin-top:0">בפתיחה הראשונה גרסה ${ENV.slice(1)} מעתיקה אליה את השירים, הג׳אמים והפלייליסטים מגרסה ${SEED_FROM.db.slice(-1)}. אם משהו חסר, הכפתור מוסיף רק את מה שחסר ולא דורס שינויים שעשיתם כאן.</p>
       <button class="btn block" data-fromprev>📥 ייבא מגרסה ${SEED_FROM.db.slice(-1)}</button>
       <p class="muted small" style="margin-bottom:0">לא נמצא כלום? באייפון, אפליקציה במסך הבית ו-Safari שומרים נתונים בנפרד. אז פתחו את גרסה ${SEED_FROM.db.slice(-1)} איפה שעבדתם עליה, עשו שם "גיבוי מלא", וכאן לחצו "שחזור מגיבוי".</p>
+    </div>` : ''}
+    ${MERGE_FROM ? `<div class="card"><h2>🔀 מיזוג מגרסה ${MERGE_FROM.label}</h2>
+      <p class="small" style="margin-top:0">מוסיף את השירים, הג׳אמים, הפלייליסטים והמדיה מגרסה ${MERGE_FROM.label}. שיר שקיים בשתיהן נשאר כמו שהוא כאן, ומקבל מגרסה ${MERGE_FROM.label} רק מה שחסר בו (מילים, אקורדים, תמונה…). שום דבר לא נמחק ולא נדרס.</p>
+      <button class="btn block" data-merge>🔀 מזג עכשיו מגרסה ${MERGE_FROM.label}</button>
+      <p class="muted small" style="margin-bottom:0">לא נמצא כלום? באייפון, כל אפליקציה במסך הבית ו-Safari שומרים נתונים בנפרד. אז פתחו את גרסה ${MERGE_FROM.label} איפה שעבדתם עליה, עשו שם "גיבוי מלא", וכאן לחצו "שחזור מגיבוי": גם הוא ממזג באותה דרך.</p>
     </div>` : ''}
     <p class="muted small center">ג׳אם אחים · גרסה ${APP_VERSION}</p>`, (m, close) => {
     m.querySelector('[data-savenames]').onclick = async () => {
@@ -120,6 +133,15 @@ export async function openSettings() {
     };
     m.querySelector('[data-backupfull]').onclick = (e) => run(e.currentTarget, true);
     m.querySelector('[data-backuplite]').onclick = (e) => run(e.currentTarget, false);
+    m.querySelector('[data-merge]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        const r = await db.mergeFromOlder();
+        if (!r) toast(`לא נמצאו כאן נתונים מגרסה ${MERGE_FROM.label}. אפשר להעביר דרך גיבוי מלא ושחזור`);
+        else { toast(mergeMsg(r)); close(); refresh(); }
+      } catch (err) { toast('שגיאה: ' + err.message); }
+      b.disabled = false;
+    });
     m.querySelector('[data-fromprev]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget; b.disabled = true;
       try {

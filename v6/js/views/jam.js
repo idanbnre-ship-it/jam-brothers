@@ -30,6 +30,7 @@ const SHORT_MIN = 10; // a jam open less than this can be closed without saving 
 /** Now-playing cover: playing (breathing halo + equalizer) ↔ paused. */
 function spin(card, on) { card.classList.toggle('playing', on); }
 
+let addOpen = false; // "＋ הוסף" in the search row: its three tiles are open
 let glowFor = ''; // the song whose cover light last spilled in (a redraw of the same song doesn't replay it)
 export async function renderJam(el, _p, query) {
   const tabs = (past, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/jam" class="${past ? '' : 'on'}">🔴 ג׳אם עכשיו</a><a href="#/jam?tab=past" class="${past ? 'on' : ''}">📚 ג׳אמים קודמים</a></div>`;
@@ -165,8 +166,9 @@ export async function renderJam(el, _p, query) {
       <div class="row nowrap now-pick3"><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>`}
     </div>`}
 
-    <div class="card"><h2 class="q-hd">⏭️ הבאים בתור (${queue.length})${queue.length ? '<button type="button" class="q-add" data-addmenu aria-haspopup="menu">＋ הוסף</button>' : ''}</h2>
+    <div class="card"><h2 class="q-hd">⏭️ הבאים בתור (${queue.length})</h2>
       <div data-search style="margin-bottom:10px"></div>
+      <div class="row nowrap now-pick3 add-pick" data-addpick${addOpen ? '' : ' hidden'}><button class="btn big grow" data-random>🎲 תגריל</button><button class="btn big grow gal-shine" data-galopen>🖼 מגלריה</button><button class="btn big grow" data-frompl>📜 מפלייליסט</button></div>
       ${queue.length ? `<div class="list queue" data-queue>${queue.map((q) => `<div class="item" data-qi="${q.i}" data-sid="${q.s.id}">
         <span class="drag" data-drag aria-label="גרירה">⠿</span>${songArt(q.s)}
         <span class="grow"><span class="t" data-open="${q.s.id}">${esc(q.s.title)}${recorded.has(q.s.id) ? ' 🎙️' : ''}</span>
@@ -228,11 +230,11 @@ export async function renderJam(el, _p, query) {
     // the other way to fill the queue: browse the songs as a stack of cards (gallery.js)
     const srow = el.querySelector('[data-search] .search-field');
     if (srow && !srow.querySelector('[data-gallery]')) {
-      srow.insertAdjacentHTML('beforeend', '<button type="button" class="sr-gal" data-gallery aria-label="בנה מגלריה"><span aria-hidden="true">🖼</span> גלריה</button>');
+      // "＋ הוסף" sits where "גלריה" was: a two-state button that opens the three ways to add under the search
+      srow.insertAdjacentHTML('beforeend', `<button type="button" class="sr-gal sr-add" data-addmenu aria-pressed="${addOpen}">＋ הוסף</button><button type="button" data-gallery hidden></button>`);
     }
     // "מה מנגנים?" with nothing playing: the same gallery from its middle button
-    const galOpen = el.querySelector('[data-galopen]');
-    if (galOpen) galOpen.onclick = () => srow?.querySelector('[data-gallery]')?.click();
+    el.querySelectorAll('[data-galopen]').forEach((b) => { b.onclick = () => srow?.querySelector('[data-gallery]')?.click(); });
     const galBtn = srow?.querySelector('[data-gallery]');
     if (galBtn) galBtn.onclick = async () => {
       const { openGallery } = await import('./gallery.js');
@@ -480,7 +482,12 @@ export async function renderJam(el, _p, query) {
     }
     if (q('[data-rmq]')) { ses.queue.splice(+q('[data-rmq]').dataset.rmq, 1); await save(); return draw(); }
     if (q('[data-pmore]')) { e.stopPropagation(); return playedMenu(q('[data-pmore]')); }
-    if (q('[data-addmenu]')) { e.stopPropagation(); return addMenu(q('[data-addmenu]')); }
+    if (q('[data-addmenu]')) {
+      addOpen = !addOpen;
+      q('[data-addmenu]').setAttribute('aria-pressed', addOpen);
+      const pick = el.querySelector('[data-addpick]'); if (pick) pick.hidden = !addOpen;
+      return;
+    }
     if (q('[data-pickbtn]')) { el.querySelector(`[data-pick="${q('[data-pickbtn]').dataset.pickbtn}"]`)?.click(); return; }
     if (q('[data-di]')) {
       const list = d.media.filter((m) => m.blob).map((m) => ({ ...m, inDraft: true })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -549,31 +556,7 @@ export async function renderJam(el, _p, query) {
   // "⋮" on a played song: back to the queue, or delete
   let menu = null;
   const closeMenu = () => { menu?.remove(); menu = null; document.removeEventListener('pointerdown', outside, true); };
-  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore], [data-addmenu]')) closeMenu(); };
-  // "＋ הוסף" beside "הבאים בתור": the three ways to add songs, once the queue has songs
-  function addMenu(btn) {
-    const wasOpen = menu?.dataset.i === 'add';
-    closeMenu();
-    if (wasOpen) return;
-    menu = document.createElement('div');
-    menu.className = 'pop-menu'; menu.setAttribute('role', 'menu'); menu.dataset.i = 'add';
-    menu.innerHTML = '<button role="menuitem" data-aact="random">🎲 תגריל</button><button role="menuitem" data-aact="gal">🖼 מגלריה</button><button role="menuitem" data-aact="pl">📜 מפלייליסט</button>';
-    document.getElementById('scroller').appendChild(menu);
-    const r = btn.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
-    const top = r.bottom + 6 + mh > window.innerHeight - 80 ? r.top - mh - 6 : r.bottom + 6;
-    menu.style.top = `${Math.max(8, top) + getY()}px`;
-    // hangs from the button's start (right) edge and grows to the left; the button sits at the row's far left,
-    // so when that would leave the screen it aligns to the button's left edge instead
-    menu.style.left = `${r.right - mw >= 8 ? r.right - mw : Math.max(8, Math.min(r.left, window.innerWidth - mw - 8))}px`;
-    document.addEventListener('pointerdown', outside, true);
-    menu.onclick = (ev) => {
-      const b = ev.target.closest('[data-aact]'); if (!b) return;
-      closeMenu();
-      const k = b.dataset.aact;
-      if (k === 'random') randomPick(); else if (k === 'pl') fromPlaylist();
-      else el.querySelector('[data-search] [data-gallery]')?.click();
-    };
-  }
+  const outside = (ev) => { if (menu && !menu.contains(ev.target) && !ev.target.closest('[data-pmore]')) closeMenu(); };
   function playedMenu(btn) {
     const i = +btn.dataset.pmore;
     const wasOpen = menu?.dataset.i === String(i);
