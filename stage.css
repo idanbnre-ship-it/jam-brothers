@@ -283,6 +283,10 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .seg.ns-tabs > button.rec-on { color: var(--rec); }
 .ns-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .ns-foot > .ns-upnext { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-info { all: unset; position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--s-surface2); color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ns-info::after { content: ''; position: absolute; inset: -10px; } /* a bigger tap area than the button itself */
+.ns-info:active { scale: .94; }
+.ns-info .hi { width: 22px; height: 22px; }
 .ns-next { flex: none; min-height: 44px; padding-inline: 18px; border-radius: 999px; font-weight: 800; }
 .ns-upnext { margin-top: 8px; }
 .now-card.grow-ghost { position: fixed; inset: 0; z-index: 1; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; pointer-events: none; isolation: auto; }
