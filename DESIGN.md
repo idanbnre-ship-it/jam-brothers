@@ -143,3 +143,6 @@ regenerate the list with `node tests/colors.js --baseline` right after a cleanup
   (`inset 0 2px 0 rgb(var(--c-over) / .3)`) and a darker lower edge (`0 3px 0 var(--accent-edge)`; 4–5px on big hero
   buttons). Pressed, it sinks: `translateY(2px)` and the edge drops to 1px. The shared rule is at the end of `stage.css`.
 - An **amber-tinted or amber-outlined** button (מילים לכולם, הוסף, גלריה) is secondary and stays **flat**.
+
+## Live page
+See `design/index.html` (serve the repo, open /design/). It renders every token and component from the real CSS.

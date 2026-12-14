@@ -82,3 +82,11 @@
   thing that changed (for animations, frames at the moments that matter). Run the colour/type checks after CSS changes.
 - Say in the answer what was checked locally and what can only be seen on a real iPhone.
 - Then run the deploy in the background and answer right away; report when it is live (or if it failed).
+
+## Design system (keep in sync)
+- The live design system is `design/index.html`: it loads the real `styles.css` + `stage.css` and reads every token
+  from `:root`, so tokens update by themselves. Components on it are static copies of real markup.
+- When a change adds or changes a component, a token, a rule or a size: update the matching block in `design/index.html`
+  in the same commit, then regenerate and republish the claude.ai design-system artifact
+  (https://claude.ai/artifact/3PE8Ax1CFyMytuRyQakrTR) from it. It is a snapshot, not synced automatically.
+- Known inconsistencies to clean up are listed at the end of the artifact's README (radii, leftover literal colours).

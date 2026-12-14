@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ג׳אם אחים · דיזיין סיסטם</title>
+<!-- The live design system: it loads the app's own CSS, so every swatch, size and component here IS the app.
+     Tokens are read from the stylesheets at load time; nothing is copied. Edit styles.css / stage.css, reload this. -->
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../stage.css">
+<style>
+  /* page chrome only – the app's frame rules (fixed-height body, no scroll) are undone here */
+  html, body { height: auto !important; overflow: auto !important; }
+  body { padding: 0 16px 80px; max-width: 760px; margin: 0 auto; }
+  .ds-head { padding: 28px 0 8px; }
+  .ds-head h1 { font-size: var(--fs-display); margin: 0; font-weight: 800; }
+  .ds-head p { color: var(--s-dim); margin: 6px 0 0; }
+  .ds-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 12px 0;
+    background: rgb(var(--c-s-ground) / .94); scrollbar-width: none; }
+  .ds-nav a { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--s-surface); color: var(--s-dim);
+    text-decoration: none; font-size: var(--fs-small); font-weight: 700; }
+  section.ds { padding-top: 26px; }
+  section.ds > h2 { font-size: var(--fs-heading); margin: 0 0 4px; }
+  section.ds > p.lead { color: var(--s-dim); margin: 0 0 14px; }
+  h3.ds { font-size: var(--fs-lead); margin: 22px 0 10px; color: var(--text); }
+  .ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .sw { border-radius: 14px; overflow: hidden; background: var(--s-surface); }
+  .sw i { display: block; height: 56px; }
+  .sw b, .sw span { display: block; padding: 0 10px; direction: ltr; text-align: left; }
+  .sw b { font-size: var(--fs-small); padding-top: 8px; font-family: var(--font-mono); }
+  .sw span { font-size: var(--fs-caption); color: var(--s-dim); padding-bottom: 8px; font-family: var(--font-mono); }
+  .sw em { display: block; padding: 0 10px 8px; font-style: normal; font-size: var(--fs-caption); color: var(--s-dim); }
+  .ty { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgb(var(--c-over) / .06); }
+  .ty code { flex: none; width: 120px; background: none; padding: 0; color: var(--s-dim); font-size: var(--fs-caption); }
+  .rad { display: flex; flex-wrap: wrap; gap: 12px; }
+  .rad div { width: 72px; height: 72px; background: var(--s-surface2); display: grid; place-items: end center;
+    padding-bottom: 6px; font-size: var(--fs-caption); color: var(--s-dim); font-family: var(--font-mono); }
+  .demo { background: var(--s-ground); border: 1px dashed rgb(var(--c-over) / .12); border-radius: 18px; padding: 16px; }
+  .demo + .note, .note { color: var(--s-dim); font-size: var(--fs-small); margin: 8px 0 0; }
+  .note code { font-size: var(--fs-caption); }
+  .z { display: grid; gap: 6px; }
+  .z div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: var(--s-surface); }
+  .z b { font-family: var(--font-mono); direction: ltr; }
+  .rules li { margin-bottom: 8px; }
+  /* static copies of things that are fixed/fullscreen in the app */
+  .demo .modal { animation: none; border-radius: 22px; max-height: none; }
+  .demo #toast-demo { position: static; transform: none; opacity: 1; display: inline-block; }
+  .demo .pop-menu { position: static; animation: none; display: inline-block; }
+  .demo .tabbar { border-radius: 18px; }
+</style>
+</head>
+<body>
+<header class="ds-head">
+  <h1>ג׳אם אחים · דיזיין סיסטם</h1>
+  <p>הקובץ החי: נטען מ־<code>styles.css</code> ו־<code>stage.css</code> של האפליקציה, כך שכל מה שכאן הוא האפליקציה עצמה. משנים שם, מרעננים כאן.</p>
+</header>
+<nav class="ds-nav">
+  <a href="#rules">עקרונות</a><a href="#color">צבע</a><a href="#type">טיפוגרפיה</a><a href="#shape">צורה ומרווח</a>
+  <a href="#layers">שכבות</a><a href="#buttons">כפתורים</a><a href="#inputs">שדות ובוררים</a><a href="#rows">שורות ורשימות</a>
+  <a href="#feedback">משוב</a><a href="#overlays">גיליונות ותפריטים</a><a href="#nav">ניווט</a><a href="#motion">תנועה</a>
+</nav>
+
+<section class="ds" id="rules">
+  <h2>עקרונות</h2>
+  <p class="lead">שלושת חוקי הבמה (ראש <code>stage.css</code>), ועוד כמה שחוזרים בכל מסך.</p>
+  <ol class="rules">
+    <li><b>קרקע אחת רגועה.</b> צבע מגיע רק מהעטיפות, מהענבר של הפעולה ומהקורל של ״חדש״.</li>
+    <li><b>העטיפות מקבלות את הבמה.</b> אריחים גדולים מעל הרשימה, ועטיפה בכל שורה.</li>
+    <li><b>בלי מסגרת בתוך מסגרת.</b> שורות יושבות ישר על הקרקע: בלי כרטיסים, קווים או גבולות.</li>
+    <li><b>ענבר מלא = הכפתור ללחוץ עליו.</b> תמיד מורם (קצה עליון בהיר, תחתון כהה) ושוקע בלחיצה. ענבר שקוף או מתאר הוא משני ושטוח.</li>
+    <li><b>מימין לשמאל.</b> הכול נבנה מימין; תפריטים נפתחים מתחת לכפתור, מיושרים לקצה הימני שלו. רק מאפיינים לוגיים (<code>inset-inline-start</code>).</li>
+    <li><b>כל צבע דרך טוקן, כל גודל דרך <code>--fs-*</code>.</b> נבדק ב־<code>tests/colors.js</code> ו־<code>tests/type.js</code>.</li>
+  </ol>
+</section>
+
+<section class="ds" id="color">
+  <h2>צבע</h2>
+  <p class="lead">נקרא בזמן אמת מ־<code>:root</code>. ערוצי <code>--c-*</code> נכתבים כ־<code>rgb(var(--c-accent) / .14)</code> כשצריך שקיפות.</p>
+  <div id="colors"></div>
+</section>
+
+<section class="ds" id="type">
+  <h2>טיפוגרפיה</h2>
+  <p class="lead">Rubik לגוף, Fredoka לתצוגה. שבעה גדלים בלבד; שדות תמיד <code>--fs-input</code> (16px) כדי שאייפון לא יעשה זום.</p>
+  <div id="sizes"></div>
+  <h3 class="ds">משפחות</h3>
+  <div id="fams"></div>
+</section>
+
+<section class="ds" id="shape">
+  <h2>צורה ומרווח</h2>
+  <p class="lead">עיגול מלא (999px) לכפתורי גלולה ובאדג׳ים; 12–16px לכפתורים ושדות; 18px (<code>--radius</code>) לכרטיסים; 22px לגיליונות.</p>
+  <div class="rad">
+    <div style="border-radius:10px">10</div><div style="border-radius:12px">12</div><div style="border-radius:14px">14</div>
+    <div style="border-radius:16px">16</div><div style="border-radius:var(--radius)">18</div><div style="border-radius:22px">22</div>
+    <div style="border-radius:999px">999</div>
+  </div>
+  <p class="note">מרווחים: עמוד 16px מהצדדים, 8px בין שורות ברשימה, 10px בתוך שורה, 14px בין כרטיסים. גובה שורת הטאבים <code>--tabbar-h</code> = 68px.</p>
+</section>
+
+<section class="ds" id="layers">
+  <h2>שכבות</h2>
+  <p class="lead">רק הסולם הזה. שכבת־על שנפתחת מתוך תוכן העמוד עוברת ל־top layer עם <code>toTop(el, true)</code>.</p>
+  <div class="z">
+    <div><span>פסים דביקים בעמוד</span><b>≤ 20</b></div>
+    <div><span>שורת הטאבים</span><b>20</b></div>
+    <div><span>גיליונות (מודאל)</span><b>50</b></div>
+    <div><span>טוסט, תפריט קופץ</span><b>60</b></div>
+    <div><span>כלים במסך מלא (נגן, צפייה)</span><b>100+</b></div>
+  </div>
+</section>
+
+<section class="ds" id="buttons">
+  <h2>כפתורים</h2>
+  <p class="lead">המחלקות האמיתיות של האפליקציה.</p>
+  <div class="demo row">
+    <button class="btn primary">▶ נגן</button>
+    <button class="btn">רגיל</button>
+    <button class="btn ghost">שקוף</button>
+    <button class="btn danger">מחק</button>
+    <button class="btn" disabled>כבוי</button>
+  </div>
+  <p class="note"><code>.btn.primary</code> ענבר מורם ושוקע בלחיצה · <code>.btn</code> משטח · <code>.ghost</code> · <code>.danger</code> · <code>:disabled</code> חצי שקוף.</p>
+  <div class="demo" style="margin-top:10px"><button class="btn primary big block">🎸 בוא נתחיל ג׳אם</button></div>
+  <p class="note"><code>.btn.big.block</code>: כפתור הגיבור של המסך, אחד לכל היותר.</p>
+  <div class="demo row" style="margin-top:10px">
+    <button class="icon-btn" aria-label="הגדרות">⚙︎</button>
+    <button class="icon-btn" aria-label="חיפוש">⌕</button>
+    <button class="x" aria-label="סגור">✕</button>
+    <button class="sb-btn sb-add" aria-label="הוסף">＋</button>
+  </div>
+  <p class="note"><code>.icon-btn</code> עיגול 40px · <code>.x</code> אייקון בלי רקע · <code>.sb-add</code> הוספה ענברית בשורת השירים.</p>
+</section>
+
+<section class="ds" id="inputs">
+  <h2>שדות ובוררים</h2>
+  <div class="demo stack">
+    <label class="field"><span>שם השיר</span><input class="input" placeholder="למשל: שיר הים"></label>
+    <div class="seg"><a class="on">שירים</a><a>רשימות</a><a>אמנים</a></div>
+    <div class="row"><button class="fchip on">הכול</button><button class="fchip">אהובים</button><button class="fchip">עם אקורדים</button><button class="fchip">חדשים</button></div>
+    <div class="row"><span class="stars"><button class="on">★</button><button class="on">★</button><button class="on">★</button><button>★</button><button>★</button></span>
+      <label class="toggle"><input type="checkbox" checked> הצג אקורדים</label></div>
+  </div>
+  <p class="note"><code>.input</code> · <code>.seg</code> גלולות נפרדות, הנבחרת לבנה · <code>.fchip</code> מסננים, הנבחר ענבר · <code>.stars</code> מתמלאים מימין לשמאל · <code>.toggle</code>.</p>
+</section>
+
+<section class="ds" id="rows">
+  <h2>שורות ורשימות</h2>
+  <div class="demo">
+    <div class="list">
+      <div class="item song-row"><span class="art">🎵</span><span class="grow"><span class="t"><span class="badge gold">חדש</span> שיר הים</span><span class="s">להקת הדוגמה · 3:42</span></span><button class="x" aria-label="עוד">⋯</button></div>
+      <div class="item song-row"><span class="art">🎸</span><span class="grow"><span class="t">בוקר של שישי</span><span class="s">אמן לדוגמה · Am · 96</span></span><span class="badge">אקורדים</span></div>
+      <div class="item song-row"><span class="art">🥁</span><span class="grow"><span class="t">Night Drive</span><span class="s">Sample Band · E</span></span></div>
+    </div>
+  </div>
+  <p class="note"><code>.list</code> &gt; <code>.item.song-row</code>: עטיפה (<code>.art</code>), כותרת <code>.t</code>, שורת משנה <code>.s</code>. שורות על הקרקע, בלי גבול.</p>
+  <h3 class="ds">כרטיס ואריחים</h3>
+  <div class="demo">
+    <div class="card"><h2>🎤 הג׳אם האחרון</h2><p class="muted small" style="margin:0">שישי · 7 שירים · 2 שעות</p></div>
+    <div class="tiles"><div class="tile"><b>128</b><span>שירים</span></div><div class="tile"><b>14</b><span>ג׳אמים</span></div></div>
+  </div>
+  <p class="note"><code>.card</code> רק כשבאמת צריך מסגרת (סיכום, הגדרות) · <code>.tiles</code> מספרים.</p>
+  <h3 class="ds">מצב ריק</h3>
+  <div class="demo"><div class="empty"><span class="big">🎸</span>אין כאן שירים עדיין</div></div>
+</section>
+
+<section class="ds" id="feedback">
+  <h2>משוב</h2>
+  <div class="demo stack">
+    <div><span id="toast-demo" style="background:var(--inverse);color:var(--ink-dark);padding:10px 16px;border-radius:99px;font-weight:600">נשמר ✓</span></div>
+    <div class="row"><span class="badge">סגול</span><span class="badge gold">חדש</span></div>
+  </div>
+  <p class="note">טוסט: לבן, גלולה, מעל הטאבים (z 60), ״בטל״ אופציונלי. לא מציגים טוסט כשהממשק עצמו כבר מראה את התוצאה (למשל ספירת התור בטאב).</p>
+</section>
+
+<section class="ds" id="overlays">
+  <h2>גיליונות ותפריטים</h2>
+  <div class="demo">
+    <div class="modal"><button class="modal-close" aria-label="סגור">✕</button><h2>הוסף לג׳אם</h2>
+      <p class="muted" style="margin:0 0 12px">גיליון עולה מלמטה, פינות 22px.</p><button class="btn primary block">הוסף</button></div>
+  </div>
+  <div class="demo" style="margin-top:10px">
+    <div class="pop-menu"><button>✏️ ערוך</button><button>📋 שכפל</button><button>🗑 מחק</button></div>
+  </div>
+  <p class="note"><code>.pop-menu</code> נפתח מתחת לכפתור, מיושר לקצה הימני שלו וגדל שמאלה; <code>max-width: calc(100vw - 32px)</code>.</p>
+</section>
+
+<section class="ds" id="nav">
+  <h2>ניווט</h2>
+  <div class="demo">
+    <nav class="tabbar" style="position:static">
+      <a class="active"><span>🏠</span>בית</a><a><span>🎵</span>שירים</a><a><span>🎸</span>ג׳אם</a><a><span>📊</span>סטטיסטיקה</a>
+    </nav>
+  </div>
+  <p class="note">שורת הטאבים היא השורה האחרונה של המסגרת (<code>position: relative</code>, אף פעם לא fixed). רק <code>#scroller</code> גולל.</p>
+</section>
+
+<section class="ds" id="motion">
+  <h2>תנועה</h2>
+  <p class="lead">קצרה ועניינית, ותמיד עם <code>prefers-reduced-motion</code>.</p>
+  <div class="z">
+    <div><span>לחיצה על כפתור ענבר</span><b>.08s</b></div>
+    <div><span>תפריט קופץ (popIn)</span><b>.14s</b></div>
+    <div><span>גיליון עולה (up)</span><b>.2s</b></div>
+    <div><span>מונה הג׳אם מתגלגל / ״−1״ צף</span><b>.42s / .9s</b></div>
+  </div>
+</section>
+
+<script>
+// Read every custom property from the app's :root rules (both sheets) – live, nothing hard-coded.
+const tokens = new Map();
+for (const sheet of document.styleSheets) {
+  let rules; try { rules = sheet.cssRules; } catch { continue; }
+  for (const r of rules) if (r.selectorText === ':root') for (const p of r.style) if (p.startsWith('--')) tokens.set(p, r.style.getPropertyValue(p).trim());
+}
+const cs = getComputedStyle(document.documentElement);
+const val = (n) => cs.getPropertyValue(n).trim();
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const groups = [
+  ['מותג ופעולה', /^--(accent|on-accent|coral|accent2)/],
+  ['משטחי הבמה', /^--s-/],
+  ['משטחים', /^--(bg|card|line|surface|bg-deep|void|splash)/],
+  ['טקסט', /^--(text|muted|inverse|ink|on-sky)/],
+  ['מצב', /^--(good|bad|danger|rec|violet)/],
+];
+const colorNames = [...tokens.keys()].filter((n) => /^#|^rgb|^hsl/.test(tokens.get(n)));
+const used = new Set();
+const host = document.getElementById('colors');
+const swatch = (n, bg, v) => `<div class="sw"><i style="background:${bg}"></i><b>${n}</b><span>${v}</span></div>`;
+for (const [title, re] of [...groups, ['נוספים', /./]]) {
+  const names = colorNames.filter((n) => re.test(n) && !used.has(n)); names.forEach((n) => used.add(n));
+  if (!names.length) continue;
+  host.append(el(`<h3 class="ds">${title}</h3>`));
+  host.append(el(`<div class="ds-grid">${names.map((n) => swatch(n, `var(${n})`, val(n))).join('')}</div>`));
+}
+const ch = [...tokens.keys()].filter((n) => n.startsWith('--c-'));
+host.append(el(`<h3 class="ds">ערוצים לשקיפות (--c-*)</h3>`));
+host.append(el(`<div class="ds-grid">${ch.map((n) => swatch(n, `rgb(var(${n}))`, val(n))).join('')}</div>`));
+
+const sizes = [...tokens.keys()].filter((n) => n.startsWith('--fs-'));
+document.getElementById('sizes').append(...sizes.map((n) => el(
+  `<div class="ty"><code>${n} · ${val(n)}</code><span style="font-size:var(${n});font-weight:${/display|heading|title/.test(n) ? 800 : 400}">ג׳אם בשישי בערב</span></div>`)));
+const fams = [...tokens.keys()].filter((n) => n.startsWith('--font-'));
+document.getElementById('fams').append(...fams.map((n) => el(
+  `<div class="ty"><code>${n}</code><span style="font-family:var(${n});font-size:var(--fs-title)">ג׳אם אחים · Am7 G/B</span></div>`)));
+</script>
+</body>
+</html>
