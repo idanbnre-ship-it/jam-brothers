@@ -130,10 +130,20 @@ export async function openSong(id, opts = {}) {
           <div class="sm-rate">${stars(song.rating || 0, 'data-rating title="כמה אני אוהב את השיר"')}</div></div>
         <button class="sm-heart ${song.favorite ? 'on' : ''}" data-fav aria-label="${song.favorite ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}">${song.favorite ? '❤️' : '🤍'}</button>
       </div>
-      <div class="sm-acts">
-        <button class="btn primary sm-full" data-full hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg><span>מסך מלא</span></button>
-        <button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button>
-        <span class="sm-dd"><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: האזנה, מילים, הוספה לג׳אם ולפלייליסט, מחיקה"><i class="sm-dots"></i></button>
+      ${plays > LOVED_MIN ? `<button class="sm-alert" data-loved aria-expanded="false"><span class="sm-bulb" aria-hidden="true"></span><span class="grow"><b>שיר אהוב!</b> נוגן ${plays} פעמים :)</span><i class="sm-car">▾</i></button>
+      <div class="sm-stats" data-stats><div><div class="sm-wr">
+        <div class="c1"><b>${plays}</b><span>פעמים ניגנו</span></div>
+        <div class="c2"><b data-reccount>${recs.length || '–'}</b><span>הקלטות</span></div>
+        <div class="c3"><b>${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div></div></div></div>` : ''}
+    </div>
+
+    <div class="sm-tabrow">
+    <div class="seg sm-tabs" data-tabs role="tablist">
+      <button class="on" data-tab="ly" role="tab">מילים</button>
+      <button data-tab="ma" role="tab">מאשאפ<em class="sm-badge" data-macount></em></button>
+      <button data-tab="rc" role="tab" data-rctab>הקלטות<span class="sm-rcn"> (<span data-rcn>0</span>)</span></button>
+    </div>
+        <span class="sm-dd sm-more"><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: האזנה, מילים, הוספה לג׳אם ולפלייליסט, מחיקה"><i class="sm-dots"></i></button>
           <span class="sm-menu end" role="menu" data-more>
             <span class="sm-mh">האזנה</span>
             <a role="menuitem" target="_blank" rel="noopener" href="${song.spotifyId ? `https://open.spotify.com/track/${esc(song.spotifyId)}` : `https://open.spotify.com/search/${q}`}">🟢 Spotify</a>
@@ -153,25 +163,11 @@ export async function openSong(id, opts = {}) {
             <button role="menuitem" data-editloop>✏️ עריכת לופ למאשאפ</button>
             <button role="menuitem" class="sm-red" data-del>🗑️ מחיקה מהשירים</button>
           </span></span>
-      </div>
-      ${plays > LOVED_MIN ? `<button class="sm-alert" data-loved aria-expanded="false"><span class="sm-bulb" aria-hidden="true"></span><span class="grow"><b>שיר אהוב!</b> נוגן ${plays} פעמים :)</span><i class="sm-car">▾</i></button>
-      <div class="sm-stats" data-stats><div><div class="sm-wr">
-        <div class="c1"><b>${plays}</b><span>פעמים ניגנו</span></div>
-        <div class="c2"><b data-reccount>${recs.length || '–'}</b><span>הקלטות</span></div>
-        <div class="c3"><b>${lastPlayed(p?.last)}</b><span>פעם אחרונה</span></div></div></div></div>` : ''}
-    </div>
-
-    <div class="sm-tabrow">
-    <div class="seg sm-tabs" data-tabs role="tablist">
-      <button class="on" data-tab="ly" role="tab">מילים</button>
-      <button data-tab="ma" role="tab">מאשאפ<em class="sm-badge" data-macount></em></button>
-      <button data-tab="rc" role="tab" data-rctab hidden>הקלטות<span class="sm-rcn"> (<span data-rcn>0</span>)</span></button>
-    </div>
-        <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
     </div>
 
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
       <div class="sm-ch sm-lbar" data-lbar>
+        <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
         <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
           <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
         <span class="grow"></span>
@@ -202,6 +198,7 @@ export async function openSong(id, opts = {}) {
       </div>
     </div></div>
 
+    <div class="sm-fabwrap" data-fabwrap><button class="sm-fab" data-full hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
     <div class="sm-pane" data-pane="ma"><div class="card sm-card">
       <div class="sm-ch"><h3>לופ אקורדים למאשאפ</h3></div>
       <div data-mashup></div>
@@ -212,7 +209,7 @@ export async function openSong(id, opts = {}) {
       </div>
     </div></div>
 
-    <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch"><h3>הקלטות של השיר</h3></div><div data-recs></div></div></div>
+    <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch sm-rchead"><h3>הקלטות של השיר</h3><button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button></div><div data-recs></div></div></div>
 
     <div class="sm-foot">${nav ? `<div class="sm-nav"><button class="btn sm-nb" data-nav="-1" aria-label="השיר הקודם" ${idx === 0 ? 'disabled' : ''}>→</button>
       <button class="btn grow" data-close>סגור<small class="sm-pos">${idx + 1} מתוך ${list.length}</small></button>
@@ -546,7 +543,6 @@ export async function openSong(id, opts = {}) {
     // ── recordings: tab + players (the shared player – see recplayer.js)
     let unRecs = () => {};
     const drawRecs = () => {
-      $('[data-rctab]').hidden = !recs.length;
       $('[data-rcn]').textContent = recs.length;
       const rc = $('[data-reccount]'); if (rc) rc.textContent = recs.length || '–';
       urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
