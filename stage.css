@@ -451,3 +451,13 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 24px; }
 .song-modal .sm-fabwrap { padding-inline-end: 14px; }
 @media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
+
+/* 🎸 in a song row: lit while the song waits in the jam's queue (✓ on its corner, a tap takes it out),
+   the equalizer while it's the one playing – like the heart, the state shows before you tap */
+.song-row .x-jam { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.song-row .x-jam.on, .song-row .x-jam.now { background: rgb(var(--c-accent) / .14) !important; color: var(--accent); }
+.song-row .x-jam .x-ck { position: absolute; inset-block-start: 1px; inset-inline-end: 1px; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent); display: grid; place-items: center; animation: xck .35s cubic-bezier(.3,1.6,.5,1); }
+.song-row .x-jam .x-ck svg { width: 11px; height: 11px; stroke-width: 3; }
+@keyframes xck { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .song-row .x-jam .x-ck { animation: none; } }

@@ -2,6 +2,7 @@
 import * as db from '../db.js';
 import { computeStats, allSongs as allSongsList, lyricHit } from '../store.js';
 import { assignToJam } from './assign.js';
+import { loadDraft } from '../jamdraft.js';
 import { esc, songArt, songSearch, toast, stars, setTopSlot, refresh, fillToBottom } from '../ui.js';
 import { renderPlaylists } from './playlists.js';
 import { K } from '../config.js';
@@ -34,8 +35,16 @@ export async function renderSongs(el, _p, query) {
   // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
   if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
   let st = await computeStats();
+  // the jam that's on: songs already in its queue light their 🎸, the one playing shows the equalizer
+  const jd = await loadDraft();
+  const jam = { q: new Set(jd.ses.queue.map((x) => x.songId)), now: jd.ses.now?.songId || '' };
   const fresh = []; // songs added during this visit – shown first
 
+  const jamBtn = (id) => jam.now === id
+    ? `<button class="x x-jam now" data-assign="${id}" aria-label="מנגנים עכשיו"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>`
+    : jam.q.has(id)
+      ? `<button class="x x-jam on" data-assign="${id}" aria-pressed="true" aria-label="בתור של הג׳אם · הקשה מוציאה">🎸<i class="x-ck" aria-hidden="true">${ic('tick-02')}</i></button>`
+      : `<button class="x x-jam" data-assign="${id}" aria-pressed="false" aria-label="לתור של הג׳אם">🎸</button>`;
   const visible = () => {
     const q = view.q.trim().toLowerCase();
     let rows = st.rows.filter((r) => {
@@ -96,7 +105,7 @@ export async function renderSongs(el, _p, query) {
         <div class="sw-act sw-start"><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
         <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
-        ${s.sheet || s.chords ? `<button class="x x-play" data-play="${s.id}" aria-label="נגן">${ic('play-circle-02')}</button>` : `<span class="x x-play x-ph" aria-hidden="true">${ic('play-circle-02')}</span>`}<button class="x" data-assign="${s.id}" aria-label="שיוך לג׳אם">🎸</button></div></div>`;
+        ${s.sheet || s.chords ? `<button class="x x-play" data-play="${s.id}" aria-label="נגן">${ic('play-circle-02')}</button>` : `<span class="x x-play x-ph" aria-hidden="true">${ic('play-circle-02')}</span>`}${jamBtn(s.id)}</div></div>`;
     };
     const NO_ARTIST = 'בלי אמן';
     // small round photo: Wikipedia (loaded after render) → else one of the artist's album covers → else the initial
