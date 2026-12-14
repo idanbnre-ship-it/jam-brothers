@@ -383,6 +383,11 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
+/* copyright line under the button, fades in with it */
+.sp-copy { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 10svh - 34px); margin: 0;
+  text-align: center; font-size: var(--fs-caption); color: rgb(var(--c-over) / .7); text-shadow: 0 1px 3px rgb(var(--c-shade) / .6); opacity: 0; }
+#splash.go .sp-copy { animation: sp-in .5s 5.35s ease-out both; }
+@keyframes sp-in { from { opacity: 0; } to { opacity: 1; } }
 #splash.go .sp-go { animation: sp-cta .5s 5.35s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 10.75s ease-in-out infinite; }
 #splash.go .sp-go::after { animation: sp-shine 3.6s 7.05s ease-in-out both; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
@@ -451,7 +456,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* no blur and no scale on the logo or its words: iPhone Safari rasterises a layer at its smallest animated size
    and can keep it soft; the words are lossless PNGs */
 @keyframes sp-w1 { to { --w1: 1; } } @keyframes sp-w2 { to { --w2: 1; } } @keyframes sp-w3 { to { --w3: 1; } }
-@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } #splash .sp-logo-art { --w1: 1; --w2: 1; --w3: 1; } }
+@media (prefers-reduced-motion: reduce) { #splash.go * { animation: none !important; } #splash .sp-go, #splash .sp-copy { opacity: 1; } #splash .sp-fill { --sp-p: 220deg; } #splash .sp-logo-art { --w1: 1; --w2: 1; --w3: 1; } }
 
 /* v1.5 – backups */
 .backup-warn { border-color: rgb(var(--c-accent) / .6); background: linear-gradient(180deg, rgb(var(--c-accent) / .14), var(--bg2)); }
