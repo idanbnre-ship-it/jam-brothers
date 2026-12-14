@@ -79,13 +79,19 @@ body::before { display: none; }
   -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tabbar::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0 12px calc(env(safe-area-inset-bottom) + 4px);
   border-radius: 24px; background: var(--s-surface); box-shadow: 0 -12px 24px 4px var(--s-ground); }
-.tab-pill { display: none; }
-.tabbar a.active { background: none; color: var(--text); }
+/* the chosen tab: the same sliding pill and icon hop as v5 (the pill and .hop come from styles.css) */
+.tabbar a.active { color: var(--text); }
+/* jam: a rounded square sitting in the bar (not lifted above it), still a button that really presses:
+   an amber ledge under it, and a tap pushes it down onto the ledge (v5's .press) */
 .tabbar a.tab-jam { font-size: 0; justify-content: center; }
-.tabbar a.tab-jam > span { margin-top: 0; width: 52px; height: 52px; border-radius: 16px; box-shadow: none; }
-.tabbar a.tab-jam > span::after { display: none; }
-.tabbar a.tab-jam.active > span { box-shadow: 0 0 0 3px rgb(var(--c-accent) / .35); }
-.tabbar a.tab-jam.press > span { transform: scale(.94); }
+.tabbar a.tab-jam > span { margin: 0 0 5px; width: 52px; height: 52px; border-radius: 16px;
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge); }
+.tabbar a.tab-jam.press > span { transform: translateY(4px) scale(.97);
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .25), 0 1px 0 var(--accent-edge); }
+.tabbar a.tab-jam.active > span { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .35), 0 5px 0 var(--accent-edge), 0 0 0 3px var(--s-surface), 0 0 0 5px rgb(var(--c-accent) / .5); }
+.tabbar a.tab-jam > span::after { border-radius: 16px; }
+.tabbar a.tab-jam .jam-eq { border-radius: 16px; }
+.jam-badge { top: -6px; left: calc(50% + 16px); box-shadow: 0 0 0 2px var(--s-surface); }
 
 /* ---------- sheets and menus: the same surface, no borders ---------- */
 .modal:not(.song-modal) { background: var(--s-surface); border: 0; }
