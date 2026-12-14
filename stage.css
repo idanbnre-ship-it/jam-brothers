@@ -631,9 +631,11 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* ג׳אם – "＋ הוסף" in the search row: a two-state button (sunk while open) over three lying tiles */
 .search-field:has(.sr-add) .input { padding-inline-end: 92px; }
+/* centred with its 3px raised edge counted, so it sits in the middle of the row to the eye */
+.search-field .sr-add { transform: translateY(calc(-50% - 1.5px)); }
 .sr-add { border: 0; border-radius: 99px; height: 34px; padding: 0 14px; background: rgb(var(--c-accent) / .14); color: var(--accent);
   box-shadow: 0 3px 0 rgb(var(--c-accent) / .32); transition: transform .12s, box-shadow .12s, background .12s; }
-.sr-add[aria-pressed="true"] { transform: translateY(calc(-50% + 3px)); box-shadow: inset 0 3px 6px rgb(var(--c-shade) / .55); background: rgb(var(--c-accent) / .3); }
+.sr-add[aria-pressed="true"] { transform: translateY(calc(-50% + 1.5px)); box-shadow: inset 0 3px 6px rgb(var(--c-shade) / .55); background: rgb(var(--c-accent) / .3); }
 .add-pick { margin: 0 0 12px; }
 .add-pick[hidden] { display: none; }
 .add-pick:not([hidden]) > .btn { animation: spIn .32s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -680,3 +682,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
   direction: ltr; unicode-bidi: isolate; color: var(--accent); font-size: var(--fs-small); font-weight: 800; animation: jamMinus .85s cubic-bezier(.2,.8,.2,1) forwards; }
 @keyframes jamMinus { 0% { opacity: 0; transform: translate(10px, 0) scale(.7); } 25% { opacity: 1; transform: translate(18px, -4px) scale(1); } 100% { opacity: 0; transform: translate(26px, -22px); } }
 @media (prefers-reduced-motion: reduce) { .jam-minus { display: none; } }
+
+/* "9+" reads as 9+ inside the right-to-left page */
+.jam-badge { direction: ltr; unicode-bidi: isolate; }
