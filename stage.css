@@ -503,3 +503,9 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .tp-tile .tp-n { position: absolute; inset-inline-start: 8px; bottom: 8px; min-width: 28px; height: 28px; padding-inline: 6px; border-radius: 999px;
   display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-style: normal; font-weight: 800; font-size: var(--fs-small);
   box-shadow: 0 1px 4px rgb(var(--c-shade) / .4); }
+/* spin: the buttons rise in one after another once the pick lands (the sheet grows with them, see spin.js) */
+.modal [data-after]:not([hidden]) > * { animation: spIn .45s cubic-bezier(.2,.8,.2,1) .08s backwards; }
+.modal [data-after]:not([hidden]) > :nth-child(2) { animation-delay: .16s; }
+.modal [data-after]:not([hidden]) > :nth-child(n+3) { animation-delay: .22s; }
+@keyframes spIn { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .modal [data-after]:not([hidden]) > * { animation: none; } }

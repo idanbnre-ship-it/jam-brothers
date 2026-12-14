@@ -60,11 +60,24 @@ export function spinPick(rows, opts = {}) {
         el.style.opacity = String(Math.max(0, 1 - Math.max(0, a - 2.5) * 0.5));
       }
     };
+    // the sheet glides to its new height when the buttons come in or go away (instead of jumping)
+    let rt = 0;
+    const resize = (change) => {
+      if (reduce) { change(); return; }
+      const h0 = m.offsetHeight; change(); const h1 = m.offsetHeight;
+      if (Math.abs(h1 - h0) < 2) return;
+      clearTimeout(rt);
+      m.style.transition = 'none'; m.style.height = h0 + 'px'; m.style.overflow = 'hidden'; void m.offsetHeight;
+      m.style.transition = 'height .5s cubic-bezier(.2,.8,.2,1)'; m.style.height = h1 + 'px';
+      const done = () => { clearTimeout(rt); m.removeEventListener('transitionend', end); m.style.height = m.style.overflow = m.style.transition = ''; };
+      const end = (e) => { if (e.target === m && e.propertyName === 'height') done(); };
+      m.addEventListener('transitionend', end); rt = setTimeout(done, 1500);
+    };
     const spin = () => {
       cancelAnimationFrame(raf);
       // "הגרל שוב" never lands on the same song twice in a row (when there's a choice)
       pick = weightedPick(pick && rows.length > 1 ? rows.filter((x) => x !== pick) : rows);
-      after.hidden = true;
+      resize(() => { after.hidden = true; });
       slot.classList.remove('done'); slot.classList.add('spin'); slot.style.removeProperty('--spot');
       const target = reduce ? 0 : 24;
       const strip = [];
@@ -89,8 +102,7 @@ export function spinPick(rows, opts = {}) {
         const r = pick;
         cap.innerHTML = caption(r.song, `<div class="s small">${[r.song.rating ? '★'.repeat(r.song.rating) : '', r.plays ? `ניגנו ${r.plays} פעמים` : '', r.song.favorite ? '❤️' : '', r.song.sheet ? '📜' : ''].filter(Boolean).join(' · ')}</div>`);
         cap.classList.add('land');
-        after.innerHTML = actions(r);
-        after.hidden = false;
+        resize(() => { after.innerHTML = actions(r); after.hidden = false; });
         navigator.vibrate?.(60);
         setTimeout(() => m.isConnected && confetti(slot), 250);
       };
