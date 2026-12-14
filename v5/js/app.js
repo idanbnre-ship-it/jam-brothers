@@ -94,7 +94,7 @@ async function setupUpdates() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
 }
 
-/** Splash: the controller lives in index.html (min 2.6s of animation, tap to skip); tell it the app is ready. */
+/** Splash: the controller lives in index.html (min 3.6s of animation, tap to skip); tell it the app is ready. */
 function hideSplash() { window.splashReady?.(); }
 window.addEventListener('hashchange', () => route());
 // the version label lives in More → about, not in the top bar
