@@ -186,10 +186,7 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .sm-tabrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
 .sm-tabrow .sm-tabs { margin: 0; min-width: 0; gap: 6px; }
 .sm-tabrow .sm-tabs > button { padding: 9px 13px; }
-.sm-tabrow .sm-tg { margin-inline-start: auto; gap: 6px; font-size: var(--fs-small); }
-.sm-tabrow:has([data-tab="ly"]:not(.on)) .sm-tg { display: none; }
 /* the lyrics bar only shows when it has something (chord sites, key) */
-.sm-lbar:not(:has(> .sm-split:not([hidden]), > .sm-key:not([hidden]))) { display: none; }
 .sm-tabrow .sm-tabs { flex: none; }
 @media (max-width: 380px) {
   .sm-tabrow { gap: 4px; }
@@ -248,3 +245,18 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .q-hd .q-add { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px; border: 0; border-radius: 99px;
   background: rgb(var(--c-accent) / .14); color: var(--accent); font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
 .q-hd .q-add:active { transform: scale(.96); }
+
+/* song – one row: מילים · מאשאפ · הקלטות · ⋯ ; chords switch opens the lyrics bar; a floating ⛶ on the left, always in view */
+.sm-tabrow .sm-more { margin-inline-start: auto; flex: none; }
+.sm-tabrow .sm-more > .btn { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; }
+.sm-lbar .sm-tg { gap: 6px; font-size: var(--fs-small); }
+.sm-rchead { display: flex; align-items: center; gap: 8px; }
+.sm-rchead h3 { margin: 0; }
+.sm-rchead .sm-rec { margin-inline-start: auto; min-height: 40px; gap: 6px; }
+.sm-fabwrap { position: sticky; bottom: 14px; z-index: 5; height: 0; display: flex; justify-content: flex-end; align-items: flex-end; pointer-events: none; }
+.song-modal:has([data-tab="ly"]:not(.on)) .sm-fabwrap { display: none; }
+.sm-fab { pointer-events: auto; width: 56px; height: 56px; border: 0; border-radius: 18px; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge), 0 10px 24px -8px rgb(var(--c-shade) / .6); transition: transform .08s, box-shadow .08s; }
+.sm-fab[hidden] { display: none; }
+.sm-fab svg { width: 24px; height: 24px; }
+.sm-fab:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
