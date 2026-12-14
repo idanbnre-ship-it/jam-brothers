@@ -461,3 +461,12 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-row .x-jam .x-ck svg { width: 11px; height: 11px; stroke-width: 3; }
 @keyframes xck { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .song-row .x-jam .x-ck { animation: none; } }
+
+/* ===== amber buttons: one rule =====
+   Every solid amber button is raised (a light top edge, a darker lower edge) and sinks when pressed – amber always
+   means "the one to press". Amber-tinted or amber-outlined buttons (מילים לכולם, הוסף, גלריה) stay flat: they're
+   secondary. Big hero buttons keep their own deeper edge from their own rules. */
+.btn.primary:not(:disabled), .sb-btn.sb-add, .play-mode .pm-play, .q-play, .modal:has(.slot.cf) [data-after] .btn.primary {
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); transition: transform .08s, box-shadow .08s; }
+.btn.primary:not(:disabled):active, .sb-btn.sb-add:active, .play-mode .pm-play:active, .q-play:active, .modal:has(.slot.cf) [data-after] .btn.primary:active {
+  transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }

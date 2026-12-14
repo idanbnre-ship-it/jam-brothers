@@ -137,3 +137,9 @@ It fails when:
 
 If you really mean to add a decorative one-off, add it to the allow-list by hand. Only
 regenerate the list with `node tests/colors.js --baseline` right after a cleanup.
+
+## Amber buttons
+- A **solid amber** button is the screen's main action, and it is always **raised**: a light top edge
+  (`inset 0 2px 0 rgb(var(--c-over) / .3)`) and a darker lower edge (`0 3px 0 var(--accent-edge)`; 4–5px on big hero
+  buttons). Pressed, it sinks: `translateY(2px)` and the edge drops to 1px. The shared rule is at the end of `stage.css`.
+- An **amber-tinted or amber-outlined** button (מילים לכולם, הוסף, גלריה) is secondary and stays **flat**.
