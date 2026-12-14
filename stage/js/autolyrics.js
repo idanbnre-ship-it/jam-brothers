@@ -149,9 +149,10 @@ async function fixArtists() {
 export function showArtists() {
   const leftRows = (left) => left.map((x) => `<div class="item lj-row ar-left" data-artist="${esc(x.artist)}"><span class="grow"><b dir="auto">${esc(x.artist)}</b><small>${x.n === 1 ? 'שיר אחד' : `${x.n} שירים`}</small></span><button class="btn small" data-fixart>תקן</button></div>`).join('');
   const doneRows = (log) => log.map((x) => `<div class="item lj-row" data-song="${x.id}"><span class="grow"><b>${esc(x.title)}</b><small><bdi dir="ltr">${esc(x.from)}</bdi> ← <bdi>${esc(x.to)}</bdi></small></span><button class="btn small" data-undo="${x.id}">בטל</button></div>`).join('');
-  modal(`<h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 10px"></p><div class="ar-body"></div>
+  modal(`<div class="lf-head"><h2>שמות אמנים בעברית</h2><p class="muted small ar-sum" style="margin:-4px 0 0"></p></div><div class="ar-body"></div>
     <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
+    const hd = m.querySelector('.lf-head'); if (hd) hd.prepend(m.querySelector(':scope > .modal-close')); // the ✕ stays with the pinned head
     let editing = '';
     const draw = async () => {
       if (!m.isConnected) return off();
@@ -264,8 +265,8 @@ export async function showFound(tab) {
   if (!tab) tab = rows.length ? 'found' : 'miss';
   const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="lf-go" aria-hidden="true">←</span></div>`;
   const nAsk = missing.filter(askUser).length;
-  modal(`<h2>✨ מילים לשירים</h2>
-    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות מילים (${missing.length})</button></div>
+  modal(`<div class="lf-head"><h2>✨ מילים לשירים</h2>
+    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות מילים (${missing.length})</button></div></div>
     <div data-pane="found">
       <p class="muted small" style="margin:8px 0 10px">נמצאו לבד, בלי אקורדים. הקישו על שיר כדי לראות.</p>
       ${rows.length ? `<div class="list lf-list">${rows.map((r) => item(r.song, ago(r.at))).join('')}</div>` : '<p class="muted">עוד לא נוספו מילים לאחרונה.</p>'}
@@ -279,6 +280,7 @@ export async function showFound(tab) {
       <span data-act="miss">${nAsk ? `<button class="btn primary small" data-lfqf>📋 השלמה מהירה (${nAsk})</button>` : ''}</span>
       <button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
+    const hd = m.querySelector('.lf-head'); if (hd) hd.prepend(m.querySelector(':scope > .modal-close')); // the ✕ stays with the pinned head
     const show = (t) => {
       tab = t;
       m.querySelectorAll('[data-lfseg] button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-selected', b.dataset.t === t); });
@@ -382,9 +384,10 @@ export function jobLine(j = job) {
 export function showJob() {
   if (!job) return;
   const rows = () => job.items.map((it) => `<div class="item lj-row ${ST[it.st][1]}" data-song="${it.id}"><span class="grow"><b>${esc(it.title)}</b><small>${esc(it.artist)}</small></span><span class="lj-st">${ST[it.st][0]}</span></div>`).join('');
-  modal(`<h2>✨ מילים לשירים שנוספו</h2><p class="muted small lj-sum" style="margin:-4px 0 10px"></p><div class="list lf-list lj-list">${rows()}</div>
+  modal(`<div class="lf-head"><h2>✨ מילים לשירים שנוספו</h2><p class="muted small lj-sum" style="margin:-4px 0 0"></p></div><div class="list lf-list lj-list">${rows()}</div>
     <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;
+    const hd = m.querySelector('.lf-head'); if (hd) hd.prepend(m.querySelector(':scope > .modal-close')); // the ✕ stays with the pinned head
     const draw = () => { if (!m.isConnected) return off(); m.querySelector('.lj-list').innerHTML = rows(); m.querySelector('.lj-sum').textContent = jobLine(); };
     const off = onLyricsJob(draw); draw();
     m.querySelector('.lj-list').onclick = async (e) => {
