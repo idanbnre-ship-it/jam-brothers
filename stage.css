@@ -302,3 +302,17 @@ body[data-tab="jam"] #view .doc-acts .btn, body[data-tab="jam"] #view .more-deta
 body[data-tab="jam"] #view .hb-quiet .btn { background: var(--s-surface); border: 0; box-shadow: none; }
 /* "what's next?" under the playing song is a section like the others: a heading on the ground, the three choices as flat tiles */
 body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0; margin: 28px 0 8px; border-radius: 0; align-items: stretch; text-align: start; }
+
+/* ===== "lyrics for songs" sheets (found lately / still missing, and the live search): the songs-list look.
+   Flat rows on the sheet (no frame per row), the stage's ground, a flat ✕ and a full-width flat "close". */
+.modal:has(.lf-list) { background: var(--s-ground); border: 0; }
+.modal:has(.lf-list) > .modal-close { background: var(--s-surface); border: 0; color: var(--text); }
+.lf-list { gap: 0; }
+.lf-list .item { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; gap: 14px; cursor: pointer; }
+.lf-list .item .art { width: 52px; height: 52px; border-radius: 12px; }
+.lf-list .item small { color: var(--s-dim); }
+.lf-list .item > .muted { color: var(--s-dim); font-size: var(--fs-lead); padding-inline: 6px; }
+.lf-list .item:active { background: rgb(var(--c-over) / .05); }
+.modal:has(.lf-list) .row:has(> [data-close]) { gap: 8px; flex-wrap: nowrap; }
+.modal:has(.lf-list) [data-close] { flex: 1; min-height: 48px; border-radius: 999px; background: var(--s-surface); border: 0; box-shadow: none; color: var(--text); }
+.modal:has(.lf-list) .row > span:empty, .modal:has(.lf-list) .row > span[hidden] { display: none; }
