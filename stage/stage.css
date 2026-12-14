@@ -160,3 +160,7 @@ body::before { display: none; }
 .search.full .search-foot { border-top: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 24%); }
 .search .search-done { box-shadow: none; border: 0; border-radius: 16px; }
 .song-row > span.art, .result span.art { background: var(--s-surface2); display: grid; place-items: center; }
+/* home: most played as a stage of covers (moved from the songs screen) */
+.home-top .tp-hd { justify-content: flex-start; gap: 10px; }
+.home-top .top-all { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); text-decoration: none; }
+.home-top { margin: 18px 0 8px; }

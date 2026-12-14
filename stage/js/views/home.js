@@ -6,7 +6,6 @@ import { esc, songArt, fmtDate, daysAgo, agoText, refresh } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { recRow, mountRecs, baseName } from '../recplayer.js';
-import { K } from '../config.js';
 import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 import { getY, setY } from '../scroller.js';
@@ -29,11 +28,6 @@ export async function renderHome(el) {
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
   const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
   const pics = await loadAllMedia(isVisual), PICS = 8;
-  const row = (r, i) => `<div class="top-row" data-song="${r.song.id}"><span class="top-n">${i + 1}</span>${songArt(r.song, 'sm')}
-    <span class="grow top-t"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist)}</small></span>
-    <span class="top-plays">${r.plays}×${r.recs ? ' 🎙️' : ''}</span></div>`;
-  let topOpen = true;
-  try { topOpen = localStorage.getItem(K('homeTopOpen')) !== '0'; } catch {}
 
   el.innerHTML = `
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
@@ -46,10 +40,10 @@ export async function renderHome(el) {
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
-  <details class="card top-card" data-topcard ${topOpen ? 'open' : ''}><summary><h2>🔥 הכי מנוגנים${top.length ? ` (${top.length})` : ''}</h2><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a><span class="chev" aria-hidden="true">▾</span></summary>
-    ${top.length ? `<div class="top-scroll">${top.map(row).join('')}</div>`
+  <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b>${top.length ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}<a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
+    ${top.length ? `<div class="tp-row">${top.map((r) => `<button type="button" class="tp-tile" data-song="${r.song.id}">${songArt(r.song, 'lg')}<b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · ניגנו ${r.plays}</small></button>`).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
-  </details>
+  </section>
 
   <div class="card"><h2>🎙️ הקלטות אחרונות</h2>
     ${recs.length ? `<div class="home-recs" data-hrecs>${recs.map((m, i) => {
@@ -68,15 +62,12 @@ export async function renderHome(el) {
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
   if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = getY(); await refresh(); setY(y); } });
-  const sc = el.querySelector('.top-scroll');
-  if (sc) { const end = () => sc.classList.toggle('at-end', sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2); sc.addEventListener('scroll', end, { passive: true }); end(); }
-  el.querySelector('[data-topcard]').addEventListener('toggle', (e) => { try { localStorage.setItem(K('homeTopOpen'), e.target.open ? '1' : '0'); } catch {} });
   el.onclick = async (e) => {
     const all = e.target.closest('.top-all');
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
     const pi = e.target.closest('[data-pi]');
     if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = getY(); await refresh(); setY(y); } }); return; }
-    const s = e.target.closest('[data-song]'); if (s) { const box = s.closest('.card') || el; openSong(s.dataset.song, { list: [...new Set([...box.querySelectorAll('[data-song]')].map((x) => x.dataset.song))] }); }
+    const s = e.target.closest('[data-song]'); if (s) { const box = s.closest('.card, .tp-strip') || el; openSong(s.dataset.song, { list: [...new Set([...box.querySelectorAll('[data-song]')].map((x) => x.dataset.song))] }); }
   };
   return () => { unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };
 }
