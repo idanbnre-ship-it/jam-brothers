@@ -383,11 +383,11 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-#splash.go .sp-go { animation: sp-cta .5s 2.9s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 6s ease-in-out infinite; }
-#splash.go .sp-go::after { animation: sp-shine 2.4s 3.6s ease-in-out both; }
+#splash.go .sp-go { animation: sp-cta .5s 2.9s cubic-bezier(.34, 1.56, .64, 1) both, sp-aura 3.2s 7.2s ease-in-out infinite; }
+#splash.go .sp-go::after { animation: sp-shine 3.6s 3.6s ease-in-out both; }
 @keyframes sp-cta { from { opacity: 0; transform: translateY(40%) scale(.9); } to { opacity: 1; transform: none; } }
 @keyframes sp-shine { from { translate: 130% 0; } to { translate: -130% 0; } } /* one slow diagonal sweep */
-/* after the sweep (6s): a faint warm glow breathes behind the button */
+/* after the sweep (7.2s): a faint warm glow breathes behind the button */
 @keyframes sp-aura { 0%, 100% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 0 0 rgb(var(--c-glow) / 0); }
   50% { box-shadow: 0 5px 0 var(--accent-edge), 0 0 28px 4px rgb(var(--c-glow) / .28); } }
 .sp-close { position: absolute; z-index: 6; top: calc(env(safe-area-inset-top) + 12px); inset-inline-end: 12px; width: 40px; height: 40px;
