@@ -403,3 +403,47 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .play-mode .pm-fcore { width: 60px; height: 60px; background: var(--s-surface); }
 .play-mode .pm-fcore svg { width: 28px; height: 28px; }
 .play-mode .pm-hint { bottom: calc(100% + 96px); }
+
+/* ===== song card, take 2: the cover's own light, one tab track, the words on a surface =====
+   The header: a larger cover with a soft glow of its colour around it (the same spot idea as the jam's now card),
+   the title and stars beside it. The tabs sit in one track with ⋯ the same height, and the words are big and bold
+   on a surface of their own. */
+.song-modal .sm-hd::before, .song-modal.has-wash .sm-hd::before { height: 420px;
+  background: radial-gradient(circle 230px at var(--glow-x, calc(100% - 75px)) 95px,
+    color-mix(in srgb, var(--spot, var(--violet-deep)) 50%, transparent),
+    color-mix(in srgb, var(--spot, var(--violet-deep)) 14%, transparent) 50%, transparent); }
+:root[dir="ltr"] .song-modal { --glow-x: 75px; }
+.song-modal .sm-id { gap: 18px; }
+.song-modal .sm-id .art.lg { width: 116px; height: 116px; border-radius: 18px;
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--spot, var(--violet-deep)) 55%, transparent), 0 2px 8px rgb(var(--c-shade) / .4); }
+.song-modal .sm-id .r-pv { border-radius: 21px; }
+.song-modal .sm-id .r-pv i { width: 38px; height: 38px; inset-inline-end: auto; inset-inline-start: 8px; bottom: 8px; font-size: var(--fs-small); }
+.song-modal .sm-tt h2 { letter-spacing: -.01em; }
+.song-modal .sm-tt .muted { margin-top: 2px; }
+.song-modal .sm-rate { margin-top: 6px; }
+.song-modal .sm-rate .stars button { color: rgb(var(--c-over) / .18); }
+.song-modal .sm-rate .stars button.on { color: var(--accent); }
+
+.song-modal .sm-tabrow { margin-top: 22px; gap: 8px; }
+.song-modal .sm-tabrow .sm-tabs { flex: 1; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgb(var(--c-over) / .07); }
+.song-modal .sm-tabrow .sm-tabs > button { flex: 1; min-width: 0; height: 38px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; color: var(--s-dim); }
+.song-modal .sm-tabrow .sm-tabs > button.on { background: var(--text); color: var(--ink-dark); box-shadow: 0 2px 8px rgb(var(--c-shade) / .3) !important; }
+.song-modal .sm-tabrow .sm-tabs > button .hi { display: block; width: 18px; height: 18px; flex: none; }
+.song-modal .sm-tabrow .sm-rcn { display: none; }
+.song-modal .sm-tabrow .sm-more > .btn { width: 46px; min-width: 0; height: 46px; background: rgb(var(--c-over) / .07) !important; border: 0 !important; box-shadow: none !important; color: var(--text); }
+@media (max-width: 380px) { .song-modal .sm-tabrow .sm-tabs > button .hi { display: none; } }
+
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: var(--s-surface) !important; border-radius: 26px; padding: 16px 20px 24px; margin-top: 16px; }
+.song-modal .sm-sheet { font-size: var(--fs-lead); line-height: 1.75; }
+.song-modal .sm-sheet .sl.ly { font-weight: 600; }
+.song-modal .sm-sheet .sl.hd { font-size: var(--fs-caption); font-weight: 800; color: var(--accent); letter-spacing: .02em; margin-top: 10px; }
+/* the floating ⛶: the size of the row's ⋯, round, with a ring of the words' surface so lines pass cleanly behind it,
+   and room under the last line so the end of the song is never hidden */
+.song-modal .sm-fab { width: 48px; height: 48px; border-radius: 16px;
+  box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); }
+.song-modal .sm-fab svg { width: 20px; height: 20px; }
+.song-modal .sm-fab:active { box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 72px; }
+.song-modal .sm-fabwrap { padding-inline-end: 14px; }
+@media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
