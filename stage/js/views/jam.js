@@ -43,7 +43,7 @@ export async function renderJam(el, _p, query) {
   settleTryOuts(d).catch(() => {}); // a song tried out last time and played a minute joins the collection
   const names = await db.kvGet('names', { me: 'אני', partner: 'אסף' });
   const byLabel = (b) => ({ me: names.me || 'אני', partner: names.partner || 'אסף', guest: 'אורח' }[b] || 'מי הציע?');
-  let alive = true, tick = null, closed = false, moreOpen = false, docOpen = false, swapping = false, busy = false;
+  let alive = true, tick = null, closed = false, moreOpen = false, docOpen = false, playedOpen = false, swapping = false, busy = false;
   // recording goes through the app's one recorder (bgrec), so the strip, the song sheet and play mode all show it
   const rec = { get mr() { return !!recording(); } };
   const urls = [];
@@ -181,11 +181,11 @@ export async function renderJam(el, _p, query) {
         : '<p class="muted small" style="margin:0">התור ריק. חפשו שירים למעלה (＋ מוסיף כמה ברצף).</p>'}
     </div>
 
-    ${played.length ? `<div class="card"><h2>✅ ניגנו כבר (${played.length})</h2>
+    ${played.length ? `<details class="card more-details" data-playedfold ${playedOpen ? 'open' : ''}><summary>✅ ניגנו כבר (${played.length})</summary>
       <div class="list">${played.map((p) => `<div class="item">${songArt(p.s)}
         <span class="grow"><span class="t" data-open="${p.s.id}">${esc(p.s.title)}${recorded.has(p.s.id) ? ' 🎙️' : ''}</span>
           <span class="s">${esc(p.s.artist)}${p.s.sheet || p.s.chords ? ' · 📜' : ''}</span></span>
-        <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></div>` : ''}
+        <button class="x more-btn" data-pmore="${p.i}" aria-label="עוד פעולות" aria-haspopup="menu">⋮</button></div>`).join('')}</div></details>` : ''}
 
     ${docMedia.length ? `<details class="card doc-card more-details" data-docfold ${docOpen || rec.mr ? 'open' : ''}><summary>📎 תיעוד ${docCounts()}<a class="top-all" href="#/media?s=${esc(ses.id)}">לכל התיעוד ←</a></summary>` : '<div class="card doc-card"><h2>📎 תיעוד – תמונות, וידאו והקלטות</h2>'}
       <input type="file" accept="image/*" multiple data-file data-pick="image" hidden><input type="file" accept="video/*" multiple data-file data-pick="video" hidden><input type="file" accept="audio/*" multiple data-file data-pick="audio" hidden>
@@ -249,6 +249,7 @@ export async function renderJam(el, _p, query) {
     };
     el.querySelector('[data-more]').addEventListener('toggle', (ev) => { moreOpen = ev.target.open; });
     el.querySelector('[data-docfold]')?.addEventListener('toggle', (ev) => { docOpen = ev.target.open; });
+    el.querySelector('[data-playedfold]')?.addEventListener('toggle', (ev) => { playedOpen = ev.target.open; }); // played songs start folded
     setupDrag(el.querySelector('[data-queue]'));
     const nowCard = el.querySelector('.now-card');
     if (nowCard) {
