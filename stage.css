@@ -180,7 +180,11 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
 .song-modal .sm-acts .btn.primary.sm-full { background: var(--accent) !important; color: var(--on-accent); font-weight: 800;
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
 .song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
-.song-modal .sm-lbar .sm-exp { display: none !important; }
+/* ⛶ lives in the chords row, at its far end (the floating one is gone) */
+.song-modal .sm-lbar .sm-exp:not([hidden]) { display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 14px; background: var(--accent) !important; color: var(--on-accent);
+  box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge) !important; }
+.song-modal .sm-lbar .sm-exp:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
+.song-modal .sm-fabwrap { display: none !important; }
 [data-lmenu][hidden] { display: none; }
 /* the chords switch lives at the end of the tabs row, only on the lyrics tab */
 .sm-tabrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; }
@@ -444,6 +448,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
   box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge); }
 .song-modal .sm-fab svg { width: 20px; height: 20px; }
 .song-modal .sm-fab:active { box-shadow: 0 0 0 6px var(--s-surface), inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge); }
-.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 72px; }
+.song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { padding-bottom: 24px; }
 .song-modal .sm-fabwrap { padding-inline-end: 14px; }
 @media (max-width: 380px) { .song-modal .sm-id .art.lg { width: 96px; height: 96px; } .song-modal .sm-id { gap: 14px; } .song-modal .sm-rate .stars button { min-width: 0; padding-inline: 3px; } }
