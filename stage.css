@@ -134,3 +134,23 @@ body::before { display: none; }
 
 /* the footer: on the ground, no rule */
 .song-modal .sm-foot { background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 30%); border-top: 0; box-shadow: none; }
+
+/* ===== the add-song search: the same ground, flat rows, the cover leads ===== */
+.search.full, .search.full::after { background: var(--s-ground); }
+.search .input { background: var(--s-surface); border: 0; border-radius: 16px; min-height: 48px; box-shadow: none; }
+.search .input:focus { box-shadow: 0 0 0 2px rgb(var(--c-over) / .18); outline: 0; }
+.search .search-clear { background: var(--s-surface2); border: 0; }
+.search .voice-btn, .search .voice-lang { background: var(--s-surface) !important; border: 0 !important; box-shadow: none !important; border-radius: 16px; min-height: 48px; color: var(--text); }
+.search.full .search-back { width: 48px; height: 48px; background: var(--s-surface); }
+.result { background: transparent; border: 0; border-radius: 0; padding: 8px 0; gap: 14px; box-shadow: none; }
+.result .art { width: 56px; height: 56px; border-radius: 12px; }
+.r-pv .art { border-radius: 12px; }
+.r-pv { border-radius: 15px; }
+.result .r-text b { font-size: var(--fs-lead); font-weight: 700; }
+.result .r-text small { color: var(--s-dim); font-size: var(--fs-small); margin-top: 2px; }
+.result .r-add { width: 44px; height: 44px; border: 0; background: var(--s-surface); color: var(--accent); }
+.result .r-add.done { background: var(--good); color: var(--ink-dark); }
+.result.have .r-add { background: transparent; }
+.search.full .search-foot { border-top: 0; background: linear-gradient(rgb(var(--c-s-ground) / 0), var(--s-ground) 24%); }
+.search .search-done { box-shadow: none; border: 0; border-radius: 16px; }
+.song-row > span.art, .result span.art { background: var(--s-surface2); display: grid; place-items: center; }
