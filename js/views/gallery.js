@@ -77,7 +77,6 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       c.style.zIndex = 100 - k;
       c.style.opacity = k > 2 ? 0 : 1;
       c.style.pointerEvents = k === 0 ? '' : 'none';
-      c.classList.toggle('back', k > 0); // only the top card shows its name (the cards have no background)
       c.style.transform = `translateY(${k * 12}px) scale(${1 - k * 0.05})`;
       c.querySelectorAll('.gal-stamp').forEach((s) => { s.style.opacity = 0; });
       tint(c, 0);
