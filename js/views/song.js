@@ -1,6 +1,7 @@
 // Song screen (modal): header (art, stars, heart) + actions (record · listen · more), tabs for lyrics & chords /
 // mashup / recordings, and the full-screen "play now" mode.
 import { coverTint } from '../nowviz.js';
+import { growFromCard } from '../motion.js';
 import * as db from '../db.js';
 import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
@@ -256,6 +257,7 @@ export async function openSong(id, opts = {}) {
     };
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
     $('[data-lmode]').onclick = () => { mode = mode === 'ch' ? 'ly' : 'ch'; showEdit(false); }; // off: the words · on: the chords
+    if (opts.tab && opts.tab !== 'ly') showTab(opts.tab); // opened from a tab-like pill (the playing song's card)
 
     // ── dropdowns: one open at a time, close on outside tap
     const closeMenus = (except) => m.querySelectorAll('.sm-dd.open').forEach((d) => d !== except && d.classList.remove('open'));
@@ -622,6 +624,8 @@ export async function openSong(id, opts = {}) {
       setTimeout(() => { m.scrollTo({ top: card.offsetTop - 12, behavior: 'smooth' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1800); }, 350);
     }
   }, () => releaseAwake('song'));
+  // opened from the "now playing" card: the card grows into this sheet
+  if (opts.from) growFromCard(opts.from, document.querySelector('#modal-root > .modal-backdrop:last-child'));
 }
 
 /** Full-screen performance view with auto-scroll, font size, transpose and screen wake-lock. */
