@@ -626,3 +626,5 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-card[data-lyricscard].fade-t { -webkit-mask: linear-gradient(transparent, #000 20px); mask: linear-gradient(transparent, #000 20px); }
 .song-modal .sm-card[data-lyricscard].fade-b { -webkit-mask: linear-gradient(#000 calc(100% - 44px), transparent); mask: linear-gradient(#000 calc(100% - 44px), transparent); }
 .song-modal .sm-card[data-lyricscard].fade-t.fade-b { -webkit-mask: linear-gradient(transparent, #000 20px, #000 calc(100% - 44px), transparent); mask: linear-gradient(transparent, #000 20px, #000 calc(100% - 44px), transparent); }
+/* song card: taller – up to just under the status bar (12px gap), instead of 92% of the screen */
+.song-modal.sm-tall { height: calc(100dvh - env(safe-area-inset-top) - 12px); max-height: calc(100dvh - env(safe-area-inset-top) - 12px); }
