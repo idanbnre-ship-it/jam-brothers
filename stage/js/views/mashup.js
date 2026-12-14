@@ -40,7 +40,7 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
   const EXAMPLES = ['Am F C G', 'C G Am F', 'G D Em C', 'Dm G C'];
   const ghostRows = [72, 55, 64].map((w, i) => `<div class="mx-grow" style="--i:${i}"><i class="mx-gart"></i><span><i style="width:${w}%"></i><i style="width:${w - 22}%"></i></span><i class="mx-gsc"></i></div>`).join('');
   el.innerHTML = `
-  <div class="card hero hero-big mx-hero" data-mxhero>
+  <div class="card hero hero-big mx-hero" data-mxhero><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span>
     <div class="hb-top"><span class="hb-kicker">🎧 מאשאפ חי</span><span class="hb-streak mx-state" data-mxstate>מוכן להאזין</span></div>
     <b class="hb-title">מה מנגנים עכשיו?</b>
     <small>שימו את הטלפון ליד הגיטרה ונגנו כמה סבבים. נזהה את האקורדים ונציע שירים באותה תבנית.</small>
