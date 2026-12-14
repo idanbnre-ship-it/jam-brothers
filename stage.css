@@ -657,3 +657,21 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* jam add/remove toasts: one line; a long song name trims, בטל stays whole */
 #toast.has-act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #toast.has-act .toast-undo { flex: none; }
+
+/* jam badge: the number rolls (up when a song joins, down when one leaves); the last one out shrinks it away */
+.jam-badge.roll-up, .jam-badge.roll-down { overflow: hidden; }
+.jam-badge .jb-old, .jam-badge .jb-new { display: block; font-style: normal; height: 20px; }
+.jam-badge .jb-old { position: absolute; inset-inline: 0; top: 0; }
+.jam-badge.roll-down .jb-old { animation: jbOutDown .38s cubic-bezier(.4,0,.2,1) forwards; }
+.jam-badge.roll-down .jb-new { animation: jbInDown .38s cubic-bezier(.2,.8,.2,1) both; }
+.jam-badge.roll-up .jb-old { animation: jbOutUp .38s cubic-bezier(.4,0,.2,1) forwards; }
+.jam-badge.roll-up .jb-new { animation: jbInUp .38s cubic-bezier(.2,.8,.2,1) both; }
+.jam-badge.roll-down { animation: jbDip .38s ease; }
+@keyframes jbOutDown { to { transform: translateY(14px); opacity: 0; } }
+@keyframes jbInDown { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes jbOutUp { to { transform: translateY(-14px); opacity: 0; } }
+@keyframes jbInUp { from { transform: translateY(14px); opacity: 0; } }
+@keyframes jbDip { 50% { transform: scale(.88); } }
+.jam-badge.out { animation: jbOut .26s ease forwards; }
+@keyframes jbOut { to { transform: scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jam-badge .jb-old, .jam-badge .jb-new, .jam-badge.roll-down, .jam-badge.out { animation: none; } }
