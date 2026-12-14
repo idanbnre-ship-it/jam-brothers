@@ -376,15 +376,15 @@ details.card > summary { font-weight: 700; color: var(--text); }
 .sp-logo { position: absolute; z-index: 5; left: 50%; top: 63%; width: 84%; aspect-ratio: 1143 / 638; translate: -50% -50%;
   filter: drop-shadow(0 6px 14px rgb(var(--c-shade) / .45)); }
 /* "יאללה מתחילים": comes in after the slogan, then one slow diagonal light sweep crosses it, then a faint glow breathes behind it */
-.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 10svh);
+.sp-go { position: absolute; z-index: 6; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 10svh + 30px);
   width: min(78vw, 320px); min-height: 58px; border: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
   background: var(--accent); color: var(--on-accent); font: 700 var(--fs-title) var(--font-display);
   box-shadow: 0 5px 0 var(--accent-edge); opacity: 0; }
 .sp-go::after { content: ''; position: absolute; inset: -40% 0; translate: 130% 0; pointer-events: none;
   background: linear-gradient(125deg, rgb(var(--c-over) / 0) 38%, rgb(var(--c-over) / .85) 50%, rgb(var(--c-over) / 0) 62%); }
 .sp-go:active { scale: .97; box-shadow: 0 2px 0 var(--accent-edge); }
-/* copyright line under the button, fades in with it */
-.sp-copy { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 10svh - 34px); margin: 0;
+/* copyright line right under the button (the button moved up 30px to make room), fades in with it */
+.sp-copy { position: absolute; z-index: 6; inset-inline: 16px; bottom: calc(env(safe-area-inset-bottom) + 10svh); margin: 0;
   text-align: center; font-size: var(--fs-caption); color: rgb(var(--c-over) / .7); text-shadow: 0 1px 3px rgb(var(--c-shade) / .6); opacity: 0; }
 #splash.go .sp-copy { animation: sp-in .5s 5.35s ease-out both; }
 @keyframes sp-in { from { opacity: 0; } to { opacity: 1; } }
