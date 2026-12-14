@@ -171,6 +171,7 @@ export async function openSong(id, opts = {}) {
             <button role="menuitem" data-vm>📱 הקלט ברשמקול</button>
             <button role="menuitem" data-recimport>📥 ייבוא הקלטה לשיר</button>
             <hr>
+            <button role="menuitem" data-rename>✏️ שינוי שם השיר</button>
             <button role="menuitem" data-editloop>✏️ עריכת לופ למאשאפ</button>
             <button role="menuitem" class="sm-red" data-del>🗑️ מחיקה מהשירים</button>
           </span></span>
@@ -327,6 +328,7 @@ export async function openSong(id, opts = {}) {
     };
     $('[data-addpl]').onclick = addNew;
     $('[data-newpl]').onkeydown = (e) => e.key === 'Enter' && addNew();
+    $('[data-rename]').onclick = async () => { const f = await db.get('songs', song.id); close(); (await import('../autolyrics.js')).editSongName(f || song, () => openSong(song.id, opts)); };
     $('[data-del]').onclick = async () => { if (!(await deleteSong(song))) return; close(); refresh(); };
 
     // ── lyrics & chords

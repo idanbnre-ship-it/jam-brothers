@@ -42,7 +42,7 @@ export async function renderSongs(el, _p, query) {
       const s = r.song;
       r.hit = '';
       // by name or artist, or by words from the lyrics (shown under the title)
-      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '')).toLowerCase().includes(q) && !nameStartsLike(q, s.artist) && !nameStartsLike(q, s.artistAlt) && !(r.hit = lyricHit(s, q))) return false;
+      if (q && !(s.title + ' ' + s.artist + ' ' + (s.artistAlt || '') + ' ' + (s.titleAlt || '')).toLowerCase().includes(q) && !nameStartsLike(q, s.artist) && !nameStartsLike(q, s.artistAlt) && !(r.hit = lyricHit(s, q))) return false;
       switch (view.filter) {
         case 'fav': return s.favorite;
         case 'r5': return s.rating === 5;
@@ -195,7 +195,7 @@ export async function renderSongs(el, _p, query) {
     sync();
   });
   // the run that gives Hebrew songs their artist's Hebrew name: progress while it runs, then the result (for 10 minutes)
-  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists, artistsLeft }) => {
+  LJ.then(({ artistJob, onArtistJob, artistLine, showArtists, artistsLeft, namesLeft }) => {
     const b = el.querySelector('[data-art]'); if (!b) return;
     b.onclick = showArtists;
     // always there while Hebrew songs still have a Latin-letter artist; progress while the names are looked up
@@ -204,13 +204,13 @@ export async function renderSongs(el, _p, query) {
       if (!el.isConnected) return off();
       const j = artistJob(), my = ++n;
       const { allSongs } = await import('../store.js');
-      const left = artistsLeft(await allSongs()).reduce((t, x) => t + x.n, 0);
+      const all = await allSongs(), left = artistsLeft(all).reduce((t, x) => t + x.n, 0) + namesLeft(all).length;
       if (my !== n || !el.isConnected) return;
       const recent = j && !j.running && Date.now() - j.at < 10 * 60e3;
       b.hidden = !j?.running && !left && !recent;
       if (b.hidden) return;
       b.querySelector('.lj-ic').innerHTML = j?.running ? '<span class="lj-spin"></span>' : left ? ic('alert-02') : ic('checkmark-circle-02');
-      b.querySelector('[data-artn]').textContent = j?.running ? artistLine(j) : left ? `עוד ${left} ${left === 1 ? 'שיר' : 'שירים'} עם שם אמן באנגלית` : artistLine(j);
+      b.querySelector('[data-artn]').textContent = j?.running ? artistLine(j) : left ? `${left === 1 ? 'שיר אחד' : `${left} שירים`} בעברית עם שם באנגלית` : artistLine(j);
       b.querySelector('b').textContent = left && !j?.running ? 'תיקון ←' : 'פרטים ←';
     };
     const off = onArtistJob(sync); sync();

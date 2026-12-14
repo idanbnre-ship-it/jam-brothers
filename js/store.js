@@ -16,7 +16,7 @@ const refreshSoon = () => { if (!document.querySelector('.search.full')) import(
 
 export async function ensureSong(s) {
   const songs = await db.getAll('songs');
-  const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist) || (x.artistAlt && songKey(x.title, x.artistAlt) === songKey(s.title, s.artist)));
+  const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist) || (x.artistAlt && songKey(x.title, x.artistAlt) === songKey(s.title, s.artist)) || (x.titleAlt && songKey(x.titleAlt, x.artistAlt || x.artist) === songKey(s.title, s.artist)));
   if (ex) {
     let changed = false;
     for (const k of ['spotifyId', 'spotifyUri', 'artwork', 'preview']) if (!ex[k] && s[k]) { ex[k] = s[k]; changed = true; }
