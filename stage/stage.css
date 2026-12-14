@@ -300,3 +300,5 @@ body[data-tab="jam"] #view .list > .item.dragging { background: var(--s-surface2
 body[data-tab="jam"] #view .doc-acts .btn, body[data-tab="jam"] #view .more-details .btn:not(.primary) { background: var(--s-surface); border: 0; box-shadow: none; }
 /* past jams: the two quiet actions under the last jam's card, flat like every other button on the stage */
 body[data-tab="jam"] #view .hb-quiet .btn { background: var(--s-surface); border: 0; box-shadow: none; }
+/* "what's next?" under the playing song is a section like the others: a heading on the ground, the three choices as flat tiles */
+body[data-tab="jam"] #view .now-card ~ .now-empty { background: none; padding: 0; margin: 28px 0 8px; border-radius: 0; align-items: stretch; text-align: start; }
