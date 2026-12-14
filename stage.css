@@ -60,7 +60,7 @@ body::before { display: none; }
 /* ---------- 3. rows straight on the ground ---------- */
 .list { gap: 2px !important; }
 .list .swipe { border-radius: 14px; }
-.swipe .sw-row { background: var(--s-ground); }
+.swipe .sw-row:not(.big) { background: var(--s-ground); } /* the big (blue) recording player keeps its own colour */
 .art-strip .song-row, .song-row.item { background: var(--s-ground); border: 0; box-shadow: none; border-radius: 0; padding: 8px 0; column-gap: 14px; min-height: 80px; }
 .art-strip .song-row > .art, .song-row > .art { align-self: center; width: 64px; height: 64px; min-height: 0; margin: 0; border-radius: 12px !important; object-fit: cover; }
 .song-row .t { font-size: var(--fs-lead); font-weight: 700; }
@@ -382,8 +382,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* song card → recordings: the rows are flat like the app's other lists (no frame), the play button sits on the
    start-opposite side centred on the row, and the note under the list is quiet */
-.song-modal .rp-row { background: var(--s-surface); border: 0; border-radius: 20px; padding: 12px 14px; gap: 12px; }
-.song-modal .rp-row.on { background: rgb(var(--c-accent) / .1); }
+.song-modal .swipe .rp-row { background: var(--s-surface); border: 0; border-radius: 20px; padding: 12px 14px; gap: 12px; }
+.song-modal .swipe .rp-row.on { background: rgb(var(--c-accent) / .1); }
 .song-modal .rp-row .sm-rmid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .song-modal .rp-row .sm-rmid > b { font-size: var(--fs-body); }
 .song-modal .rp-row .sm-rmid small { color: var(--s-dim); }
