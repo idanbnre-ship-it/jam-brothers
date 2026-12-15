@@ -1,7 +1,8 @@
 // Capture the REAL latest home screen for sketches (artifacts), so a mock never shows something the app doesn't have.
 // usage: scripts/serve-local.sh && node scripts/sketch-real.js <outdir>      (needs playwright; serves http://localhost:8872/stage/)
 // writes <outdir>/real.json = { css, body }: the app's own styles.css + stage.css scoped to a shadow root (:root/html -> :host,
-// body -> .jb-body) and the rendered home screen markup (top bar, hero, sections, tab bar) with sample songs.
+// body -> .jb-body), the rendered home screen markup (top bar, hero, sections, tab bar) with sample songs, and `icons`:
+// every icon of the app's own set as ready SVG markup ({ 'sparkles': '<svg…>', … }), so a sketch never draws its own icons.
 // In the artifact: fetch('real.json'), put `body` inside <div class="jb-body" data-tab="home"> in a shadow root that adopts `css`,
 // then change only the part being proposed. Re-run it after every deploy, never reuse an old real.json.
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -28,6 +29,7 @@ const covers = [['ת','#7c4ddb','#c2417a'],['ה','#2b2b2b','#8a8a8a'],['E','#1d3
   let css = (await Promise.all(['styles.css', 'stage.css'].map((f) => fetch(BASE + f).then((r) => r.text())))).join('\n');
   css = css.replace(/:root/g, ':host').replace(/(?<![\w-])html(?![\w-])/g, ':host').replace(/(?<![\w.#-])body(?![\w-])/g, '.jb-body')
     .replace(/@import[^;]+;/g, '').replace(/@font-face\s*\{[^}]*\}/g, '');
-  fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(OUT + '/real.json', JSON.stringify({ css, body }));
+  const icons = await p.evaluate(async () => { const { ic } = await import('./js/icons.js'); const H = (await import('./js/vendor/huge-static.js')).default; return Object.fromEntries(Object.keys(H).map((k) => [k, ic(k)])); });
+  fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(OUT + '/real.json', JSON.stringify({ css, body, icons }));
   console.log('wrote', OUT + '/real.json', css.length, body.length); await b.close();
 })();
