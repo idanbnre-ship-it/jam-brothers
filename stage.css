@@ -784,3 +784,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .rec-strip { padding-inline-start: 16px; }
 .rec-strip .rs-meta { flex: 0 1 auto; max-width: 42%; }
 .rec-strip .rec-wave { flex: 1; justify-content: center; }
+/* the strip's wave fills the room between stop and the name (bars are counted to fit, see fitWave) */
+.rec-strip .rs-meta { flex: 0 1 auto; max-width: 55%; }
+.rec-strip .rec-wave { flex: 1 1 0; min-width: 48px; justify-content: space-between; gap: 2px; overflow: hidden; }
+.rec-strip .rec-wave i { flex: none; width: 3px; }
+.rec-strip .rs-meta b { text-align: start; unicode-bidi: plaintext; }

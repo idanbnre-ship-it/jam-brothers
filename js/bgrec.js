@@ -12,7 +12,7 @@ import { getY, setY } from './scroller.js';
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
 const subs = new Set();
 const N_STRIP = 14, N_SHEET = 30;
-const levels = new Array(N_SHEET).fill(0.08);
+const levels = new Array(120).fill(0.08); // enough history for the widest wave (the strip sizes its own)
 
 export const recording = () => cur;
 export const isRecording = (songId) => !!cur && (!songId || cur.song.id === songId);
@@ -113,15 +113,25 @@ export function setupRecStrip() {
   const draw = () => {
     if (!cur) { strip.hidden = true; document.body.classList.remove('is-recording'); return; }
     // the same pieces as the song card and the recorder sheet: the cover, the red dot, the time, the live wave, the round stop
-    strip.innerHTML = `<span class="rs-meta"><b>${esc(cur.song.title)}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
+    strip.innerHTML = `<span class="rs-meta"><b dir="auto">${esc(cur.song.title)}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
       ${waveHTML(N_STRIP)}
       <button class="rs-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
     strip.setAttribute('aria-label', `מקליט את ${cur.song.title}. פתח את ההקלטה`);
     strip.classList.toggle('paused', !!cur.pausedAt);
     strip.hidden = false;
+    fitWave();
     document.body.classList.add('is-recording');
     wake();
   };
+  // the strip's wave is responsive: it fills everything between the stop button and the song's name, one bar per 5px
+  // (a long name leaves it shorter, a short one longer)
+  function fitWave() {
+    const w = strip.querySelector('[data-recwave]');
+    if (!w) return;
+    const n = Math.max(6, Math.min(levels.length, Math.floor(w.clientWidth / 5)));
+    if (w.children.length !== n) w.innerHTML = '<i></i>'.repeat(n);
+  }
+  new ResizeObserver(fitWave).observe(strip);
   onRec((ev) => { if (ev.type !== 'saved') draw(); });
   strip.addEventListener('click', (e) => {
     if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; stopRec().then((item) => item && openRecSheet(item, song)); return; }
