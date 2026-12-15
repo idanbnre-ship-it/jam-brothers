@@ -1,5 +1,7 @@
 # Jam Brothers – notes for working on this app
 
+Where we left off (state, recent work, how we work): @HANDOFF.md — keep it current when something big lands.
+
 ## Hebrew first (RTL)
 - Always write to me in Hebrew only, unless I ask otherwise.
   This includes everything I see while you work: the short line describing each command you run,
