@@ -107,6 +107,13 @@ export async function openSong(id, opts = {}) {
   let recs = await loadRecs();
   const chordsOf = () => (song.chords ? sheetChords(song.chords) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
   const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.chords && guessLoop(song.chords); return g ? parseProgression(g) : null; };
+  const loopsOf = () => {
+    const secs = (song.sections || []).filter((x) => parseProgression(x.chords).length >= 2).map((x) => ({ name: x.name || 'לופ', loop: parseProgression(x.chords) }));
+    if (secs.length) return secs;
+    const g = song.chords && guessLoop(song.chords);
+    return g ? [{ name: 'מהאקורדים', loop: parseProgression(g), guessed: true }] : [];
+  };
+  let loopIdx = 0;
   const pool = await mashupPool();
   const matchesFor = (loop) => (loop ? findMatches(loop, pool).filter((m) => songKey(m.song.title, m.song.artist) !== songKey(song.title, song.artist)).slice(0, 12) : []);
   // the key you play it in is remembered per song (song.transpose), here and in the full-screen view
@@ -543,23 +550,8 @@ export async function openSong(id, opts = {}) {
       if (on && example) { ta.value = 'C G Am F'; }
       if (on) ta.focus();
     };
-    function drawMashup() {
-      const loop = loopOf();
-      matches = matchesFor(loop);
-      $('[data-macount]').textContent = matches.length || '';
-      $('[data-mashup]').innerHTML = loop
-        ? `<div class="chips" style="margin-bottom:8px">${loop.map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('')}</div>
-          ${matches.length ? `<div class="list" data-ml>${matches.map((x, i) => `<div class="item" data-m="${i}">${songArt(x.song)}<span class="grow"><span class="t">${esc(x.song.title)}</span><span class="s">${esc(x.song.artist)}${x.section?.name ? ' · ' + esc(x.section.name) : ''}</span></span><span class="match-score">${Math.round(x.score * 100)}%</span></div>`).join('')}</div>`
-            : '<p class="muted small">עוד אין שיר אחר עם לופ דומה. ככל שתוסיפו אקורדים לשירים, יהיו יותר התאמות.</p>'}`
-        : `<div class="sm-maemp" data-maemp>
-          <div class="first-song sm-maempty">
-            <span class="fs-note" aria-hidden="true">${ic('guitar')}</span>
-            <p class="fs-text">עוד אין לופ לשיר הזה</p>
-            <p class="muted small sm-rcehint">נגנו אותו או הקלידו את האקורדים, ונמצא שירים שמתחברים אליו למאשאפ.</p>
-            <button class="fs-cta" data-qlisten type="button">${ic('headphones')} האזן לשיר</button>
-            <button class="btn ghost fs-alt" data-addloop type="button">✏️ הוספת תבנית אקורדים</button>
-          </div>
-          <div class="card hero hero-big mx-hero listening sm-mxmini" data-qpanel aria-live="polite"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span>
+    // the small listening hero (the mashup page's, scaled down): shared by the empty state and "האזן שוב"
+    const qHero = `<div class="card hero hero-big mx-hero listening sm-mxmini" data-qpanel aria-live="polite"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span>
             <div class="mx-stage">
               <div class="chroma mx-chroma" data-qchroma aria-hidden="true">${'<div style="height:3%"></div>'.repeat(12)}</div>
               <button class="mx-listen" data-qstop aria-label="עצור האזנה"><span class="mx-ring"></span><span class="mx-ic">⏹️</span></button>
@@ -572,7 +564,30 @@ export async function openSong(id, opts = {}) {
             </div>
             <div class="sm-qchips chords-ltr" data-qchips></div>
             <button class="btn primary sm-qsave" data-qsave hidden>💾 שמור את הלופ</button>
-          </div></div>`;
+          </div>`;
+    function drawMashup() {
+      const loops = loopsOf();
+      if (loopIdx >= loops.length) loopIdx = 0;
+      const loop = loops[loopIdx]?.loop || null;
+      matches = matchesFor(loop);
+      $('[data-macount]').textContent = matches.length || '';
+      $('[data-mashup]').innerHTML = loop
+        ? `<div class="sm-maemp" data-maemp><div class="sm-mabody">
+          ${loops.length > 1 ? `<div class="sm-loops" role="tablist">${loops.map((l, i) => `<button type="button" class="sm-loop ${i === loopIdx ? 'on' : ''}" data-loopi="${i}" role="tab" aria-selected="${i === loopIdx}"><b>${esc(l.name)}</b><span class="chords-ltr">${progName(l.loop)}</span></button>`).join('')}</div>`
+            : `<div class="chips" style="margin-bottom:8px">${loop.map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('')}</div>`}
+          <button class="sm-qlisten sm-again" data-qlisten type="button">${ic('headphones')}<span>האזן שוב והוסף לופ נוסף</span></button>
+          ${matches.length ? `<div class="list" data-ml>${matches.map((x, i) => `<div class="item" data-m="${i}">${songArt(x.song)}<span class="grow"><span class="t">${esc(x.song.title)}</span><span class="s">${esc(x.song.artist)}${x.section?.name ? ' · ' + esc(x.section.name) : ''}</span></span><span class="match-score">${Math.round(x.score * 100)}%</span></div>`).join('')}</div>`
+            : '<p class="muted small">עוד אין שיר אחר עם לופ דומה. ככל שתוסיפו אקורדים לשירים, יהיו יותר התאמות.</p>'}</div>
+          ${qHero}</div>`
+        : `<div class="sm-maemp" data-maemp>
+          <div class="first-song sm-maempty sm-mabody">
+            <span class="fs-note" aria-hidden="true">${ic('guitar')}</span>
+            <p class="fs-text">עוד אין לופ לשיר הזה</p>
+            <p class="muted small sm-rcehint">נגנו אותו או הקלידו את האקורדים, ונמצא שירים שמתחברים אליו למאשאפ.</p>
+            <button class="fs-cta" data-qlisten type="button">${ic('headphones')} האזן לשיר</button>
+            <button class="btn ghost fs-alt" data-addloop type="button">✏️ הוספת תבנית אקורדים</button>
+          </div>
+          ${qHero}</div>`;
       const ml = $('[data-ml]');
       if (ml) hydrateArt([...ml.children], matches.map((x) => x.song));
     }
@@ -601,11 +616,19 @@ export async function openSong(id, opts = {}) {
     $('[data-mashup]').onclick = async (e) => {
       if (e.target.closest('[data-addloop]')) { stopQuick(); showLoopEdit(true, !song.sections?.length); return; }
       if (e.target.closest('[data-qlisten]')) { startQuick(); return; }
+      const li = e.target.closest('[data-loopi]');
+      if (li) { loopIdx = +li.dataset.loopi; drawMashup(); return; }
       if (e.target.closest('[data-qstop]')) { stopQuick(); drawMashup(); return; }
       if (e.target.closest('[data-qsave]') && qLoop) {
         const heard = progName(qLoop);
         stopQuick();
-        song.sections = [{ name: 'מהמיקרופון', chords: heard }];
+        const have = loopsOf();
+        const same = have.findIndex((l) => progName(l.loop) === heard);
+        if (same >= 0) { loopIdx = same; drawMashup(); toast('הלופ הזה כבר שמור לשיר'); return; }
+        const kept = have.filter((l) => l.guessed).map((l) => ({ name: l.name, chords: progName(l.loop) })); // the guessed loop becomes a real section, so both stay
+        const mics = (song.sections || []).filter((x) => /^מהמיקרופון/.test(x.name || '')).length;
+        song.sections = [...(song.sections || []), ...kept, { name: mics ? `מהמיקרופון ${mics + 1}` : 'מהמיקרופון', chords: heard }];
+        loopIdx = loopsOf().length - 1;
         await db.put('songs', song);
         $('[data-chords]').value = sectionsToText(song.sections);
         drawMashup(); drawLyrics(); refresh();
