@@ -86,6 +86,7 @@ export async function collect() {
     names: await db.kvGet('names', null),
     mashupHistory: await db.kvGet('mashupHistory', []),
     plannedJams: await db.kvGet('plannedJams', []),
+    homePicks: await db.kvGet('homePicks', []),
   };
 }
 
@@ -164,6 +165,10 @@ export async function restoreData(data) {
   for (const s of data.sessions || []) { await db.put('sessions', s); n++; }
   for (const p of data.playlists || []) { await db.put('playlists', p); n++; }
   if (data.names) await db.kvSet('names', data.names);
+  if (data.homePicks?.length) { // the home picks (up to 10): ours stay first, the backup's fill the free places
+    const cur = await db.kvGet('homePicks', []);
+    await db.kvSet('homePicks', [...new Set([...cur, ...data.homePicks])].slice(0, 10));
+  }
   if (data.plannedJams?.length) {
     const cur = await db.kvGet('plannedJams', []);
     const ids = new Set(cur.map((x) => x.id));

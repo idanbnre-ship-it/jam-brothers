@@ -105,6 +105,7 @@ export async function openSong(id, opts = {}) {
   const sesDate = new Map(st.sessions.map((x) => [x.id, x.date]));
   const draft = await loadDraft();
   const live = !!draft?.ses?.startedAt;
+  const onHome = (await db.kvGet('homePicks', [])).includes(id); // is it one of "הבחירות שלך" on the home screen
   const loadRecs = async () => heroFirst(await loadAllRecs((m) => m.songId === id));
   let recs = await loadRecs();
   const chordsOf = () => (song.chords ? sheetChords(song.chords) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
@@ -164,6 +165,7 @@ export async function openSong(id, opts = {}) {
             <span data-lmenu hidden><span class="sm-mh">מילים</span><a role="menuitem" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite data-lsite hidden>🔎 חפש ב-${links.first[0]}</a><button role="menuitem" data-paste>📋 הדבק מחדש</button><button role="menuitem" data-structure hidden>🧩 חלוקה לבית ופזמון</button><button role="menuitem" data-editsheet>✏️ עריכת <span data-lwhat>המילים</span></button><button role="menuitem" class="sm-red" data-clearsheet>🗑️ מחיקת <span data-lwhat>המילים</span></button></span>
             <span class="sm-mh">הוספה</span>
             <button role="menuitem" data-addnow>🔴 ${live ? 'לתור של הג׳אם עכשיו' : 'לג׳אם עכשיו (פותח ג׳אם)'}</button>
+            <button role="menuitem" data-addhome>📍 ${onHome ? 'הסר ממסך הבית' : 'הוסף למסך הבית'}</button>
             <span class="sm-mh">פלייליסטים</span>
             <span data-pls>${st.playlists.map((pl) => `<button role="menuitemcheckbox" aria-checked="${pl.songIds.includes(id)}" data-pl="${pl.id}"><i class="sm-ck"></i>${esc(pl.name)}</button>`).join('')}</span>
             <span class="sm-newpl" data-newplrow hidden><input class="input" data-newpl placeholder="שם הפלייליסט…"><button class="btn small" data-addpl>הוסף</button></span>
@@ -393,6 +395,15 @@ export async function openSong(id, opts = {}) {
 
     // ── ⋯ menu: jam + playlists + loop + delete
     $('[data-addnow]').onclick = async () => { const ok = await addToCurrentJam(id); toast(ok ? 'נוסף לתור של הג׳אם 🔴' : 'השיר כבר בתור'); refresh(); };
+    $('[data-addhome]').onclick = async () => { // "הבחירות שלך" on the home screen: up to 10, in the order they were added
+      const live = (await db.getAll('songs')).filter((x) => !x.removed).map((x) => x.id);
+      const cur = (await db.kvGet('homePicks', [])).filter((x) => live.includes(x));
+      if (cur.includes(id)) { await db.kvSet('homePicks', cur.filter((x) => x !== id)); toast(`הוסר מהבחירות שלך · ${cur.length - 1} מתוך 10`); }
+      else if (cur.length >= 10) toast('הבחירות מלאות · 10 מתוך 10. מסירים שיר אחר קודם');
+      else { await db.kvSet('homePicks', [...cur, id]); toast(`נוסף לבחירות שלך · ${cur.length + 1} מתוך 10 📍`); }
+      $('[data-addhome]').textContent = `📍 ${(await db.kvGet('homePicks', [])).includes(id) ? 'הסר ממסך הבית' : 'הוסף למסך הבית'}`;
+      refresh();
+    };
     $('[data-vm]').onclick = () => recordInVoiceMemos();
     $('[data-recimport]').onclick = () => importRecording(song);
     $('[data-pls]').onclick = async (e) => {

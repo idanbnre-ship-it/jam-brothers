@@ -175,7 +175,7 @@ export async function getAll(name) { return req((await store(name)).getAll()); }
 export async function get(name, id) { return req((await store(name)).get(id)); }
 // remember when real data changed, so the app can remind you to back up (see backup.js)
 // what the backups care about: every store but kv, plus a few kv keys that are real data
-const KV_DATA = new Set(['names', 'plannedJams', 'mashupHistory']);
+const KV_DATA = new Set(['names', 'plannedJams', 'mashupHistory', 'homePicks']);
 const touched = (name, key) => {
   if (name === 'kv' && !KV_DATA.has(key)) return;
   try {
