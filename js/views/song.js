@@ -208,6 +208,8 @@ export async function openSong(id, opts = {}) {
       <div data-mashup></div>
       <div data-loopedit hidden style="margin-top:10px">
         <p class="muted small" style="margin:0 0 6px">שורה לכל חלק, למשל <span class="chords-ltr">פזמון: C G Am F</span></p>
+        <p class="small sm-loophint" data-loophint hidden>שמנו רצף לדוגמה: לחצו ״הוסף״ ותראו אילו שירים מתחברים אליו. אפשר גם לשנות לאקורדים של השיר, או לבחור דוגמה:</p>
+        <div class="chips sm-loopex chords-ltr" data-loopex>${['C G Am F', 'Am F C G', 'G D Em C', 'Dm G C'].map((x) => `<button type="button" class="chip" data-ex="${x}">${x}</button>`).join('')}</div>
         <textarea class="input chords-ltr" rows="3" data-chords style="direction:ltr;text-align:left" placeholder="בית: Am F C G">${esc(sectionsToText(song.sections))}</textarea>
         <div class="row" style="margin-top:8px"><button class="btn primary" data-save>שמירת לופ</button><button class="btn ghost" data-cancelloop>ביטול</button></div>
       </div>
@@ -532,7 +534,15 @@ export async function openSong(id, opts = {}) {
     $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); }, cur());
 
     // ── mashup
-    const showLoopEdit = (on) => { $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on; if (on) $('[data-chords]').focus(); };
+    const showLoopEdit = (on, example) => {
+      $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on;
+      const ta = $('[data-chords]');
+      $('[data-save]').textContent = example ? 'הוסף' : 'שמירת לופ';
+      $('[data-loophint]').hidden = !example;
+      $('[data-loopex]').hidden = !example;
+      if (on && example) { ta.value = 'C G Am F'; }
+      if (on) ta.focus();
+    };
     function drawMashup() {
       const loop = loopOf();
       matches = matchesFor(loop);
@@ -541,38 +551,55 @@ export async function openSong(id, opts = {}) {
         ? `<div class="chips" style="margin-bottom:8px">${loop.map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('')}</div>
           ${matches.length ? `<div class="list" data-ml>${matches.map((x, i) => `<div class="item" data-m="${i}">${songArt(x.song)}<span class="grow"><span class="t">${esc(x.song.title)}</span><span class="s">${esc(x.song.artist)}${x.section?.name ? ' · ' + esc(x.section.name) : ''}</span></span><span class="match-score">${Math.round(x.score * 100)}%</span></div>`).join('')}</div>`
             : '<p class="muted small">עוד אין שיר אחר עם לופ דומה. ככל שתוסיפו אקורדים לשירים, יהיו יותר התאמות.</p>'}`
-        : `<div class="sm-mempty"><div class="sm-mghost" aria-hidden="true">${'<div><i></i><span></span><em></em></div>'.repeat(3)}</div>
-          <div class="sm-emsg"><b>המלצות למאשאפ יופיעו כאן</b><small>ברגע שיהיו לשיר אקורדים, נמצא שירים עם אותו לופ ונראה כמה הם מתאימים.</small>
-          <small class="sm-q">לא רוצים לחכות? הוסיפו תבנית אקורדים ידנית וקבלו המלצות מיד.</small>
-          <button class="btn primary" data-addloop>✏️ הוספת תבנית אקורדים</button>
-          <button class="sm-qlisten" data-qlisten type="button">${ic('mic-01')}<span>או האזנה מהירה: נגנו, ונזהה את הלופ</span></button></div>
-          <div class="sm-qpanel" data-qpanel aria-live="polite"><span class="sm-qring" aria-hidden="true">${ic('mic-01')}</span>
-          <b data-qstate>מאזין… נגנו את השיר</b><div class="sm-qchips chords-ltr" data-qchips></div>
-          <div class="sm-qact"><button class="btn primary" data-qsave hidden>💾 שמור את הלופ</button><button class="btn ghost" data-qstop>עצור</button></div></div></div>`;
+        : `<div class="sm-maemp" data-maemp>
+          <div class="first-song sm-maempty">
+            <span class="fs-note" aria-hidden="true">${ic('guitar')}</span>
+            <p class="fs-text">עוד אין לופ לשיר הזה</p>
+            <p class="muted small sm-rcehint">נגנו אותו או הקלידו את האקורדים, ונמצא שירים שמתחברים אליו למאשאפ.</p>
+            <button class="fs-cta" data-qlisten type="button">${ic('headphones')} האזן לשיר</button>
+            <button class="btn ghost fs-alt" data-addloop type="button">✏️ הוספת תבנית אקורדים</button>
+          </div>
+          <div class="card hero hero-big mx-hero listening sm-mxmini" data-qpanel aria-live="polite"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span>
+            <div class="mx-stage">
+              <div class="chroma mx-chroma" data-qchroma aria-hidden="true">${'<div style="height:3%"></div>'.repeat(12)}</div>
+              <button class="mx-listen" data-qstop aria-label="עצור האזנה"><span class="mx-ring"></span><span class="mx-ic">⏹️</span></button>
+            </div>
+            <div class="mx-ltxt" data-qstate>מאזין… לחצו כדי לעצור</div>
+            <div class="mx-live">
+              <div class="now-chord mx-chord" data-qnow>–</div>
+              <div class="level mx-level"><div data-qlevel></div></div>
+              <div class="mx-heard" data-qheard>&nbsp;</div>
+            </div>
+            <div class="sm-qchips chords-ltr" data-qchips></div>
+            <button class="btn primary sm-qsave" data-qsave hidden>💾 שמור את הלופ</button>
+          </div></div>`;
       const ml = $('[data-ml]');
       if (ml) hydrateArt([...ml.children], matches.map((x) => x.song));
     }
     // quick listen: the mashup page's microphone, quietly, inside the card – hear the loop and save it to this song
     function onQuick(u) {
-      const box = $('[data-mashup] .sm-mempty');
+      const box = $('[data-maemp]');
       if (!box) return;
-      box.querySelector('[data-qstate]').textContent = u.silent ? 'שקט… נגנו משהו 🎸' : u.current ? `שומע: ${chordName(u.current)}` : 'מאזין… נגנו את השיר';
+      box.querySelector('[data-qlevel]').style.width = `${u.level * 100}%`;
+      box.querySelectorAll('[data-qchroma] > div').forEach((bar, i) => { bar.style.height = `${Math.max(3, (u.chroma[i] || 0) * 100)}%`; });
+      const nc = u.current ? chordName(u.current) : '–', now = box.querySelector('[data-qnow]');
+      if (now.textContent !== nc) { now.textContent = nc; now.classList.remove('pop'); void now.offsetWidth; now.classList.add('pop'); }
+      box.querySelector('[data-qheard]').textContent = u.silent ? 'שקט… נגנו משהו 🎸' : u.live ? `שומע: ${chordName(u.live)}` : '';
       const loop = detectLoop(u.history);
       if (loop && loop.length >= 2) qLoop = loop;
-      const shown = qLoop || u.history.slice(-6);
-      box.querySelector('[data-qchips]').innerHTML = shown.map((c) => `<span class="chip ${qLoop ? 'hl' : ''}">${chordName(c)}</span>`).join('');
+      box.querySelector('[data-qchips]').innerHTML = (qLoop || []).map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('');
       const save = box.querySelector('[data-qsave]');
       if (qLoop) { save.hidden = false; save.textContent = `💾 שמור את הלופ (${progName(qLoop)})`; box.querySelector('[data-qstate]').textContent = 'זיהינו לופ 🎸'; }
     }
     async function startQuick() {
-      const box = $('[data-mashup] .sm-mempty');
+      const box = $('[data-maemp]');
       qLoop = null;
       try { qListener = new ChordListener(onQuick); await qListener.start(); }
       catch (err) { qListener = null; toast('צריך אישור גישה למיקרופון'); console.error(err); return; }
       box.classList.add('listening');
     }
     $('[data-mashup]').onclick = async (e) => {
-      if (e.target.closest('[data-addloop]')) { stopQuick(); showLoopEdit(true); return; }
+      if (e.target.closest('[data-addloop]')) { stopQuick(); showLoopEdit(true, !song.sections?.length); return; }
       if (e.target.closest('[data-qlisten]')) { startQuick(); return; }
       if (e.target.closest('[data-qstop]')) { stopQuick(); drawMashup(); return; }
       if (e.target.closest('[data-qsave]') && qLoop) {
@@ -593,6 +620,7 @@ export async function openSong(id, opts = {}) {
     };
     $('[data-editloop]').onclick = () => { showTab('ma'); showLoopEdit(true); };
     $('[data-cancelloop]').onclick = () => showLoopEdit(false);
+    $('[data-loopex]').onclick = (e) => { const x = e.target.closest('[data-ex]'); if (x) { $('[data-chords]').value = x.dataset.ex; $('[data-chords]').focus(); } };
     $('[data-save]').onclick = async () => {
       song.sections = textToSections($('[data-chords]').value);
       await db.put('songs', song);

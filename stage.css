@@ -693,28 +693,36 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* the header (z-index 3) carries its cover wash 237px below itself: lift the tab row over that glow */
 .song-modal .sm-tabrow { position: relative; z-index: 4; }
 
-/* song card · mashup: quick listen – a quiet second option under the amber one, then a small listening panel */
-.sm-emsg .sm-qlisten { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
-  color: var(--s-dim); font-size: var(--fs-small); }
-.sm-emsg .sm-qlisten .hi { width: 16px; height: 16px; }
-.sm-emsg .sm-qlisten:active { background: rgb(var(--c-over) / .07); }
-.sm-qpanel { display: none; }
-.sm-mempty.listening .sm-emsg > :not(.sm-qpanel), .sm-mempty.listening .sm-emsg { display: none; }
-.sm-mempty.listening .sm-qpanel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
-.sm-qring { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: rgb(var(--c-accent) / .14);
-  animation: qRing 1.6s ease-out infinite; }
-.sm-qring .hi { width: 28px; height: 28px; }
-@keyframes qRing { 0% { box-shadow: 0 0 0 0 rgb(var(--c-accent) / .35); } 100% { box-shadow: 0 0 0 18px rgb(var(--c-accent) / 0); } }
-.sm-qpanel b { font-size: var(--fs-lead); }
-.sm-qchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 30px; }
-.sm-qact { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-@media (prefers-reduced-motion: reduce) { .sm-qring { animation: none; } }
-
 /* song card · recordings, none yet: the app's empty-state template (first-song) with its own record button */
 .sm-rcempty { padding: 36px 8px 24px; }
 .sm-rcempty .sm-rcehint { margin: -4px 0 4px; max-width: 22em; }
 .sm-rcempty .fs-cta { display: inline-flex; align-items: center; gap: 10px; }
 .sm-rcempty .fs-cta .sm-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 3px rgb(var(--c-over) / .35); }
 .sm-pane.rc-empty:not(.recing) .sm-rchead .sm-rec, .sm-pane.recing .sm-rcempty { display: none; }
-.sm-qact [hidden] { display: none; }
-.sm-mempty.listening .sm-qpanel { background: radial-gradient(closest-side, rgb(var(--c-plum) / .95), rgb(var(--c-plum) / .6) 75%, transparent); }
+
+/* song card · mashup, no loop yet: the same empty-state template as recordings; "האזן לשיר" swaps it for a small
+   copy of the mashup page's listening hero (same classes, scaled down) */
+.sm-maemp .sm-mxmini, .sm-maemp.listening .sm-maempty { display: none; }
+.sm-maemp.listening .sm-mxmini { display: block; }
+.sm-maempty { padding: 28px 8px 20px; }
+.sm-maempty .fs-cta { display: inline-flex; align-items: center; gap: 10px; }
+.sm-maempty .fs-cta .hi { width: 22px; height: 22px; }
+.sm-mxmini { margin: 8px 0 0; padding: 16px 14px 18px; }
+.sm-mxmini .mx-stage { margin-top: 0; }
+.sm-mxmini .mx-listen { width: 68px; height: 68px; }
+.sm-mxmini .mx-listen .mx-ic { font-size: var(--fs-heading); }
+.sm-mxmini .mx-ltxt { margin-top: 10px; }
+.sm-mxmini .sm-qchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.sm-mxmini .sm-qchips:empty { display: none; }
+.sm-mxmini .sm-qsave { margin-top: 12px; }
+.sm-mxmini .sm-qsave[hidden] { display: none; }
+.sm-loophint { margin: 0 0 6px; color: var(--accent-pale); }
+.sm-loopex { margin-bottom: 8px; gap: 6px; }
+.sm-loopex[hidden], .sm-loophint[hidden] { display: none; }
+
+/* tab counts (12 mashups) sit as a small bubble on the pill's corner, so the three pills keep their widths */
+.song-modal .sm-tabrow .sm-tabs > button { position: relative; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge { position: absolute; inset-block-start: -3px; inset-inline-end: 4px; margin: 0; min-width: 18px; height: 18px;
+  padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--good); color: var(--ink-dark); font-size: var(--fs-caption); line-height: 1;
+  box-shadow: 0 0 0 2px rgb(var(--c-s-ground)); z-index: 2; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge:empty { display: none; }
