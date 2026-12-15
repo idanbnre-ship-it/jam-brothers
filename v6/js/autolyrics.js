@@ -287,6 +287,10 @@ export async function searchSongLyrics(id, q, onStep) {
 const FOUND = K('lyrFound'), KEEP = 14 * 24 * 3600e3;
 const readFound = () => { try { return JSON.parse(localStorage.getItem(FOUND) || '[]'); } catch { return []; } };
 const writeFound = (a) => { try { localStorage.setItem(FOUND, JSON.stringify(a.slice(0, 60))); } catch { /* */ } };
+// ✕ on the songs screen's "lyrics were added" banner: it comes back only for lyrics found after this moment
+const SEEN = K('lyrFoundSeen');
+export function foundSeen() { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } }
+export function hideFound() { try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) { /* this time only */ } }
 export async function recentFound() {
   const ids = readFound().filter((x) => Date.now() - x.at < KEEP);
   const songs = await Promise.all(ids.map((x) => db.get('songs', x.id)));
@@ -297,24 +301,29 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 2
 /** a sheet with two tabs: songs whose lyrics were found lately, and songs that still have no lyrics.
  *  Tapping a song opens it (and you can browse that tab's songs). */
 export async function showFound(tab) {
-  const rows = await recentFound();
+  const all = await recentFound(), seen = foundSeen();
+  const rows = all.filter((r) => r.at > seen), prev = all.filter((r) => r.at <= seen); // new since the banner's ✕ · earlier ones
   const missing = (await allSongs()).filter((s) => !String(s.sheet || '').trim() && !String(s.chords || '').trim()).sort((a, b) => !!askUser(b) - !!askUser(a) || String(a.title).localeCompare(String(b.title), 'he'));
-  if (!rows.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
-  if (!tab) tab = rows.length ? 'found' : 'miss';
+  if (!all.length && !missing.length) { toast('לכל השירים יש מילים ✅'); return; }
+  if (!tab) tab = rows.length ? 'found' : prev.length ? 'prev' : 'miss';
   const item = (song, sub) => `<div class="item" data-song="${song.id}">${songArt(song, 'sm')}<span class="grow"><b>${esc(song.title)}</b><small>${esc(song.artist || '')}${song.artist && sub ? ' · ' : ''}${sub}</small></span><span class="lf-go" aria-hidden="true">←</span></div>`;
   const nAsk = missing.filter(askUser).length;
   modal(`<div class="lf-head"><h2>✨ מילים לשירים</h2>
-    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>נוספו לאחרונה (${rows.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות מילים (${missing.length})</button></div></div>
+    <div class="seg lf-seg" data-lfseg role="tablist"><button data-t="found" role="tab" ${rows.length ? '' : 'disabled'}>חדשות (${rows.length})</button><button data-t="prev" role="tab" ${prev.length ? '' : 'disabled'}>הוספות קודמות (${prev.length})</button><button data-t="miss" role="tab" ${missing.length ? '' : 'disabled'}>חסרות (${missing.length})</button></div></div>
     <div data-pane="found">
       <p class="muted small" style="margin:8px 0 10px">נמצאו לבד, בלי אקורדים. הקישו על שיר כדי לראות.</p>
       ${rows.length ? `<div class="list lf-list">${rows.map((r) => item(r.song, ago(r.at))).join('')}</div>` : '<p class="muted">עוד לא נוספו מילים לאחרונה.</p>'}
+    </div>
+    <div data-pane="prev">
+      <p class="muted small" style="margin:8px 0 10px">מילים שנמצאו לפני כן (בשבועיים האחרונים).</p>
+      ${prev.length ? `<div class="list lf-list">${prev.map((r) => item(r.song, ago(r.at))).join('')}</div>` : ''}
     </div>
     <div data-pane="miss">
       <p class="muted small" style="margin:8px 0 10px">${missing.length ? 'האפליקציה ממשיכה לחפש להם לבד. שירים שהחיפוש לא מצא אפשר להשלים בהדבקה.' : 'לכל השירים יש מילים ✅'}</p>
       ${missing.length ? `<div class="list lf-list">${missing.map((s) => item(s, askUser(s) ? 'לא נמצאו, צריך להדביק' : 'עוד מחפשים לבד')).join('')}</div>` : ''}
     </div>
     <div class="row" style="margin-top:12px;justify-content:space-between">
-      <span data-act="found"></span>
+      <span data-act="found"></span><span data-act="prev"></span>
       <span data-act="miss">${nAsk ? `<button class="btn primary small" data-lfqf>📋 השלמה מהירה (${nAsk})</button>` : ''}</span>
       <button class="btn" data-close>סגור</button></div>`, (m, close) => {
     m.querySelector('[data-close]').onclick = close;

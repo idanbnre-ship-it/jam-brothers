@@ -921,6 +921,27 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-lf { min-height: 36px; min-width: 40px; padding-inline: 10px; font-weight: 700; border: 0; box-shadow: none; background: rgb(var(--c-over) / .07); }
 .song-modal .sm-lfdd .sm-menu { min-width: 190px; }
 
-/* 🎸 play now is the row's one amber action (at its far end); ⛶ beside it turns secondary */
-.song-modal .sm-lbar .sm-exp:not([hidden]) { background: var(--s-surface2) !important; color: var(--text); box-shadow: none !important; }
+/* 🎸 play now is the row's one amber action (at its far end); ⛶, the key and Aa beside it are one milky-white
+   secondary style – no colour transition, so they don't pass through another colour while the card opens */
+.song-modal .sm-lbar :is(.sm-exp, .sm-key, .sm-lf):not([hidden]) { background: rgb(var(--c-over) / .1) !important; color: var(--text); border: 0 !important; box-shadow: none !important; transition: transform .12s ease-out; }
 .song-modal .sm-lbar .sm-exp:active { transform: translateY(1px); box-shadow: none !important; }
+.song-modal .sm-lbar .sm-key b { color: var(--text); }
+/* six controls in the row: a little less space between them so 🎸 never pokes out of the card on a 390px phone */
+.song-modal .sm-lbar { gap: 4px; }
+.song-modal .sm-lbar .sm-lf { min-width: 38px; padding-inline: 8px; }
+/* ＋ search, before typing: the song suggestions as the same banner as on the songs screen, under the hint */
+.search-results > .sx-sug { display: flex; width: 100%; margin: 14px 0 0; }
+/* 🎯 suggestions: a slim row above the first song, as wide as a song row, ✕ at its end */
+.sug-row { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; padding-inline-start: 4px; min-height: 52px; border-radius: 16px; background: rgb(var(--c-accent) / .1); }
+.sug-row-go { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 10px; font-size: var(--fs-body); font-weight: 600; color: var(--text); }
+.sug-row-go .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-row-go b { color: var(--accent); font-size: var(--fs-small); white-space: nowrap; }
+.sug-row .sug-stk { display: flex; flex: none; }
+.sug-row .sug-stk .art { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; margin-inline-start: -10px; box-shadow: 0 0 0 2px var(--s-ground); font-size: var(--fs-small); }
+.sug-row .sug-stk .art:first-child { margin-inline-start: 0; }
+.sug-row > .x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: var(--fs-small); }
+/* ✕ at the end of the "lyrics were added" banner */
+.lf-ban .lf-x { flex: none; width: 34px; height: 34px; margin-block: -6px; margin-inline-end: -6px; border: 0; background: none; color: var(--muted); font-size: var(--fs-small); cursor: pointer; }
+/* three tabs in the lyrics sheet (חדשות · הוספות קודמות · חסרות): they share the row and all fit on a phone */
+.lf-head .lf-seg { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; }
+.lf-head .lf-seg > button { padding-inline: 12px; font-size: var(--fs-small); white-space: nowrap; }

@@ -22,7 +22,7 @@ const LS_KEY = K('songsView');
 
 const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
-let banTurn = 0; // the suggestions row takes turns with the lyrics row, one visit each
+let sugNow = []; // the latest suggestions, also offered at the top of the ＋ search
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
     setTopSlot(TABS(true)); el.innerHTML = TABS(true, true) + '<div data-pl></div>';
@@ -89,7 +89,19 @@ export async function renderSongs(el, _p, query) {
   }
 
   // rows that stay slide to their new place, new ones fade in (search / filter / sort), instead of the list jumping
+  // 🎯 a slim row above the first song: "N שירים שאולי תאהבו לנגן"; ✕ hides it until the suggestions change (rebuilt daily)
+  const sugSig = () => sugNow.length + ':' + sugNow.slice(0, 5).map((x) => x.id).join('|');
+  function drawSugRow() {
+    const h = el.querySelector('[data-sugrow]'); if (!h) return;
+    let off = ''; try { off = localStorage.getItem(K('sugRowOff')) || ''; } catch (e) { /* shown */ }
+    const show = sugNow.length && view.filter === 'all' && !view.q.trim() && off !== sugSig();
+    h.innerHTML = show ? `<div class="sug-row"><button type="button" class="sug-row-go" data-sugopen><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו</span><b>גלה ←</b></button><button type="button" class="x" data-sugoff aria-label="הסתר עד שיהיו הצעות חדשות">✕</button></div>` : '';
+    if (!show) return;
+    h.querySelector('[data-sugopen]').onclick = () => openSuggestions(sugNow);
+    h.querySelector('[data-sugoff]').onclick = () => { try { localStorage.setItem(K('sugRowOff'), sugSig()); } catch (e) { /* this time only */ } h.innerHTML = ''; };
+  }
   function drawList() {
+    drawSugRow();
     const box = el.querySelector('[data-list]');
     if (!box.childElementCount || matchMedia('(prefers-reduced-motion: reduce)').matches) { paintList(); return; }
     const vh = innerHeight, before = new Map();
@@ -160,7 +172,7 @@ export async function renderSongs(el, _p, query) {
     <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
     <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
     <button class="qf-ban lf-ban sug-ban" data-sug type="button" hidden><span class="sug-stk" data-sugart aria-hidden="true"></span><span class="grow" data-sugn></span><b>גלה ←</b></button>
-    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
+    <div class="qf-ban lf-ban" data-lf role="button" tabindex="0" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b><button type="button" class="x lf-x" data-lfoff aria-label="הסתר עד שיתווספו מילים לשירים חדשים">✕</button></div>
     </div>` + (empty ? `
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
@@ -182,6 +194,7 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
+    <div class="sug-row-h" data-sugrow></div>
     <div class="list" data-list></div>`;
   // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
   const LJ = import('../autolyrics.js');
@@ -191,14 +204,16 @@ export async function renderSongs(el, _p, query) {
   //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
   //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
   // and the song suggestions ("12 שירים שאולי תאהבו לנגן") take turns with 2 and 3: one visit each (suggest.js)
-  const sugTurn = ++banTurn % 2 === 1;
-  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
+  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound, foundSeen, hideFound }) => {
     const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]'), sb = el.querySelector('[data-sug]');
     if (!lj || !lf || !qf || !sb) return;
-    lj.onclick = showJob; lf.onclick = () => showFound();
+    lj.onclick = showJob;
+    // ✕ hides the banner until lyrics are found for songs added after it; the sheet keeps the earlier ones in a tab
+    lf.onclick = (e) => { if (e.target.closest('[data-lfoff]')) { e.stopPropagation(); hideFound(); sync(); return; } showFound(); };
+    lf.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showFound(); } };
     let sug = [];
     sb.onclick = () => openSuggestions(sug);
-    import('../suggest.js').then(async (m) => { sug = await m.suggestions().catch(() => []); if (el.isConnected) sync(); });
+    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) { drawSugRow(); sync(); } });
     let n = 0;
     const sync = async () => {
       if (!el.isConnected) return off();
@@ -213,10 +228,11 @@ export async function renderSongs(el, _p, query) {
       const { allSongs } = await import('../store.js');
       const [found, songs] = await Promise.all([recentFound(), allSongs()]);
       if (my !== n || !el.isConnected) return;
-      const c = found.length, miss = songs.filter(askUser).length;
+      const seen = foundSeen(), c = found.filter((x) => x.at > seen).length, miss = songs.filter(askUser).length;
       // the songs the last search just found, while it's fresh
       const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
-      const showSug = !!sug.length && (sugTurn || (!c && !miss));
+      // the top banner keeps to lyrics: the suggestions have the slim row above the list and the ＋ search
+      const showSug = false;
       lf.hidden = showSug || !c; qf.hidden = showSug || !!c || !miss; sb.hidden = !showSug;
       if (showSug) {
         sb.querySelector('[data-sugn]').textContent = `${sug.length} שירים שאולי תאהבו לנגן`;
@@ -373,7 +389,10 @@ export async function renderSongs(el, _p, query) {
     }
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
-  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', foldLabel: 'כבר ברשימת השירים שלך', onDone: () => {}, onClose: () => setTimeout(flush), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
+  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', foldLabel: 'כבר ברשימת השירים שלך', onDone: () => {}, onClose: () => setTimeout(flush),
+    // 🎯 a steady way in to the suggestions: the first thing in the ＋ search, before typing
+    extra: () => (sugNow.length ? `<button type="button" class="qf-ban lf-ban sug-ban sx-sug" data-sx><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו לנגן</span><b>גלה ←</b></button>` : ''),
+    onExtra: () => openSuggestions(sugNow), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');

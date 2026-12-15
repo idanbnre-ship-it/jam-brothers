@@ -27,7 +27,7 @@ import { setupCloud } from './cloud.js';
 import { setupInbox } from './inbox.js';
 import { setupAutoLyrics } from './autolyrics.js';
 import { setupLive } from './live.js';
-import { setY, setupFrame } from './scroller.js';
+import { getY, setY, setupFrame } from './scroller.js';
 import { renderLive } from './views/live.js';
 import { cleanStoredTitles } from './store.js';
 cleanStoredTitles().catch(() => {});
@@ -73,11 +73,15 @@ async function route(keepModal = false) {
     document.body.dataset.tab = tab; // the "more" area keeps a calm background (no stage lights)
     $$('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
     const view = $('#view');
+    const keepY = keepModal === true ? getY() : 0, keepH = view.offsetHeight;
     view.innerHTML = '';
     view.onclick = view.oninput = view.onchange = view.onkeydown = view.onfocusout = null;
-    setY(0);
+    // a refresh of the same screen (🎸 on a song row, a rating…) keeps the place in the list; a new screen starts at the top
+    view.style.minHeight = keepY ? `${keepH}px` : ''; // hold the height while it redraws, so the place can't clamp
+    setY(keepY);
     try { cleanup = (await fn(view, m[1], query)) || null; }
     catch (e) { console.error(e); view.innerHTML = `<div class="card">אופס, משהו השתבש: ${esc(e.message)}</div>`; }
+    if (keepY) { setY(keepY); view.style.minHeight = ''; }
     // a new screen fades in with a slight grow (not on a refresh of the same screen)
     // switching tabs: the new screen slides in from the side of the tab that was tapped (RTL: a tab further on sits to the left)
     const dir = prevTab && prevTab !== tab ? Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(prevTab)) : 0;
