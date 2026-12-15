@@ -85,7 +85,7 @@ export function quickFill(list, onDone) {
     if (!sheet) { toast('ההדבקה ריקה – העתיקו שוב מהאתר'); return; }
     last = { song: s, before: { sheet: s.sheet, chords: s.chords, sections: s.sections } };
     putSheet(s, sheet);
-    if (!s.sections?.length) { const loop = guessLoop(sheet); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
+    if (!s.sections?.length && !s.noGuess) { const loop = guessLoop(sheet); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
     await db.put('songs', s);
     saved++; done.push(s);
     if (removed) toast(`נוקו ${removed} שורות מהאתר`);
