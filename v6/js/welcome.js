@@ -10,13 +10,12 @@ import { ic } from './icons.js';
 export const RELEASE = '6';
 
 const BENEFITS = [
-  ['scroll', 'המילים והאקורדים כבר מחכים', 'מוסיפים שיר, והמילים מגיעות לבד. במצב נגינה הן נגללות בזמן שאתם מנגנים.'],
-  ['playlist-01', 'ג׳אם נבנה בחצי דקה', 'מחליקים על השירים שלכם: ימינה לתור, שמאלה לדלג.'],
-  ['mic-01', 'כל ג׳אם נשמר', 'מקליטים בלחיצה אחת, וההקלטה ממשיכה גם כשעוברים מסך.'],
-  ['smartphone-wifi', 'מילים לכל מי שבחדר', 'שולחים קישור, וכולם רואים את השיר שמתנגן בטלפון שלהם. בלי הרשמה.'],
-  ['dice-faces-03', 'אין יותר "מה ננגן?"', 'הגרלה מהשירים שלכם, והצעות לשירים חדשים לפי הטעם שלכם.'],
-  ['cloud', 'שום דבר לא הולך לאיבוד', 'גיבוי אוטומטי לגיטהאב אחרי כל שינוי.'],
+  ['dice-faces-03', 'מה מנגנים?', 'בוחרים מהשירים שלכם ומוסיפים לג׳אם. לא בטוחים? מגרילים.'],
+  ['scroll', 'מוסיפים שיר, המילים מגיעות', 'מילים ואקורדים נמצאים לבד, ונגללים בזמן שאתם מנגנים.'],
+  ['smartphone-wifi', 'מילים לכל מי שבחדר', 'קישור אחד, וכולם רואים את השיר בטלפון שלהם.'],
+  ['mic-01', 'כל ג׳אם נשמר', 'הקלטה בלחיצה, שממשיכה גם כשעוברים מסך.'],
 ];
+const MORE = 'ועוד: הצעות לשירים לפי הטעם שלכם · גיבוי אוטומטי';
 
 const NOTES = {
   6: {
@@ -45,12 +44,12 @@ export async function maybeShowWelcome() {
   if (seen === RELEASE) return;
   ls.set(RELEASE);
   const songs = await db.getAll('songs').catch(() => []);
-  openWelcome(!seen && !songs.length ? 'welcome' : 'news');
+  openWelcome(!seen && !songs.length ? 'welcome' : 'news', !songs.length);
 }
 
 const row = ([icon, t, s], i, cls = '') => `<li class="wn-row ${cls}" style="--i:${i}"><span class="wn-ic">${ic(icon)}</span><span class="grow"><b>${t}</b><span>${s}</span></span></li>`;
 
-export function openWelcome(mode = 'welcome') {
+export function openWelcome(mode = 'welcome', first = false) {
   document.querySelector('.wn-ov')?.remove();
   const ov = document.createElement('div');
   ov.className = 'wn-ov';
@@ -63,11 +62,13 @@ export function openWelcome(mode = 'welcome') {
         <h2 class="wn-h">חדש</h2><ul class="wn-list">${n.features.map((f, i) => row(f, i, 'feat')).join('')}</ul>
         <h2 class="wn-h">שיפורים קטנים</h2><ul class="wn-fixes" style="--i:${n.features.length}">${n.fixes.map((f) => `<li>${ic('tick-02')}<span>${f}</span></li>`).join('')}</ul>
         <button class="wn-link" data-mode="welcome">כל מה שג׳אם אחים יודעת לעשות ←</button>`
-      : `<header class="wn-hero"><span class="wn-logo">${ic('guitar')}</span><h1>ברוכים הבאים לג׳אם אחים</h1><p>כל מה שצריך לערב נגינה, מהשיר הראשון ועד ההקלטה האחרונה.</p></header>
-        <ul class="wn-list">${BENEFITS.map((b, i) => row(b, i)).join('')}</ul>
+      : `<header class="wn-hero wn-hero-w"><img class="wn-duo" src="assets/splash/characters.webp" alt=""><small>ג׳אם אחים</small><h1>ערב נגינה, בלי לחפש כלום</h1></header>
+        <ul class="wn-list wn-tight">${BENEFITS.map((b, i) => row(b, i)).join('')}</ul>
+        <p class="wn-more">${MORE}</p>
         ${n ? `<button class="wn-link" data-mode="news">מה חדש בגרסה ${RELEASE} ←</button>` : ''}`}
-    </div><div class="wn-foot"><button class="btn primary block" data-x>${m === 'news' ? 'מעולה, ממשיכים' : 'יאללה, מנגנים'}</button></div>`;
+    </div><div class="wn-foot"><button class="btn primary block" data-x${m !== 'news' && first ? ' data-first' : ''}>${m === 'news' ? 'מעולה, ממשיכים' : first ? 'הוסיפו את השיר הראשון' : 'יאללה, מנגנים'}</button></div>`;
     ov.querySelector('.wn-scroll').scrollTop = 0;
+    ov.classList.toggle('is-welcome', m !== 'news');
   };
   const close = () => {
     document.removeEventListener('keydown', onKey);
@@ -77,6 +78,7 @@ export function openWelcome(mode = 'welcome') {
   };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   ov.addEventListener('click', (e) => {
+    if (e.target.closest('[data-first]')) location.hash = '#/songs';
     if (e.target.closest('[data-x]')) close();
     const m = e.target.closest('[data-mode]');
     if (m) draw(m.dataset.mode);
