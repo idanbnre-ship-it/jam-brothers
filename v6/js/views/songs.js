@@ -35,6 +35,8 @@ export async function renderSongs(el, _p, query) {
   try { view = { ...view, ...JSON.parse(localStorage.getItem(LS_KEY) || '{}'), q: '' }; } catch { /* */ }
   // a link like #/songs?sort=plays shows ALL songs in that order (e.g. "לכל השירים" on the home page)
   if (query?.get('sort')) { view.sort = query.get('sort'); view.filter = 'all'; }
+  // #/songs?filter=r5 shows only the 5-star songs (e.g. "לכולם" on the home page's 5 stars strip)
+  if (query?.get('filter') && FILTERS.some(([k]) => k === query.get('filter'))) { view.filter = query.get('filter'); view.sort = 'plays'; }
   let st = await computeStats();
   // the jam that's on: songs already in its queue light their 🎸, the one playing shows the equalizer
   const jd = await loadDraft();

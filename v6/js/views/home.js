@@ -26,6 +26,7 @@ export async function renderHome(el) {
   const streak = Math.max(streakWeeks(dates, new Date().toISOString().slice(0, 10)), streakWeeks(dates, wk.toISOString().slice(0, 10)));
 
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
+  const five = st.rows.filter((r) => r.song.rating === 5).sort((a, b) => b.plays - a.plays || a.song.title.localeCompare(b.song.title, 'he')).slice(0, 10);
   const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
   const pics = await loadAllMedia(isVisual), PICS = 8;
 
@@ -43,6 +44,10 @@ export async function renderHome(el) {
     ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
+
+  ${five.length ? `<section class="tp-strip home-top home-five"><div class="tp-hd"><b>5 כוכבים</b><a class="top-all" href="#/songs?filter=r5">לכולם ←</a></div>
+    <div class="tp-row">${five.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}</span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small></button>`).join('')}</div>
+  </section>` : ''}
 
   <div class="card"><h2>🎙️ הקלטות אחרונות</h2>
     ${recs.length ? `<div class="home-recs" data-hrecs>${recs.map((m, i) => {
