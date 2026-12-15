@@ -686,8 +686,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* "9+" reads as 9+ inside the right-to-left page */
 .jam-badge { direction: ltr; unicode-bidi: isolate; }
 
-/* song card tabs stay readable over any cover wash: a dark glass track, near-white labels */
-.song-modal .sm-tabrow .sm-tabs, .song-modal .sm-tabrow .sm-more > .btn { background: rgb(var(--c-s-ground) / .5) !important;
+/* song card tabs stay readable over any cover wash: a light glass track that blends with the wash, near-white labels */
+.song-modal .sm-tabrow .sm-tabs, .song-modal .sm-tabrow .sm-more > .btn { background: rgb(var(--c-over) / .1) !important;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .song-modal .sm-tabrow .sm-tabs > button:not(.on), .song-modal .sm-tabrow .sm-tabs.has-pill.sliding > button.on { color: rgb(var(--c-over) / .88); opacity: 1; font-weight: 600; }
 /* the header (z-index 3) carries its cover wash 237px below itself: lift the tab row over that glow */
@@ -722,8 +722,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* ⋯ in the card's top-left corner; the tabs stretch over the whole row, counts inline in their pills */
 .song-modal .sm-hd > .sm-more { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; z-index: 2; }
-.song-modal .sm-hd > .sm-more > .btn { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; border: 0; color: var(--text);
-  background: rgb(var(--c-s-ground) / .45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: none; }
+.song-modal .sm-hd > .sm-more > .btn { width: 40px; min-width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; border: 0; color: var(--text);
+  background: rgb(var(--c-over) / .12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: none; }
 .song-modal .sm-hd:has(.sm-dd.open) { z-index: 6; } /* its menu opens over the tabs */
 .song-modal .sm-tabrow .sm-tabs { flex: 1; width: 100%; }
 .song-modal .sm-tabrow .sm-tabs > button { gap: 5px; }
