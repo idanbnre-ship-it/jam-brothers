@@ -940,3 +940,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .sug-row .sug-stk .art { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; margin-inline-start: -10px; box-shadow: 0 0 0 2px var(--s-ground); font-size: var(--fs-small); }
 .sug-row .sug-stk .art:first-child { margin-inline-start: 0; }
 .sug-row > .x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: var(--fs-small); }
+/* ✕ at the end of the "lyrics were added" banner */
+.lf-ban .lf-x { flex: none; width: 34px; height: 34px; margin-block: -6px; margin-inline-end: -6px; border: 0; background: none; color: var(--muted); font-size: var(--fs-small); cursor: pointer; }
+/* three tabs in the lyrics sheet (חדשות · הוספות קודמות · חסרות): they share the row and all fit on a phone */
+.lf-head .lf-seg { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; }
+.lf-head .lf-seg > button { padding-inline: 12px; font-size: var(--fs-small); white-space: nowrap; }

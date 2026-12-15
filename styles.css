@@ -297,8 +297,8 @@ details.card > summary { font-weight: 700; color: var(--text); }
 /* Hebrew words keep the fixed-width face only under chord lines (so each chord stays over its word); plain words read in Rubik */
 .sheet[dir="rtl"]:has(.sl.ch) .sl.ly { font-family: var(--font-mono-rtl); }
 /* the player's pick (Aa in the song card): typewriter words in both languages */
-:root[data-lf="mono"] .sheet[dir="rtl"] .sl.ly { font-family: var(--font-mono-rtl); }
-:root[data-lf="mono"] .sheet[dir="ltr"] .sl.ly { font-family: var(--font-mono); }
+:root[data-lyfont="mono"] .sheet[dir="rtl"] .sl.ly { font-family: var(--font-mono-rtl); }
+:root[data-lyfont="mono"] .sheet[dir="ltr"] .sl.ly { font-family: var(--font-mono); }
 .sm-lfs.lf-mono { font-family: var(--font-mono-rtl); }
 .sheet-preview { max-height: 300px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: var(--fs-body); }
 .sheet-input { font-family: var(--font-mono); font-size: var(--fs-small); white-space: pre; overflow-x: auto; }

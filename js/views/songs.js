@@ -172,7 +172,7 @@ export async function renderSongs(el, _p, query) {
     <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
     <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
     <button class="qf-ban lf-ban sug-ban" data-sug type="button" hidden><span class="sug-stk" data-sugart aria-hidden="true"></span><span class="grow" data-sugn></span><b>גלה ←</b></button>
-    <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
+    <div class="qf-ban lf-ban" data-lf role="button" tabindex="0" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b><button type="button" class="x lf-x" data-lfoff aria-label="הסתר עד שיתווספו מילים לשירים חדשים">✕</button></div>
     </div>` + (empty ? `
     <div class="first-song" data-first>
       <span class="fs-note" aria-hidden="true">🎵</span>
@@ -204,10 +204,13 @@ export async function renderSongs(el, _p, query) {
   //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
   //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
   // and the song suggestions ("12 שירים שאולי תאהבו לנגן") take turns with 2 and 3: one visit each (suggest.js)
-  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
+  LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound, foundSeen, hideFound }) => {
     const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]'), sb = el.querySelector('[data-sug]');
     if (!lj || !lf || !qf || !sb) return;
-    lj.onclick = showJob; lf.onclick = () => showFound();
+    lj.onclick = showJob;
+    // ✕ hides the banner until lyrics are found for songs added after it; the sheet keeps the earlier ones in a tab
+    lf.onclick = (e) => { if (e.target.closest('[data-lfoff]')) { e.stopPropagation(); hideFound(); sync(); return; } showFound(); };
+    lf.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showFound(); } };
     let sug = [];
     sb.onclick = () => openSuggestions(sug);
     import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) { drawSugRow(); sync(); } });
@@ -225,7 +228,7 @@ export async function renderSongs(el, _p, query) {
       const { allSongs } = await import('../store.js');
       const [found, songs] = await Promise.all([recentFound(), allSongs()]);
       if (my !== n || !el.isConnected) return;
-      const c = found.length, miss = songs.filter(askUser).length;
+      const seen = foundSeen(), c = found.filter((x) => x.at > seen).length, miss = songs.filter(askUser).length;
       // the songs the last search just found, while it's fresh
       const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
       // the top banner keeps to lyrics: the suggestions have the slim row above the list and the ＋ search
