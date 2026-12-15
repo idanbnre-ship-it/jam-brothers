@@ -11,9 +11,9 @@ export const RELEASE = '6';
 
 const BENEFITS = [
   ['dice-faces-03', 'מה מנגנים?', 'בוחרים מהשירים שלכם ומוסיפים לג׳אם. לא בטוחים? מגרילים.'],
-  ['scroll', 'מוסיפים שיר, המילים מגיעות', 'מילים ואקורדים נמצאים לבד, ונגללים בזמן שאתם מנגנים.'],
+  ['scroll', 'מפסיקים להמהם, מתחילים לשיר', 'המילים כבר מחכות בכרטיס השיר, ובמצב נגינה נגללות לבד. חסרים אקורדים? מוצאים בכמה שניות.'],
   ['smartphone-wifi', 'מילים לכל מי שבחדר', 'קישור אחד, וכולם רואים את השיר בטלפון שלהם.'],
-  ['mic-01', 'כל ג׳אם נשמר', 'הקלטה בלחיצה, שממשיכה גם כשעוברים מסך.'],
+  ['mic-01', 'הקלטות, תמונות וקליפים', 'מקליטים תוך כדי, מעלים לג׳אם את התמונות והקליפים, משתפים עם החברים בקלות.'],
 ];
 const MORE = 'ועוד: הצעות לשירים לפי הטעם שלכם · גיבוי אוטומטי';
 
@@ -35,16 +35,53 @@ const NOTES = {
   },
 };
 
-const SEEN = K('seenRelease');
-const ls = { get: () => { try { return localStorage.getItem(SEEN); } catch { return null; } }, set: (v) => { try { localStorage.setItem(SEEN, v); } catch { /* */ } } };
+const SEEN = K('seenRelease'), HIDE = K('welcomeHide');
+const ls = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* */ } },
+};
+const once = () => { try { if (sessionStorage.getItem('jb-welcome')) return false; sessionStorage.setItem('jb-welcome', '1'); } catch { /* */ } return true; };
 
-/** on start: first time → welcome; after an update → what's new; otherwise nothing */
+/** every launch, right after the splash: what's new the first time after an update, the welcome page otherwise;
+ *  "אל תציג שוב עד הגרסה הבאה" hides it until RELEASE changes */
 export async function maybeShowWelcome() {
-  const seen = ls.get();
-  if (seen === RELEASE) return;
-  ls.set(RELEASE);
+  if (ls.get(HIDE) === RELEASE || !once()) return;
+  const seen = ls.get(SEEN);
+  ls.set(SEEN, RELEASE);
   const songs = await db.getAll('songs').catch(() => []);
-  openWelcome(!seen && !songs.length ? 'welcome' : 'news', !songs.length);
+  await afterSplash();
+  openWelcome(seen && seen !== RELEASE ? 'news' : 'welcome', !songs.length);
+}
+const afterSplash = () => new Promise((res) => {
+  const sp = document.getElementById('splash');
+  if (!sp || !sp.isConnected || sp.classList.contains('hide')) return res();
+  const done = () => { mo.disconnect(); res(); };
+  const mo = new MutationObserver(() => { if (!sp.isConnected || sp.classList.contains('hide')) done(); });
+  mo.observe(sp, { attributes: true, attributeFilter: ['class'] });
+  mo.observe(document.body, { childList: true });
+});
+
+// notes rising from behind the two of us: each starts in full colour and fades away as it floats up
+const GLYPHS = ['♪', '♫', '♩', '♬'];
+let noteTimer = 0;
+function notes(layer) {
+  clearInterval(noteTimer);
+  if (!layer || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = (a, b) => a + Math.random() * (b - a);
+  const one = () => {
+    if (!layer.isConnected) { clearInterval(noteTimer); return; }
+    const w = layer.clientWidth, h = layer.clientHeight, size = r(14, 34);
+    const n = document.createElement('i');
+    n.className = 'wn-note c' + Math.floor(r(0, 4));
+    n.textContent = GLYPHS[Math.floor(r(0, 4))];
+    n.style.fontSize = size + 'px';
+    layer.appendChild(n);
+    const x = r(-.08, 1.02) * w, y = r(.3, .62) * h, up = r(.55, .95) * h, sway = r(8, 18) * (Math.random() < .5 ? -1 : 1), tilt = r(-16, 16);
+    n.animate([0, .35, .7, 1].map((t) => ({ offset: t, opacity: 1 - t, transform: `translate(${x + Math.sin(t * Math.PI * 1.5) * sway}px, ${y - up * t}px) rotate(${tilt * t}deg)` })),
+      { duration: r(3200, 4800), easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' }).onfinish = () => n.remove();
+  };
+  for (let i = 0; i < 3; i++) setTimeout(one, i * 250);
+  noteTimer = setInterval(one, 520);
 }
 
 const row = ([icon, t, s], i, cls = '') => `<li class="wn-row ${cls}" style="--i:${i}"><span class="wn-ic">${ic(icon)}</span><span class="grow"><b>${t}</b><span>${s}</span></span></li>`;
@@ -62,21 +99,24 @@ export function openWelcome(mode = 'welcome', first = false) {
         <h2 class="wn-h">חדש</h2><ul class="wn-list">${n.features.map((f, i) => row(f, i, 'feat')).join('')}</ul>
         <h2 class="wn-h">שיפורים קטנים</h2><ul class="wn-fixes" style="--i:${n.features.length}">${n.fixes.map((f) => `<li>${ic('tick-02')}<span>${f}</span></li>`).join('')}</ul>
         <button class="wn-link" data-mode="welcome">כל מה שג׳אם אחים יודעת לעשות ←</button>`
-      : `<header class="wn-hero wn-hero-w"><img class="wn-duo" src="assets/splash/characters.webp" alt=""><small>ג׳אם אחים</small><h1>ערב נגינה, בלי לחפש כלום</h1></header>
+      : `<header class="wn-hero wn-hero-w"><span class="wn-stage"><span class="wn-notes" aria-hidden="true"></span><img class="wn-duo" src="assets/splash/characters.webp" alt=""></span><small>ג׳אם אחים</small><h1>המתכון לערב נגינה מושלם</h1><p>אסף כבר מכיר את הכל, אבל מה איתכם? האפליקציה שתעשה לכם סדר ותעזור לכם לשמור על הקצב 😆</p></header>
         <ul class="wn-list wn-tight">${BENEFITS.map((b, i) => row(b, i)).join('')}</ul>
         <p class="wn-more">${MORE}</p>
         ${n ? `<button class="wn-link" data-mode="news">מה חדש בגרסה ${RELEASE} ←</button>` : ''}`}
-    </div><div class="wn-foot"><button class="btn primary block" data-x${m !== 'news' && first ? ' data-first' : ''}>${m === 'news' ? 'מעולה, ממשיכים' : first ? 'הוסיפו את השיר הראשון' : 'יאללה, מנגנים'}</button></div>`;
+    </div><div class="wn-foot"><label class="check-row wn-hide"><input type="checkbox" data-hide${ls.get(HIDE) === RELEASE ? ' checked' : ''}> <span>אל תציג שוב עד הגרסה הבאה</span></label><button class="btn primary block" data-x${m !== 'news' && first ? ' data-first' : ''}>${m === 'news' ? 'מעולה, ממשיכים' : first ? 'הוסיפו את השיר הראשון' : 'יאללה, מנגנים'}</button></div>`;
     ov.querySelector('.wn-scroll').scrollTop = 0;
     ov.classList.toggle('is-welcome', m !== 'news');
+    notes(ov.querySelector('.wn-notes'));
   };
   const close = () => {
+    notes(null);
     document.removeEventListener('keydown', onKey);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ov.remove(); return; }
     ov.classList.add('out');
     setTimeout(() => ov.remove(), 220);
   };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('change', (e) => { if (e.target.matches('[data-hide]')) ls.set(HIDE, e.target.checked ? RELEASE : null); });
   ov.addEventListener('click', (e) => {
     if (e.target.closest('[data-first]')) location.hash = '#/songs';
     if (e.target.closest('[data-x]')) close();
