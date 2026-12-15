@@ -12,6 +12,7 @@ import { getY, setY } from '../scroller.js';
 import { ic } from '../icons.js';
 import { K } from '../config.js';
 import { statsHTML, mountStats } from '../homestats.js';
+import { newsHTML, mountNews } from '../homenews.js';
 
 
 export const MAX_PICKS = 10;
@@ -51,6 +52,8 @@ export async function renderHome(el) {
     ${t.sessions ? `<small class="hb-line"><span data-cu="${t.sessions}">${t.sessions}</span> ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · <span data-cu="${t.plays}">${t.plays}</span> שירים · <span data-cu="${t.recordings}">${t.recordings}</span> ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
+
+  ${newsHTML()}
 
   <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span><a class="top-all pk-ed" data-pk-edit role="button" tabindex="0"${picked.length ? '' : ' hidden'}>ערוך</a></div>
     <div class="pk-grid">${Array.from({ length: MAX_PICKS }, (_, i) => picked[i] ? pkCell(picked[i]) : PK_EMPTY).join('')}</div>
@@ -98,6 +101,7 @@ export async function renderHome(el) {
   if (sk) { let seen = 0; try { seen = +localStorage.getItem('seenStreak') || 0; localStorage.setItem('seenStreak', sk.dataset.streak); } catch { /* */ }
     if (+sk.dataset.streak > seen && seen > 0) sk.classList.add('flare'); }
   wireTiles(el);
+  mountNews(el.querySelector('[data-news]'), st, pickIds);
   const unStats = mountStats(el.querySelector('[data-stats]'), st);
   // the ＋ tile opens the app's own full-screen song search; each song tapped joins the picks (and ✓ again takes it out)
   const livePicks = async () => { const ok = new Set((await db.getAll('songs')).filter((x) => !x.removed).map((x) => x.id)); return (await db.kvGet('homePicks', [])).filter((id) => ok.has(id)); }; // drops songs deleted since

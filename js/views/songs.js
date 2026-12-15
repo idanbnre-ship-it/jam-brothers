@@ -332,32 +332,10 @@ export async function renderSongs(el, _p, query) {
   };
   // 🎯 the suggestions, as the gallery of the jam screen: ✓ = into our songs (with "חדש" at the top), ✕ = not for us
   async function openSuggestions(sug) {
-    if (!sug.length) return;
-    const [{ openGallery }, { turnDown }, { isHebrew, ensureSong }] = await Promise.all([import('./gallery.js'), import('../suggest.js'), import('../store.js')]);
-    const made = new Map(); // suggestion id → our song (and whether we created it)
-    const heOf = (r) => isHebrew(r.song.title + ' ' + r.song.artist);
-    const both = sug.some((x) => isHebrew(x.title + x.artist)) && sug.some((x) => !isHebrew(x.title + x.artist));
-    await openGallery({
-      source: {
-        rows: sug.map((song) => ({ song })), title: 'שירים בשבילכם', count: 'נוספו', tray: 'נוספו', out: 'מהשירים שלנו',
-        yes: 'לשירים שלנו ✓', no: 'לא בשבילנו ✕', empty: 'אין עוד הצעות כרגע',
-        filters: both ? [['all', 'הכול'], ['he', 'עברית'], ['en', 'לועזית']] : [['all', 'הכול']],
-        filter: (rows, k) => (k === 'all' ? rows : rows.filter((r) => heOf(r) === (k === 'he'))),
-        sub: (r) => `<span>✨ ${esc(r.song.why || '')}</span>`,
-        onSkip: (song, on) => turnDown(song, on),
-      },
-      onAdd: async (cand) => {
-        const { title, artist, artwork, preview } = cand;
-        const song = await ensureSong({ title, artist, artwork, preview });
-        made.set(cand.id, { id: song.id, isNew: !st.rows.some((r) => r.song.id === song.id) });
-        return true;
-      },
-      onUndo: async (cand) => {
-        const m = made.get(cand.id); made.delete(cand.id);
-        if (!m?.isNew) return;
-        const f = await db.get('songs', m.id); if (f) { f.removed = true; f.removedAt = new Date().toISOString(); await db.put('songs', f); }
-      },
-      onDone: async (n) => {
+    const { openSuggestionGallery } = await import('./sugsheet.js');
+    await openSuggestionGallery(sug, {
+      isNew: (id) => !st.rows.some((r) => r.song.id === id),
+      onDone: async (n, made) => {
         if (!n || !el.isConnected) return;
         for (const m of made.values()) { if (fresh.includes(m.id)) fresh.splice(fresh.indexOf(m.id), 1); fresh.push(m.id); }
         if (view.filter !== 'all' || view.q) {
