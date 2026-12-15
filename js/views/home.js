@@ -9,9 +9,14 @@ import { recRow, mountRecs, baseName } from '../recplayer.js';
 import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 import { getY, setY } from '../scroller.js';
+import { ic } from '../icons.js';
+import { K } from '../config.js';
 
 
 export const MAX_PICKS = 10;
+const pkCell = (s) => `<button type="button" class="pkc" data-song="${s.id}" aria-label="${esc(s.title)}"><i class="xb" data-pk-rm="${s.id}" role="button" aria-label="הסרה מהבחירות">✕</i><span class="tp-art">${songArt(s)}</span></button>`;
+const PK_EMPTY = '<button type="button" class="pkc empty" data-pk-add aria-label="הוספת שיר לבחירות שלך"><span class="pk-slot">＋</span></button>';
+const TL_KEY = K('homeTopOpen'), TL_PAGE = 5; // "הכי מנוגנים": open or folded, 5 songs a page
 
 export async function renderHome(el) {
   const st = await computeStats();
@@ -32,6 +37,7 @@ export async function renderHome(el) {
   // "הבחירות שלך": songs picked by hand for the home screen (ids in kv 'homePicks', in order, up to MAX_PICKS)
   const pickIds = (await db.kvGet('homePicks', [])).filter((id) => st.per.get(id)?.song && !st.per.get(id).song.removed);
   const picked = pickIds.map((id) => st.per.get(id).song);
+  let tlOpen = true; try { tlOpen = localStorage.getItem(TL_KEY) !== '0'; } catch { /* */ }
   const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
   const pics = await loadAllMedia(isVisual), PICS = 8;
 
@@ -45,13 +51,16 @@ export async function renderHome(el) {
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
-  <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span></div>
-    <div class="tp-row">${picked.map((s, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${s.id}"><span class="tp-art">${songArt(s)}</span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></button>`).join('')}${picked.length < MAX_PICKS ? `<button type="button" class="tp-tile tp-add" data-pk-add aria-label="הוספת שיר לבחירות שלך"><span class="tp-art"><span class="art">＋</span></span><b>הוסף שיר</b><small>${picked.length ? '&nbsp;' : 'עד ' + MAX_PICKS + ' שירים'}</small></button>` : ''}</div>
+  <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span><a class="top-all pk-ed" data-pk-edit role="button" tabindex="0"${picked.length ? '' : ' hidden'}>ערוך</a></div>
+    <div class="pk-grid">${Array.from({ length: MAX_PICKS }, (_, i) => picked[i] ? pkCell(picked[i]) : PK_EMPTY).join('')}</div>
+    ${picked.length ? '' : '<p class="muted small" style="margin:10px 0 0">לוחצים ＋ ובוחרים עד 10 שירים שיופיעו כאן.</p>'}
     <div class="pk-host" data-pk-search></div>
   </section>
 
-  <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
-    ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
+  <section class="tp-strip home-top home-toplist${tlOpen ? '' : ' closed'}"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a>
+    ${top.length ? `<button type="button" class="tl-chv" data-tl-toggle aria-expanded="${tlOpen}" aria-label="קיפול הרשימה">${ic('arrow-down-01')}</button>` : ''}</div>
+    ${top.length ? `<div class="tl-body"><div><div class="tl-pages" data-tl-pages>${Array.from({ length: Math.ceil(top.length / TL_PAGE) }, (_, pg) => `<div class="tl-page">${top.slice(pg * TL_PAGE, pg * TL_PAGE + TL_PAGE).map((r, k) => `<button type="button" class="tl-row" data-song="${r.song.id}"><span class="tl-n">${pg * TL_PAGE + k + 1}</span>${songArt(r.song)}<span class="tl-t"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small></span><span class="tl-p" dir="ltr">×${r.plays}</span></button>`).join('')}</div>`).join('')}</div>
+      ${top.length > TL_PAGE ? `<div class="tl-dots" data-tl-dots>${Array.from({ length: Math.ceil(top.length / TL_PAGE) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div></div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
@@ -101,7 +110,25 @@ export async function renderHome(el) {
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
   if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = getY(); await refresh(); setY(y); } });
+  // "הבחירות שלך" edit mode: the covers wiggle and show ✕; removing is in place, and "סיום" redraws the grid compactly
+  const pkSec = el.querySelector('.home-picks'); let pkDirty = false;
+  const pkSetEdit = (on) => { pkSec.classList.toggle('pk-edit', on); pkSec.querySelector('[data-pk-edit]').textContent = on ? 'סיום' : 'ערוך'; };
+  const pkRemove = async (id) => {
+    const cell = pkSec.querySelector(`.pkc[data-song="${id}"]`); if (!cell) return;
+    await db.kvSet('homePicks', (await db.kvGet('homePicks', [])).filter((x) => x !== id));
+    cell.outerHTML = PK_EMPTY; pkDirty = true;
+    pkSec.querySelector('.pk-cnt').textContent = `${pkSec.querySelectorAll('.pkc:not(.empty)').length} מתוך ${MAX_PICKS}`;
+  };
+  // the folded/open top list: dots follow the sideways swipe
+  const tlPages = el.querySelector('[data-tl-pages]'), tlDots = el.querySelectorAll('[data-tl-dots] i');
+  tlPages?.addEventListener('scroll', () => { const i = Math.round(Math.abs(tlPages.scrollLeft) / (tlPages.clientWidth || 1)); tlDots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
   el.onclick = async (e) => {
+    const rm = e.target.closest('[data-pk-rm]'); if (rm) { e.stopPropagation(); pkRemove(rm.dataset.pkRm); return; }
+    const ed = e.target.closest('[data-pk-edit]');
+    if (ed) { const on = !pkSec.classList.contains('pk-edit'); pkSetEdit(on); if (!on && pkDirty) { pkDirty = false; const y = getY(); await refresh(); setY(y); } return; }
+    if (pkSec.classList.contains('pk-edit') && e.target.closest('.pkc:not(.empty)')) return; // editing: a tap on a cover doesn't open the song
+    const tg = e.target.closest('[data-tl-toggle]');
+    if (tg) { const sec = tg.closest('.home-toplist'), closed = sec.classList.toggle('closed'); tg.setAttribute('aria-expanded', !closed); try { localStorage.setItem(TL_KEY, closed ? '0' : '1'); } catch { /* */ } return; }
     if (e.target.closest('[data-pk-add]')) { pkInput.focus(); return; }
     const all = e.target.closest('.top-all');
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
