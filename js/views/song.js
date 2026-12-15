@@ -457,8 +457,12 @@ export async function openSong(id, opts = {}) {
       $('[data-keybox]').hidden = !ch || !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();
-      $('[data-strip]').hidden = !loop || !ch;
-      $('[data-strip]').innerHTML = loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '';
+      // a loop typed by hand can disagree with the chords on this page: offer to pull it from them
+      const guess = song.chords ? guessLoop(song.chords) : null;
+      const pull = !!guess && (!loop || progName(loop) !== progName(parseProgression(guess)));
+      $('[data-strip]').hidden = (!loop && !pull) || !ch;
+      $('[data-strip]').innerHTML = (loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '')
+        + (pull ? `<button type="button" class="btn small sm-pull" data-pull>${ic('repeat')}<span>משוך מהאקורדים</span></button>` : '');
     };
     // the lyrics search: "searching…" while it runs; found words appear here by themselves
     const offLj = onLyricsJob(async (j) => {
@@ -765,6 +769,18 @@ export async function openSong(id, opts = {}) {
       const next = await ensureSong(matches[+it.dataset.m].song);
       close();
       openSong(next.id, { trail: [...trail, { id: song.id, title: song.title }] });
+    };
+    // "משוך מהאקורדים": the mashup loop becomes the one found in the song's own chords, and the matches update at once
+    $('[data-strip]').onclick = async (e) => {
+      if (!e.target.closest('[data-pull]')) return;
+      const g = song.chords && guessLoop(song.chords); if (!g) { toast('לא מצאתי לופ באקורדים'); return; }
+      const secs = song.sections || [], at = secs.findIndex((x) => parseProgression(x.chords).length >= 2), made = { name: 'מהשיר', chords: g };
+      song.sections = at >= 0 ? secs.map((x, i) => (i === at ? made : x)) : [made, ...secs];
+      delete song.noGuess; loopIdx = 0;
+      await db.put('songs', song);
+      $('[data-chords]').value = sectionsToText(song.sections);
+      drawMashup(); drawLyrics();
+      toast('הלופ במאשאפ עודכן לפי האקורדים 🎸');
     };
     $('[data-editloop]').onclick = () => { showTab('ma'); showLoopEdit(true); };
     $('[data-cancelloop]').onclick = () => showLoopEdit(false);
