@@ -405,8 +405,8 @@ export async function startLyricsJob(songs, added = songs.length) {
   // away from the songs page (its banner says it): the strip turns into the result
   if (!ownBanner()) {
     const miss = job.items.filter((x) => x.st === 'none'), openOne = async (sid) => { const { openSong } = await import('./views/song.js'); openSong(sid, { focus: 'lyrics' }); };
-    if (found.length) toastAct(found.length === 1 ? `✨ נמצאו מילים ל"${found[0].title}"` : `✨ נמצאו מילים ל-${found.length} שירים`, found.length === 1 ? 'פתח' : 'הצג', () => (found.length === 1 ? openOne(found[0].id) : showFound()), 8000);
-    else if (miss.length) toastAct(miss.length === 1 ? `לא נמצאו מילים ל"${miss[0].title}"` : `לא נמצאו מילים ל-${miss.length} שירים`, 'הדבקה', () => (miss.length === 1 ? openOne(miss[0].id) : showFound('miss')), 8000);
+    // found words need no toast: the quiet "נוספו מילים לאחרונה" line on the songs page says it
+    if (!found.length && miss.length) toastAct(miss.length === 1 ? `לא נמצאו מילים ל"${miss[0].title}"` : `לא נמצאו מילים ל-${miss.length} שירים`, 'הדבקה', () => (miss.length === 1 ? openOne(miss[0].id) : showFound('miss')), 8000);
   }
   return true;
 }
@@ -459,7 +459,6 @@ export async function fillLyrics(force = false) {
       refresh();
       const at = Date.now();
       writeFound([...done.map((d) => ({ id: d.id, at })), ...readFound().filter((x) => !done.some((d) => d.id === x.id))]);
-      toastAct(done.length === 1 ? `✨ נמצאו מילים ל"${done[0].title}"` : `✨ נמצאו מילים ל-${done.length} שירים`, 'הצג', () => showFound(), 8000);
     }
   } finally { busy = false; }
   return done.length;
