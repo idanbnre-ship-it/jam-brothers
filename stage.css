@@ -873,3 +873,9 @@ body[data-tab="jam"] #btn-settings { display: none; }
   .wn-tight .wn-row .grow > span { line-height: 1.28; }
   .wn-ov.is-welcome .wn-foot { padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 }
+/* notes behind the duo (welcome.js notes()) */
+.wn-stage { position: relative; display: block; width: fit-content; margin: 0 auto; }
+.wn-stage .wn-duo { position: relative; z-index: 1; }
+.wn-notes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.wn-note { position: absolute; left: 0; top: 0; font-style: normal; font-weight: 700; line-height: 1; will-change: transform, opacity; text-shadow: 0 0 10px currentColor; }
+.wn-note.c0 { color: var(--accent); } .wn-note.c1 { color: var(--violet-pale); } .wn-note.c2 { color: var(--coral); } .wn-note.c3 { color: var(--accent-pale); }
