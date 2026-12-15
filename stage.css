@@ -879,3 +879,11 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .wn-notes { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .wn-note { position: absolute; left: 0; top: 0; font-style: normal; font-weight: 700; line-height: 1; will-change: transform, opacity; text-shadow: 0 0 10px currentColor; }
 .wn-note.c0 { color: var(--accent); } .wn-note.c1 { color: var(--violet-pale); } .wn-note.c2 { color: var(--coral); } .wn-note.c3 { color: var(--accent-pale); }
+.wn-hide { justify-content: center; padding: 0 0 10px; font-weight: 500; font-size: var(--fs-small); color: var(--muted); }
+.wn-hide input { width: 20px; height: 20px; border-radius: 6px; }
+@media (max-height: 700px) and (max-width: 380px) {
+  .wn-hero-w small { display: none; }
+  .wn-hero-w p { margin-top: 2px; }
+  .wn-tight { gap: 5px; }
+  .wn-hide { padding-bottom: 4px; }
+}
