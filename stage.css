@@ -778,5 +778,9 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .rec-modal .rsh-art { width: 56px; height: 56px; border-radius: 14px; background: var(--s-surface2); }
 .rec-modal .rsh-who small { color: var(--bad-pale); }
 .rec-modal .rsh-time { color: var(--text); }
-.rec-modal .rsh-acts .btn { background: var(--s-surface); border: 0; }
+.rec-modal .rsh-acts .btn:not(.primary) { background: var(--s-surface); border: 0; }
 .rec-modal .rsh-note { color: var(--s-dim); }
+/* strip: the song's name at the right, the live wave in the middle, stop at the left */
+.rec-strip { padding-inline-start: 16px; }
+.rec-strip .rs-meta { flex: 0 1 auto; max-width: 42%; }
+.rec-strip .rec-wave { flex: 1; justify-content: center; }

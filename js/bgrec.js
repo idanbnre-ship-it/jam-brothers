@@ -113,8 +113,7 @@ export function setupRecStrip() {
   const draw = () => {
     if (!cur) { strip.hidden = true; document.body.classList.remove('is-recording'); return; }
     // the same pieces as the song card and the recorder sheet: the cover, the red dot, the time, the live wave, the round stop
-    strip.innerHTML = `${cur.song.artwork ? `<img class="rs-art" src="${esc(cur.song.artwork)}" alt="">` : '<span class="rs-art">🎙️</span>'}
-      <span class="rs-meta"><b>${esc(cur.song.title)}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
+    strip.innerHTML = `<span class="rs-meta"><b>${esc(cur.song.title)}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
       ${waveHTML(N_STRIP)}
       <button class="rs-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
     strip.setAttribute('aria-label', `מקליט את ${cur.song.title}. פתח את ההקלטה`);
