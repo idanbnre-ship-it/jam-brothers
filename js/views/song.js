@@ -515,7 +515,7 @@ export async function openSong(id, opts = {}) {
       // editing: no swipes or pull-down while the words are being edited (a stray gesture used to drop the edit)
       m.classList.toggle('is-editing', on || !$('[data-loopedit]').hidden);
       if (on) requestAnimationFrame(() => $('[data-sheetedit]').scrollIntoView({ block: 'start' }));
-      if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; } else drawLyrics();
+      if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; $('.paste-big')?.setAttribute('hidden', ''); } else drawLyrics();
     };
     const saveSheet = async (text) => {
       let t = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
@@ -584,10 +584,17 @@ export async function openSong(id, opts = {}) {
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
     const PENDING = K('pendingSheet');
-    const pending = () => { try { return sessionStorage.getItem(PENDING) === id; } catch { return false; } };
-    const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, id) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
+    // a trip to a chords site is "pending" for this song for 20 minutes, until something is pasted or saved
+    const pending = () => { try { const [pid, at] = (sessionStorage.getItem(PENDING) || '').split('|'); return pid === id && Date.now() - +at < 20 * 60e3; } catch { return false; } };
+    const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, `${id}|${Date.now()}`) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
     const big = $('.paste-big');
-    const showBig = () => { if (pending() && big) { big.hidden = false; big.classList.add('pop'); } };
+    const hideBig = () => { if (big) { big.hidden = true; big.classList.remove('pop'); } };
+    // shown once per return, never while editing; it pops when it appears, not on every refocus
+    const showBig = () => {
+      if (!big || !pending() || !$('[data-sheetedit]').hidden) return hideBig();
+      if (!big.hidden) return;
+      big.hidden = false; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    };
     m.querySelectorAll('[data-chordsite]').forEach((a) => a.addEventListener('click', () => setPending(true)));
     // back from the chords site → offer the paste right away (iPhone needs a tap to read the clipboard)
     const onVis = () => { if (document.visibilityState === 'visible' && big?.isConnected) showBig(); };
@@ -600,9 +607,9 @@ export async function openSong(id, opts = {}) {
         const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
         target = 'auto'; // with chords → the chords, without → the words
         showEdit(true, text);
-        if (big) big.hidden = true;
+        setPending(false); hideBig();
         toast(removed ? `הודבק · נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו) – בדקו ולחצו שמירה` : 'הודבק – בדקו ולחצו שמירה');
-      } catch { target = 'auto'; showEdit(true, ''); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
+      } catch { target = 'auto'; hideBig(); showEdit(true, ''); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
     };
     m.querySelectorAll('[data-paste]').forEach((b) => { b.onclick = doPaste; });
     $('[data-sheet]').addEventListener('paste', (e) => {
