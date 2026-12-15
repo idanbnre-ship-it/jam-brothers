@@ -91,7 +91,7 @@ export async function checkInbox(force = false) {
       const before = { sheet: s.sheet, chords: s.chords, sections: s.sections };
       const txt = cleanPastedSheet(p.text, { title: s.title, artist: s.artist }).text;
       putSheet(s, txt);
-      if (!s.sections?.length) { const loop = guessLoop(txt); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
+      if (!s.sections?.length && !s.noGuess) { const loop = guessLoop(txt); if (loop) s.sections = [{ name: 'מהשיר', chords: loop }]; }
       await db.put('songs', s);
       undo.push({ s, before, created });
     }

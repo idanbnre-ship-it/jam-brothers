@@ -9,6 +9,7 @@ import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, s
 import { parseProgression, progName, keyFromChords, chordName, findMatches, detectLoop, transpose as transposeChord } from '../music.js';
 import { ChordListener } from '../chords.js';
 import { ic } from '../icons.js';
+import { playChords, stopChords } from '../chordplay.js';
 import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
 import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
@@ -107,11 +108,11 @@ export async function openSong(id, opts = {}) {
   const loadRecs = async () => heroFirst(await loadAllRecs((m) => m.songId === id));
   let recs = await loadRecs();
   const chordsOf = () => (song.chords ? sheetChords(song.chords) : (song.sections || []).flatMap((s) => parseProgression(s.chords)));
-  const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = song.chords && guessLoop(song.chords); return g ? parseProgression(g) : null; };
+  const loopOf = () => { const sec = song.sections?.find((s) => parseProgression(s.chords).length >= 2); if (sec) return parseProgression(sec.chords); const g = !song.noGuess && song.chords && guessLoop(song.chords); return g ? parseProgression(g) : null; };
   const loopsOf = () => {
     const secs = (song.sections || []).filter((x) => parseProgression(x.chords).length >= 2).map((x) => ({ name: x.name || 'לופ', loop: parseProgression(x.chords) }));
     if (secs.length) return secs;
-    const g = song.chords && guessLoop(song.chords);
+    const g = !song.noGuess && song.chords && guessLoop(song.chords);
     return g ? [{ name: 'מהאקורדים', loop: parseProgression(g), guessed: true }] : [];
   };
   let loopIdx = 0;
@@ -207,9 +208,9 @@ export async function openSong(id, opts = {}) {
           <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
           <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
-      <div data-sheetedit hidden style="margin-top:10px">
+      <div class="sm-sheetedit" data-sheetedit hidden>
+        <div class="row sm-editbar"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
         <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
-        <div class="row" style="margin-top:8px"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
       </div>
     </div></div>
 
@@ -283,6 +284,7 @@ export async function openSong(id, opts = {}) {
     var qListener = null, qLoop = null;
     function stopQuick() { qListener?.stop(); qListener = null; }
     const showTab = (t) => {
+      if (t !== 'ma') stopChords();
       if (t !== 'ma' && qListener) { stopQuick(); drawMashup(); }
       // the content slides in from the side of the tab (RTL: a later tab sits to the left), with the pill
       const from = m.querySelector('[data-pane].on')?.dataset.pane, dir = Math.sign(TABS.indexOf(t) - TABS.indexOf(from));
@@ -300,11 +302,12 @@ export async function openSong(id, opts = {}) {
       let g = null;
       m.addEventListener('touchstart', (e) => {
         const pane = e.target.closest('[data-pane].on');
-        if (!pane || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
+        if (!pane || m.classList.contains('is-editing') || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
         g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false, t: performance.now(), v: 0, lx: e.touches[0].clientX, lt: performance.now() };
       }, { passive: true });
       m.addEventListener('touchmove', (e) => {
         if (!g || g.dead) return;
+        if (e.touches.length > 1) { g.dead = true; if (g.on) { g.pane.style.transform = g.pane.style.opacity = ''; g.pill?.classList.remove('instant'); } return; } // a pinch, not a swipe
         const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
         if (!g.on) {
           if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
@@ -509,7 +512,10 @@ export async function openSong(id, opts = {}) {
     $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); roll(1); };
     const showEdit = (on, text) => {
       $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on;
-      if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; } else drawLyrics();
+      // editing: no swipes or pull-down while the words are being edited (a stray gesture used to drop the edit)
+      m.classList.toggle('is-editing', on || !$('[data-loopedit]').hidden);
+      if (on) requestAnimationFrame(() => $('[data-sheetedit]').scrollIntoView({ block: 'start' }));
+      if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; $('.paste-big')?.setAttribute('hidden', ''); } else drawLyrics();
     };
     const saveSheet = async (text) => {
       let t = text.replace(/\r/g, '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
@@ -518,6 +524,7 @@ export async function openSong(id, opts = {}) {
       if (where === 'ch') { if (t) song.chords = t; else delete song.chords; } else { song.sheet = t; delete song.lyricsOnly; }
       mode = where;
       let msg = where === 'ch' ? 'האקורדים נשמרו 🎸' : 'המילים נשמרו 📜';
+      if (where === 'ch' && t) delete song.noGuess; // new chords pasted: a loop may be guessed from them again
       if (where === 'ch' && t && !song.sections?.length) {
         const loop = guessLoop(t);
         if (loop) { song.sections = [{ name: 'מהשיר', chords: loop }]; $('[data-chords]').value = sectionsToText(song.sections); msg += ' · הלופ נוסף למאשאפ'; }
@@ -577,10 +584,17 @@ export async function openSong(id, opts = {}) {
     $('[data-cancelsheet]').onclick = () => showEdit(false);
     $('[data-savesheet]').onclick = () => saveSheet($('[data-sheet]').value);
     const PENDING = K('pendingSheet');
-    const pending = () => { try { return sessionStorage.getItem(PENDING) === id; } catch { return false; } };
-    const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, id) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
+    // a trip to a chords site is "pending" for this song for 20 minutes, until something is pasted or saved
+    const pending = () => { try { const [pid, at] = (sessionStorage.getItem(PENDING) || '').split('|'); return pid === id && Date.now() - +at < 20 * 60e3; } catch { return false; } };
+    const setPending = (on) => { try { on ? sessionStorage.setItem(PENDING, `${id}|${Date.now()}`) : sessionStorage.removeItem(PENDING); } catch { /* */ } };
     const big = $('.paste-big');
-    const showBig = () => { if (pending() && big) { big.hidden = false; big.classList.add('pop'); } };
+    const hideBig = () => { if (big) { big.hidden = true; big.classList.remove('pop'); } };
+    // shown once per return, never while editing; it pops when it appears, not on every refocus
+    const showBig = () => {
+      if (!big || !pending() || !$('[data-sheetedit]').hidden) return hideBig();
+      if (!big.hidden) return;
+      big.hidden = false; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    };
     m.querySelectorAll('[data-chordsite]').forEach((a) => a.addEventListener('click', () => setPending(true)));
     // back from the chords site → offer the paste right away (iPhone needs a tap to read the clipboard)
     const onVis = () => { if (document.visibilityState === 'visible' && big?.isConnected) showBig(); };
@@ -593,9 +607,9 @@ export async function openSong(id, opts = {}) {
         const { text, removed } = cleanPastedSheet(t, { title: song.title, artist: song.artist });
         target = 'auto'; // with chords → the chords, without → the words
         showEdit(true, text);
-        if (big) big.hidden = true;
+        setPending(false); hideBig();
         toast(removed ? `הודבק · נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו) – בדקו ולחצו שמירה` : 'הודבק – בדקו ולחצו שמירה');
-      } catch { target = 'auto'; showEdit(true, ''); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
+      } catch { target = 'auto'; hideBig(); showEdit(true, ''); $('[data-sheet]').focus(); toast('הדביקו כאן (לחיצה ארוכה ← הדבק)'); }
     };
     m.querySelectorAll('[data-paste]').forEach((b) => { b.onclick = doPaste; });
     $('[data-sheet]').addEventListener('paste', (e) => {
@@ -615,6 +629,7 @@ export async function openSong(id, opts = {}) {
     // ── mashup
     const showLoopEdit = (on, example) => {
       $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on;
+      m.classList.toggle('is-editing', on || !$('[data-sheetedit]').hidden);
       const ta = $('[data-chords]');
       $('[data-save]').textContent = example ? 'הוסף' : 'שמירת לופ';
       $('[data-loophint]').hidden = !example;
@@ -638,6 +653,7 @@ export async function openSong(id, opts = {}) {
             <button class="btn primary sm-qsave" data-qsave hidden>💾 שמור את הלופ</button>
           </div>`;
     function drawMashup() {
+      stopChords();
       const loops = loopsOf();
       if (loopIdx >= loops.length) loopIdx = 0;
       const loop = loops[loopIdx]?.loop || null;
@@ -646,7 +662,8 @@ export async function openSong(id, opts = {}) {
       $('[data-mashup]').innerHTML = loop
         ? `<div class="sm-maemp" data-maemp><div class="sm-mabody">
           ${loops.length > 1 ? `<div class="sm-loops" role="tablist">${loops.map((l, i) => `<button type="button" class="sm-loop ${i === loopIdx ? 'on' : ''}" data-loopi="${i}" role="tab" aria-selected="${i === loopIdx}"><b>${esc(l.name)}</b><span class="chords-ltr">${progName(l.loop)}</span></button>`).join('')}</div>`
-            : `<div class="chips" style="margin-bottom:8px">${loop.map((c) => `<span class="chip hl">${chordName(c)}</span>`).join('')}</div>`}
+            : `<div class="chips" style="margin-bottom:8px">${loop.map((c, i) => `<span class="chip hl" data-ci="${i}">${chordName(c)}</span>`).join('')}</div>`}
+          <div class="sm-loopacts"><button class="btn small sm-lplay" data-lplay type="button" aria-pressed="false">${ic('play')}<span data-lpt>השמע</span></button><button class="btn small ghost sm-ldel" data-ldel type="button">${ic('delete-02')}<span>מחק לופ</span></button></div>
           <button class="sm-qlisten sm-again" data-qlisten type="button">${ic('headphones')}<span>האזן שוב והוסף לופ נוסף</span></button>
           ${matches.length ? `<div class="list" data-ml>${matches.map((x, i) => `<div class="item" data-m="${i}">${songArt(x.song)}<span class="grow"><span class="t">${esc(x.song.title)}</span><span class="s">${esc(x.song.artist)}${x.section?.name ? ' · ' + esc(x.section.name) : ''}</span></span><span class="match-score">${Math.round(x.score * 100)}%</span></div>`).join('')}</div>`
             : '<p class="muted small">עוד אין שיר אחר עם לופ דומה. ככל שתוסיפו אקורדים לשירים, יהיו יותר התאמות.</p>'}</div>
@@ -687,7 +704,31 @@ export async function openSong(id, opts = {}) {
     }
     $('[data-mashup]').onclick = async (e) => {
       if (e.target.closest('[data-addloop]')) { stopQuick(); showLoopEdit(true, !song.sections?.length); return; }
-      if (e.target.closest('[data-qlisten]')) { startQuick(); return; }
+      if (e.target.closest('[data-qlisten]')) { stopChords(); startQuick(); return; }
+      // ▶ hear the loop (twice); the chord that sounds lights up
+      const lp = e.target.closest('[data-lplay]');
+      if (lp) {
+        if (lp.getAttribute('aria-pressed') === 'true') { stopChords(); return; }
+        const loop = loopsOf()[loopIdx]?.loop; if (!loop) return;
+        const set = (on) => { lp.setAttribute('aria-pressed', on); lp.querySelector('[data-lpt]').textContent = on ? 'עצור' : 'השמע'; lp.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(ic(on ? 'pause' : 'play'))); };
+        set(true);
+        playChords(loop, { onChord: (i) => $('[data-mashup]').querySelectorAll('[data-ci]').forEach((c) => c.classList.toggle('now', +c.dataset.ci === i)), onEnd: () => { if (lp.isConnected) set(false); } });
+        return;
+      }
+      // 🗑️ a loop that was heard or guessed wrong: out of the song (and of the mashup pool)
+      if (e.target.closest('[data-ldel]')) {
+        const l = loopsOf()[loopIdx]; if (!l) return;
+        if (!(await confirmDialog(`למחוק את הלופ ${progName(l.loop)}? השיר לא יופיע איתו בהתאמות למאשאפ.`))) return;
+        stopChords();
+        if (l.guessed) song.noGuess = true;
+        else { const secs = (song.sections || []).filter((x) => parseProgression(x.chords).length >= 2); const gone = secs[loopIdx]; song.sections = (song.sections || []).filter((x) => x !== gone); if (!song.sections.length) song.noGuess = true; } // no guessing it back from the sheet
+        loopIdx = 0;
+        await db.put('songs', song);
+        $('[data-chords]').value = sectionsToText(song.sections || []);
+        drawMashup(); refresh();
+        toast('הלופ נמחק');
+        return;
+      }
       const li = e.target.closest('[data-loopi]');
       if (li) { loopIdx = +li.dataset.loopi; drawMashup(); return; }
       if (e.target.closest('[data-qstop]')) { stopQuick(); drawMashup(); return; }
@@ -803,7 +844,7 @@ export async function openSong(id, opts = {}) {
     new MutationObserver((_, obs) => {
       if (m.isConnected) return;
       obs.disconnect();
-      clearInterval(recTick); offRec(); unRecs(); stopPreview(); stopQuick();
+      clearInterval(recTick); offRec(); unRecs(); stopPreview(); stopQuick(); stopChords();
       m.querySelectorAll('audio').forEach((a) => a.pause());
       setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);

@@ -86,7 +86,7 @@ function swipeToClose(wrap, close) {
   // is anything between the finger and the sheet scrolled down? then this touch is a scroll, not a pull
   const scrolled = (el) => { for (let n = el; n && n !== wrap; n = n.parentElement) if (n.scrollTop > 0) return true; return false; };
   sheet.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || matchMedia('(min-width: 640px)').matches) return;
+    if (e.touches.length !== 1 || matchMedia('(min-width: 640px)').matches || sheet.classList.contains('is-editing')) return; // never closes mid-edit
     const t = e.target;
     if (t.closest('input, textarea, select, [contenteditable], input[type=range], .sm-menu') || scrolled(t)) return;
     on = true; decided = false; dy = 0;
@@ -94,6 +94,7 @@ function swipeToClose(wrap, close) {
   }, { passive: true });
   sheet.addEventListener('touchmove', (e) => {
     if (!on) return;
+    if (e.touches.length > 1) { on = false; sheet.style.transform = ''; wrap.style.background = ''; return; } // a pinch, not a pull
     const d = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
     if (!decided) {
       if (Math.abs(d) < 8 && Math.abs(dx) < 8) return;
