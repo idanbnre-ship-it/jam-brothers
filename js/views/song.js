@@ -6,7 +6,9 @@ import * as db from '../db.js';
 import { autoScroll } from '../autoscroll.js';
 import { computeStats, mashupPool, songKey, ensureSong, artworkFor } from '../store.js';
 import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, stars, daysAgo, hydrateArt } from '../ui.js';
-import { parseProgression, progName, keyFromChords, chordName, findMatches, transpose as transposeChord } from '../music.js';
+import { parseProgression, progName, keyFromChords, chordName, findMatches, detectLoop, transpose as transposeChord } from '../music.js';
+import { ChordListener } from '../chords.js';
+import { ic } from '../icons.js';
 import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
@@ -261,7 +263,10 @@ export async function openSong(id, opts = {}) {
     // the sheet keeps its full height on every tab (no jump when switching)
     m.classList.add('sm-tall');
     const TABS = ['ly', 'ma', 'rc'];
+    var qListener = null, qLoop = null;
+    function stopQuick() { qListener?.stop(); qListener = null; }
     const showTab = (t) => {
+      if (t !== 'ma' && qListener) { stopQuick(); drawMashup(); }
       // the content slides in from the side of the tab (RTL: a later tab sits to the left), with the pill
       const from = m.querySelector('[data-pane].on')?.dataset.pane, dir = Math.sign(TABS.indexOf(t) - TABS.indexOf(from));
       const pane = m.querySelector(`[data-pane="${t}"]`);
@@ -539,12 +544,47 @@ export async function openSong(id, opts = {}) {
         : `<div class="sm-mempty"><div class="sm-mghost" aria-hidden="true">${'<div><i></i><span></span><em></em></div>'.repeat(3)}</div>
           <div class="sm-emsg"><b>המלצות למאשאפ יופיעו כאן</b><small>ברגע שיהיו לשיר אקורדים, נמצא שירים עם אותו לופ ונראה כמה הם מתאימים.</small>
           <small class="sm-q">לא רוצים לחכות? הוסיפו תבנית אקורדים ידנית וקבלו המלצות מיד.</small>
-          <button class="btn primary" data-addloop>✏️ הוספת תבנית אקורדים</button></div></div>`;
+          <button class="btn primary" data-addloop>✏️ הוספת תבנית אקורדים</button>
+          <button class="sm-qlisten" data-qlisten type="button">${ic('mic-01')}<span>או האזנה מהירה: נגנו, ונזהה את הלופ</span></button></div>
+          <div class="sm-qpanel" data-qpanel aria-live="polite"><span class="sm-qring" aria-hidden="true">${ic('mic-01')}</span>
+          <b data-qstate>מאזין… נגנו את השיר</b><div class="sm-qchips chords-ltr" data-qchips></div>
+          <div class="sm-qact"><button class="btn primary" data-qsave hidden>💾 שמור את הלופ</button><button class="btn ghost" data-qstop>עצור</button></div></div></div>`;
       const ml = $('[data-ml]');
       if (ml) hydrateArt([...ml.children], matches.map((x) => x.song));
     }
+    // quick listen: the mashup page's microphone, quietly, inside the card – hear the loop and save it to this song
+    function onQuick(u) {
+      const box = $('[data-mashup] .sm-mempty');
+      if (!box) return;
+      box.querySelector('[data-qstate]').textContent = u.silent ? 'שקט… נגנו משהו 🎸' : u.current ? `שומע: ${chordName(u.current)}` : 'מאזין… נגנו את השיר';
+      const loop = detectLoop(u.history);
+      if (loop && loop.length >= 2) qLoop = loop;
+      const shown = qLoop || u.history.slice(-6);
+      box.querySelector('[data-qchips]').innerHTML = shown.map((c) => `<span class="chip ${qLoop ? 'hl' : ''}">${chordName(c)}</span>`).join('');
+      const save = box.querySelector('[data-qsave]');
+      if (qLoop) { save.hidden = false; save.textContent = `💾 שמור את הלופ (${progName(qLoop)})`; box.querySelector('[data-qstate]').textContent = 'זיהינו לופ 🎸'; }
+    }
+    async function startQuick() {
+      const box = $('[data-mashup] .sm-mempty');
+      qLoop = null;
+      try { qListener = new ChordListener(onQuick); await qListener.start(); }
+      catch (err) { qListener = null; toast('צריך אישור גישה למיקרופון'); console.error(err); return; }
+      box.classList.add('listening');
+    }
     $('[data-mashup]').onclick = async (e) => {
-      if (e.target.closest('[data-addloop]')) { showLoopEdit(true); return; }
+      if (e.target.closest('[data-addloop]')) { stopQuick(); showLoopEdit(true); return; }
+      if (e.target.closest('[data-qlisten]')) { startQuick(); return; }
+      if (e.target.closest('[data-qstop]')) { stopQuick(); drawMashup(); return; }
+      if (e.target.closest('[data-qsave]') && qLoop) {
+        const heard = progName(qLoop);
+        stopQuick();
+        song.sections = [{ name: 'מהמיקרופון', chords: heard }];
+        await db.put('songs', song);
+        $('[data-chords]').value = sectionsToText(song.sections);
+        drawMashup(); drawLyrics(); refresh();
+        toast(`הלופ נשמר (${heard}) – הוא נכנס עכשיו למאגר המאשאפ 🎸`);
+        return;
+      }
       const it = e.target.closest('[data-m]');
       if (!it) return;
       const next = await ensureSong(matches[+it.dataset.m].song);
@@ -565,13 +605,18 @@ export async function openSong(id, opts = {}) {
     let unRecs = () => {};
     const drawRecs = () => {
       $('[data-rcn]').textContent = recs.length;
+      $('[data-pane="rc"]').classList.toggle('rc-empty', !recs.length);
       const rc = $('[data-reccount]'); if (rc) rc.textContent = recs.length || '–';
       urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
       unRecs();
       $('[data-recs]').innerHTML = recs.map((r, i) => {
         const u = URL.createObjectURL(r.blob); urls.push(u);
         return recRow(r, i, { url: u, big: !!r.hero, sub: `${recDate(r)} · ${fmtSize(r.size || r.blob.size)}` });
-      }).join('') + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. החליקו הקלטה שמאלה למחיקה או ימינה להורדה. ${recs.some((r) => r.hero) ? '' : ' כדי להצמיד הקלטה ראשית למעלה: ⋯ עוד ← הצמדה למעלה.'} ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
+      }).join('') + (recs.length ? '' : `<div class="first-song sm-rcempty">
+        <span class="fs-note" aria-hidden="true">${ic('mic-01')}</span>
+        <p class="fs-text">עוד אין הקלטות לשיר הזה</p>
+        <p class="muted small sm-rcehint">מקליטים כשמנגנים, וההקלטה נשמרת כאן, גם אם סוגרים את הכרטיס באמצע.</p>
+        <button class="fs-cta" data-rec2 type="button"><span class="sm-dot" aria-hidden="true"></span> הקלט</button></div>`) + (recs.length ? `<p class="muted small sm-recnote">${recs.length === 1 ? 'הקלטה אחת' : `${recs.length} הקלטות`} · ${fmtSize(recs.reduce((a, r) => a + (r.size || r.blob.size), 0))}. החליקו הקלטה שמאלה למחיקה או ימינה להורדה. ${recs.some((r) => r.hero) ? '' : ' כדי להצמיד הקלטה ראשית למעלה: ⋯ עוד ← הצמדה למעלה.'} ההקלטות נשמרות רק בטלפון הזה, אז כדאי לגבות מדי פעם.</p>` : '');
       unRecs = mountRecs($('[data-recs]'), {
         pin: true,
         recs: () => recs,
@@ -586,6 +631,7 @@ export async function openSong(id, opts = {}) {
       const mine = isRecording(id), other = isRecording() && !mine;
       // the same live dot + running time wherever the take was started (the recorder's loop ticks [data-rectime])
       recBtn.classList.toggle('on', mine || other);
+      $('[data-pane="rc"]').classList.toggle('recing', mine || other);
       clearInterval(recTick);
       if (mine || other) recTxt.innerHTML = `${mine ? 'מקליט…' : 'מקליט שיר אחר ·'} <span data-rectime>${fmtRec(recElapsed())}</span>`;
       else recTxt.textContent = 'הקלט';
@@ -596,6 +642,7 @@ export async function openSong(id, opts = {}) {
       if (ev.type === 'saved' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); showTab('rc'); }
       if (ev.type === 'deleted' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); }
     });
+    $('[data-pane="rc"]').addEventListener('click', (e) => { if (e.target.closest('[data-rec2]')) recBtn.click(); });
     recBtn.onclick = async () => {
       if (isRecording(id)) { stopRec(); return; }
       if (isRecording()) { openRecSheet(); return; }
@@ -620,7 +667,7 @@ export async function openSong(id, opts = {}) {
     new MutationObserver((_, obs) => {
       if (m.isConnected) return;
       obs.disconnect();
-      clearInterval(recTick); offRec(); unRecs(); stopPreview();
+      clearInterval(recTick); offRec(); unRecs(); stopPreview(); stopQuick();
       m.querySelectorAll('audio').forEach((a) => a.pause());
       setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis);
