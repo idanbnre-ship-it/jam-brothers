@@ -1002,3 +1002,36 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* song card: the אקורדים switch's off track is the same milky white as the row's other buttons, and Aa is the switch's height */
 .song-modal .sm-lbar .sm-tg:not(.on) i { background: rgb(var(--c-over) / .14); }
 .song-modal .sm-lbar.sm-ch .btn.sm-lf { align-self: center; height: 28px; min-height: 28px; min-width: 40px; padding-inline: 10px; border-radius: 999px; font-size: var(--fs-small); }
+
+/* home: statistics – colourful numbers (the jam summary's cards), a pie that builds itself, top artist and song */
+.st-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.st-nums .wr-card { min-height: 108px; padding: 12px 6px; border-radius: 18px; align-items: center; justify-content: center; text-align: center; }
+.st-nums .wr-card b { font-size: var(--fs-display); }
+.st-nums .wr-card span { font-size: var(--fs-caption); margin-top: 6px; line-height: 1.25; }
+.home-stats:not(.in) .wr-card { animation: none; opacity: 0; }
+.st-card { background: rgb(var(--c-over) / .06); border-radius: 20px; padding: 14px; margin-top: 12px; }
+.st-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.st-top b { flex: 1; font-size: var(--fs-lead); }
+.st-body { display: flex; align-items: center; gap: 16px; min-height: 132px; }
+.st-pie { position: relative; width: 132px; height: 132px; flex: none; }
+.st-pie svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.st-pie circle { fill: none; stroke-width: 20; cursor: pointer; transition: stroke-dasharray .9s cubic-bezier(.3, .7, .2, 1); }
+.st-pie-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.st-pie-c b { font-size: var(--fs-title); line-height: 1; }
+.st-pie-c small { font-size: var(--fs-caption); color: var(--s-dim); max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-lg { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.st-li { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-small); padding: 5px 6px; border-radius: 10px; cursor: pointer; text-align: start; }
+.st-li.on { background: rgb(var(--c-over) / .1); }
+.st-li i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.st-li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-li b { color: var(--s-dim); }
+.st-msg { margin: 0; color: var(--s-dim); font-size: var(--fs-small); }
+.st-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.st-tile { background: rgb(var(--c-over) / .06); border: 0; border-radius: 20px; padding: 14px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; color: var(--text); font: inherit; }
+button.st-tile { cursor: pointer; }
+.st-av { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-heading); font-weight: 800; background: linear-gradient(135deg, var(--violet-deep), var(--coral)); margin-bottom: 6px; overflow: hidden; }
+.st-av img { width: 100%; height: 100%; object-fit: cover; }
+.st-tile > .art { width: 68px; height: 68px; border-radius: 14px; object-fit: cover; display: grid; place-items: center; font-size: var(--fs-heading); margin-bottom: 6px; background: var(--s-surface2); }
+.st-tile small { font-size: var(--fs-caption); color: var(--s-dim); }
+.st-tile b { font-size: var(--fs-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.st-tile em { font-style: normal; font-size: var(--fs-caption); color: var(--accent); font-weight: 700; }
