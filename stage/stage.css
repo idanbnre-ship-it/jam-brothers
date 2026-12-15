@@ -957,3 +957,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .sm-sheetedit { margin-top: 10px; scroll-margin-top: 70px; }
 .sm-sheetedit .sm-editbar { margin: 0 0 8px; gap: 8px; }
 .sm-sheetedit .sheet-input { width: 100%; min-height: 0; height: min(36svh, 340px); line-height: 1.5; resize: none; }
+/* song card: the chords row sits above the words' scroll box (no longer sticky inside it), so words never slide under it */
+.song-modal .sm-pane[data-pane="ly"] > .sm-lbar { position: relative; z-index: 4; margin: 0; padding: 14px 20px 8px; }
+.song-modal .sm-pane[data-pane="ly"] > .sm-card[data-lyricscard] { padding-top: 6px; }

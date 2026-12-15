@@ -178,7 +178,7 @@ export async function openSong(id, opts = {}) {
           </span></span>
     </div>
 
-    <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
+    <div class="sm-pane on" data-pane="ly">
       <div class="sm-ch sm-lbar" data-lbar>
         <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
         <span class="sm-dd sm-lfdd"><button class="btn small sm-lf" data-dd aria-haspopup="menu" aria-label="גופן המילים">Aa</button>
@@ -190,6 +190,7 @@ export async function openSong(id, opts = {}) {
         <button class="btn sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
         <button class="btn primary sm-ico sm-go" data-playnow hidden aria-label="נגן עכשיו: השיר הנוכחי בג׳אם, במסך נגינה מלא">${ic('guitar')}</button>
       </div>
+      <div class="card sm-card" data-lyricscard>
       <div class="chips sm-strip" data-strip hidden></div>
       <div data-sheetview></div>
       <div class="sm-empty" data-empty hidden>${GHOST}
@@ -862,7 +863,7 @@ export async function openSong(id, opts = {}) {
       im.onload = () => { ph?.replaceWith(im); hd.style.setProperty('--cov', `url('${url}')`); hd.classList.add('has-cov'); wash(url); };
       im.src = artSize(url, 300);
     });
-    // once the words scroll, the chords row lets go of its strip: only ⛶ stays, floating over the words
+    // the chords row sits above the scrolling words (outside the card), so the words never pass under its buttons
     { const lc = $('[data-lyricscard]'); const edges = () => { lc.classList.toggle('lb-float', lc.scrollTop > 12); lc.classList.toggle('fade-t', lc.scrollTop > 4); lc.classList.toggle('fade-b', lc.scrollHeight - lc.scrollTop - lc.clientHeight > 4); };
       // the words fade out where they meet the card's top and bottom edges (only on the sides with more to scroll)
       lc.addEventListener('scroll', edges, { passive: true }); new ResizeObserver(edges).observe(lc); }
