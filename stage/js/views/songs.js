@@ -22,6 +22,7 @@ const LS_KEY = K('songsView');
 
 const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
+let banTurn = 0; // the suggestions row takes turns with the lyrics row, one visit each
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
     setTopSlot(TABS(true)); el.innerHTML = TABS(true, true) + '<div data-pl></div>';
@@ -119,7 +120,7 @@ export async function renderSongs(el, _p, query) {
       return `<div class="swipe" data-swipe="${s.id}">
         <div class="sw-act sw-start"><button class="sw-btn sw-fav ${s.favorite ? 'on' : ''}" data-fav="${s.id}">${s.favorite ? '💔' : '❤️'}<small>${s.favorite ? 'הסר' : 'מועדף'}</small></button></div>
         <div class="sw-act sw-end"><button class="sw-btn sw-del" data-swdel="${s.id}">🗑️<small>מחק</small></button></div>
-        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t">${isNew ? '<span class="badge gold">חדש</span> ' : ''}${esc(s.title)}</span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
+        <div class="item song-row sw-row ${isNew ? 'fresh' : ''}" data-song="${s.id}">${songArt(s)}<span class="grow"><span class="t${isNew ? ' t-new' : ''}">${isNew ? '<span class="badge gold">חדש</span>' : ''}<bdi class="tt">${esc(s.title)}</bdi></span><span class="s">${meta}</span>${r.hit ? `<span class="s lyr-hit" dir="auto">🎤 ${esc(r.hit)}</span>` : ''}${stars(s.rating || 0, `data-rate="${s.id}"`)}</span>
         ${s.sheet || s.chords ? `<button class="x x-play" data-play="${s.id}" aria-label="נגן">${ic('play-circle-02')}</button>` : `<span class="x x-play x-ph" aria-hidden="true">${ic('play-circle-02')}</span>`}${jamBtn(s.id)}</div></div>`;
     };
     const NO_ARTIST = 'בלי אמן';
@@ -158,6 +159,7 @@ export async function renderSongs(el, _p, query) {
     <button class="qf-ban lf-ban ar-ban" data-art type="button" hidden><span class="lj-ic" aria-hidden="true"></span><span class="grow" data-artn></span><b>פרטים ←</b></button>
     <button class="qf-ban" data-qf type="button" hidden><span aria-hidden="true">📜</span><span class="grow">ל-${noLyr} ${noLyr === 1 ? 'שיר' : 'שירים'} עדיין אין מילים</span><b>השלמה מהירה ←</b></button>
     <button class="qf-ban lf-ban lj-ban" data-lj type="button" hidden><span class="lj-ic" aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-ljn></span><b>פרטים ←</b></button>
+    <button class="qf-ban lf-ban sug-ban" data-sug type="button" hidden><span class="sug-stk" data-sugart aria-hidden="true"></span><span class="grow" data-sugn></span><b>גלה ←</b></button>
     <button class="qf-ban lf-ban" data-lf type="button" hidden><span aria-hidden="true">${ic('idea-01')}</span><span class="grow" data-lfn></span><b>הצג ←</b></button>
     </div>` + (empty ? `
     <div class="first-song" data-first>
@@ -188,16 +190,21 @@ export async function renderSongs(el, _p, query) {
   //  1. a search for just-added songs is running → its progress ("מחפש מילים (2/3)…" · פרטים)
   //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
   //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
+  // and the song suggestions ("12 שירים שאולי תאהבו לנגן") take turns with 2 and 3: one visit each (suggest.js)
+  const sugTurn = ++banTurn % 2 === 1;
   LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
-    const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]');
-    if (!lj || !lf || !qf) return;
+    const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]'), sb = el.querySelector('[data-sug]');
+    if (!lj || !lf || !qf || !sb) return;
     lj.onclick = showJob; lf.onclick = () => showFound();
+    let sug = [];
+    sb.onclick = () => openSuggestions(sug);
+    import('../suggest.js').then(async (m) => { sug = await m.suggestions().catch(() => []); if (el.isConnected) sync(); });
     let n = 0;
     const sync = async () => {
       if (!el.isConnected) return off();
       const j = lyricsJob(), my = ++n;
       if (j?.running) {
-        lj.hidden = false; lf.hidden = qf.hidden = true;
+        lj.hidden = false; lf.hidden = qf.hidden = sb.hidden = true;
         lj.querySelector('.lj-ic').outerHTML = '<span class="lj-ic lj-spin" aria-hidden="true"></span>';
         lj.querySelector('[data-ljn]').textContent = jobLine(j);
         return;
@@ -209,7 +216,12 @@ export async function renderSongs(el, _p, query) {
       const c = found.length, miss = songs.filter(askUser).length;
       // the songs the last search just found, while it's fresh
       const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
-      lf.hidden = !c; qf.hidden = !!c || !miss;
+      const showSug = !!sug.length && (sugTurn || (!c && !miss));
+      lf.hidden = showSug || !c; qf.hidden = showSug || !!c || !miss; sb.hidden = !showSug;
+      if (showSug) {
+        sb.querySelector('[data-sugn]').textContent = `${sug.length} שירים שאולי תאהבו לנגן`;
+        sb.querySelector('[data-sugart]').innerHTML = sug.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('');
+      }
       if (c) lf.querySelector('[data-lfn]').textContent = (c === 1 ? 'לשיר אחד נוספו מילים לאחרונה' : `ל-${c} שירים נוספו מילים לאחרונה`) + (now ? ` · ${now} עכשיו` : '');
       if (miss) qf.querySelector('.grow').textContent = `ל-${miss} ${miss === 1 ? 'שיר' : 'שירים'} עדיין אין מילים`;
     };
@@ -300,6 +312,46 @@ export async function renderSongs(el, _p, query) {
     const started = startLyricsJob(list);
     if (!(await started.catch(() => false))) toast(list.length === 1 ? `"${list[0].title}" נוסף ✓` : `${list.length} שירים נוספו ✅`);
   };
+  // 🎯 the suggestions, as the gallery of the jam screen: ✓ = into our songs (with "חדש" at the top), ✕ = not for us
+  async function openSuggestions(sug) {
+    if (!sug.length) return;
+    const [{ openGallery }, { turnDown }, { isHebrew, ensureSong }] = await Promise.all([import('./gallery.js'), import('../suggest.js'), import('../store.js')]);
+    const made = new Map(); // suggestion id → our song (and whether we created it)
+    const heOf = (r) => isHebrew(r.song.title + ' ' + r.song.artist);
+    const both = sug.some((x) => isHebrew(x.title + x.artist)) && sug.some((x) => !isHebrew(x.title + x.artist));
+    await openGallery({
+      source: {
+        rows: sug.map((song) => ({ song })), title: 'שירים בשבילכם', count: 'נוספו', tray: 'נוספו', out: 'מהשירים שלנו',
+        yes: 'לשירים שלנו ✓', no: 'לא בשבילנו ✕', empty: 'אין עוד הצעות כרגע',
+        filters: both ? [['all', 'הכול'], ['he', 'עברית'], ['en', 'לועזית']] : [['all', 'הכול']],
+        filter: (rows, k) => (k === 'all' ? rows : rows.filter((r) => heOf(r) === (k === 'he'))),
+        sub: (r) => `<span>✨ ${esc(r.song.why || '')}</span>`,
+        onSkip: (song, on) => turnDown(song, on),
+      },
+      onAdd: async (cand) => {
+        const { title, artist, artwork, preview } = cand;
+        const song = await ensureSong({ title, artist, artwork, preview });
+        made.set(cand.id, { id: song.id, isNew: !st.rows.some((r) => r.song.id === song.id) });
+        return true;
+      },
+      onUndo: async (cand) => {
+        const m = made.get(cand.id); made.delete(cand.id);
+        if (!m?.isNew) return;
+        const f = await db.get('songs', m.id); if (f) { f.removed = true; f.removedAt = new Date().toISOString(); await db.put('songs', f); }
+      },
+      onDone: async (n) => {
+        if (!n || !el.isConnected) return;
+        for (const m of made.values()) { if (fresh.includes(m.id)) fresh.splice(fresh.indexOf(m.id), 1); fresh.push(m.id); }
+        if (view.filter !== 'all' || view.q) {
+          view.filter = 'all'; view.q = ''; el.querySelector('[data-q]').value = ''; el.querySelector('[data-qclear]').hidden = true;
+          el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x.dataset.f === 'all'));
+        }
+        st = await computeStats(); drawList();
+        el.querySelector('[data-sug]').hidden = true;
+        toast(n === 1 ? 'שיר אחד נוסף ✓' : `${n} שירים נוספו ✓`);
+      },
+    });
+  }
   // Quick add: pick a song → it goes straight into the list (edit it later by tapping it).
   const addInput = songSearch(el.querySelector(empty ? '[data-firstsearch]' : '[data-addsong]'), async (song, meta = {}) => {
     const existed = !!st.per.get(song.id) && !st.per.get(song.id).song.removed;

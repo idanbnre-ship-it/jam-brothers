@@ -20,14 +20,18 @@ const cover = (s, cls = '') => {
 const RING = '<svg class="gp-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/></svg>';
 const lastText = (r) => (r.last ? `נוגן ${agoText(daysAgo(r.last))}` : 'עוד לא נוגן');
 
-/** exclude: song ids already playing / queued. onAdd(song) → Promise<boolean>, onUndo(song), onDone(addedCount) */
-export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }) {
-  const st = await computeStats();
-  let filter = 'old', list = [], top = 0, added = [];
+/** exclude: song ids already playing / queued. onAdd(song) → Promise<boolean>, onUndo(song), onDone(addedCount, added)
+ *  source (optional, other uses of the same gallery, e.g. song suggestions): { rows: [{song}], title, filters, filter(rows, key),
+ *  sub(row) → html, count, tray, yes, no, out, empty, onSkip(song, skipped) } */
+export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone, source = null }) {
+  const st = source ? { rows: source.rows } : await computeStats();
+  const filters = source?.filters || FILTERS, count = source?.count || 'בתור';
+  let filter = filters[0][0], list = [], top = 0, added = [];
   const hist = []; // [index, added?]
   const pool = () => st.rows.filter((r) => !exclude.has(r.song.id) && !added.some((s) => s.id === r.song.id));
   const build = () => {
     let rows = pool();
+    if (source) { list = source.filter ? source.filter(rows, filter) : rows; top = 0; hist.length = 0; return; }
     if (filter === 'fav') rows = rows.filter((r) => r.song.favorite);
     if (filter === 'r5') rows = rows.filter((r) => r.song.rating === 5);
     // the ones not played for the longest time first (never played = first of all); otherwise most played first
@@ -38,31 +42,31 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
 
   const ov = document.createElement('div');
   ov.className = 'gal-ov';
-  ov.innerHTML = `<div class="gal-top"><button class="pm-btn" data-x aria-label="סגור">✕</button><b class="grow">בנה מגלריה</b><span class="gal-qc" data-qc>בתור · 0</span></div>
-    <div class="gal-chips" data-chips>${FILTERS.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+  ov.innerHTML = `<div class="gal-top"><button class="pm-btn" data-x aria-label="סגור">✕</button><b class="grow">${esc(source?.title || 'בנה מגלריה')}</b><span class="gal-qc" data-qc>${count} · 0</span></div>
+    <div class="gal-chips" data-chips${filters.length < 2 ? ' hidden' : ''}>${filters.map(([k, l]) => `<button class="fchip${k === filter ? ' on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
     <div class="gal-stage"><div class="gal-stack" data-stack></div>
       <div class="gal-pill" data-pill><i class="gp-g l" data-gl></i><i class="gp-g r" data-gr></i>
         <button class="gp-end r" data-yes aria-label="הוסף לתור">${RING}<i class="gp-burst"></i>${ic('tick-02')}</button>
         <button class="gp-end l" data-no aria-label="דלג">${RING}<i class="gp-burst"></i>${ic('cancel-01')}</button>
         <button class="gp-knob" data-knob aria-label="בטל את האחרון">${ic('undo-02', 'k-undo')}<svg class="k-grip" viewBox="0 0 12 18" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.15"/><circle cx="9" cy="3" r="1.15"/><circle cx="3" cy="9" r="1.15"/><circle cx="9" cy="9" r="1.15"/><circle cx="3" cy="15" r="1.15"/><circle cx="9" cy="15" r="1.15"/></g></svg>${ic('tick-02', 'k-yes')}${ic('cancel-01', 'k-no')}</button></div></div>
-    <div class="gal-tray" data-tray role="button" tabindex="0" aria-label="הבחירות שלי"><small>התור</small><b class="gal-tc" data-tc>0</b><span class="gal-mini" data-mini></span><span class="gal-car" aria-hidden="true">▴</span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
+    <div class="gal-tray" data-tray role="button" tabindex="0" aria-label="הבחירות שלי"><small>${esc(source?.tray || 'התור')}</small><b class="gal-tc" data-tc>0</b><span class="gal-mini" data-mini></span><span class="gal-car" aria-hidden="true">▴</span><button class="btn primary gal-done" data-x>סיום ✓</button></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   const $ = (s) => ov.querySelector(s);
   const stack = $('[data-stack]');
 
   // the stamps sit on the cover, bottom centre
-  const STAMPS = '<span class="gal-stamp yes">לתור ✓</span><span class="gal-stamp no">דלג ✕</span>';
+  const STAMPS = `<span class="gal-stamp yes">${source?.yes || 'לתור ✓'}</span><span class="gal-stamp no">${source?.no || 'דלג ✕'}</span>`;
   // a song brought back from the tray is still in the queue: V keeps it, X takes it out
   const STAMPS_Q = '<span class="gal-stamp yes">נשאר בתור ✓</span><span class="gal-stamp no">הוצא מהתור ✕</span><span class="gal-inq">✓ בתור</span>';
   const cardHtml = (r, i) => `<div class="gal-card${r.inQ ? ' inq' : ''}" data-i="${i}">${cover(r.song).replace(/<\/span>$/, (r.inQ ? STAMPS_Q : STAMPS) + '</span>')}
       <span class="gal-res" aria-hidden="true">${ic('tick-02', 'r-yes')}${ic('cancel-01', 'r-no')}</span>
       <div class="gal-meta"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small>
-      <span class="gal-sub"><span class="gal-st">${r.song.rating ? '★'.repeat(r.song.rating) : ''}</span><span>${lastText(r)}</span>${r.plays ? `<span>· ${r.plays} פעמים</span>` : ''}</span></div>
+      <span class="gal-sub">${source?.sub ? source.sub(r) : `<span class="gal-st">${r.song.rating ? '★'.repeat(r.song.rating) : ''}</span><span>${lastText(r)}</span>${r.plays ? `<span>· ${r.plays} פעמים</span>` : ''}`}</span></div>
       </div>`;
   const draw = () => {
     if (!list.length) {
-      stack.innerHTML = `<div class="gal-empty"><span aria-hidden="true">🎶</span><b>${filter === 'all' ? 'כל השירים כבר בתור' : 'אין כאן שירים'}</b>${filter !== 'all' ? '<small>נסו את "הכול"</small>' : ''}</div>`;
+      stack.innerHTML = `<div class="gal-empty"><span aria-hidden="true">🎶</span><b>${source ? source.empty || 'אין כאן שירים' : filter === 'all' ? 'כל השירים כבר בתור' : 'אין כאן שירים'}</b>${filter !== filters[0][0] ? `<small>נסו את "${filters[0][1]}"</small>` : ''}</div>`;
       return;
     }
     stack.innerHTML = list.map(cardHtml).reverse().join('') + `<div class="gal-empty end"><span aria-hidden="true">🎉</span><b>עברתם על כל השירים</b><small>↩ מחזיר את האחרון</small></div>`;
@@ -111,7 +115,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     const look = list[top]?.inQ ? list[top].song.id : '';
     $('[data-mini]').innerHTML = added.map((s) => `<span class="gal-mb${s.id === look ? ' look' : ''}">${cover(s, 'mini')}</span>`).join('');
     const tc = $('[data-tc]'); tc.textContent = added.length; tc.classList.remove('bump'); void tc.offsetWidth; tc.classList.add('bump');
-    const q = $('[data-qc]'); q.textContent = `בתור · ${added.length}`;
+    const q = $('[data-qc]'); q.textContent = `${count} · ${added.length}`;
     q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
     $('[data-mini]').scrollLeft = -9999;
   };
@@ -159,7 +163,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
       hist.push([top, yes ? 'keep' : 'out']);
     } else {
       if (yes && !(await onAdd(r.song))) { busy = false; settle(); lay(); return; }
-      hist.push([top, yes]); if (yes) added.push(r.song);
+      hist.push([top, yes]); if (yes) added.push(r.song); else source?.onSkip?.(r.song, true);
     }
     const dir = yes ? 1 : -1; // V is on the right
     if (!locked) { pill.classList.remove('dragging'); gauge(dir * TH); }
@@ -177,6 +181,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     top = h[0];
     const s = list[top].song;
     if (h[1] === true) { added = added.filter((x) => x.id !== s.id); await onUndo?.(s); }
+    else if (h[1] === false) source?.onSkip?.(s, false);
     else if (h[1] === 'out') { if (await onAdd(s)) added.push(s); list[top].inQ = true; }
     else if (h[1] === 'keep') list[top].inQ = true;
     if (h[1] === 'out' || h[1] === 'keep') draw();
@@ -214,7 +219,7 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = '';
     ov.remove();
-    onDone?.(added.length);
+    onDone?.(added.length, added);
   };
   const onKey = (e) => {
     if (document.querySelector('.modal-backdrop')) return; // the drawer handles its own keys
@@ -246,9 +251,9 @@ export async function openGallery({ exclude = new Set(), onAdd, onUndo, onDone }
   function openPicks() {
     const row = (s, i) => `<div class="item gal-pick" data-pid="${s.id}"><span class="gp-n">${i + 1}</span>${cover(s, 'mini')}
       <span class="grow"><span class="t">${esc(s.title)}</span><span class="s">${esc(s.artist || '')}</span></span>
-      <button class="x" data-prm="${s.id}" aria-label="להוציא מהתור">✕</button></div>`;
+      <button class="x" data-prm="${s.id}" aria-label="להוציא ${source?.out || 'מהתור'}">✕</button></div>`;
     const body = () => `<h2>הבחירות שלי <span class="gal-tc">${added.length}</span></h2>
-      ${added.length ? `<p class="muted small" style="margin:-4px 0 10px">הקשה על שיר מחזירה אותו לערימה · ✕ מוציא אותו מהתור</p><div class="list gal-picks">${added.map(row).join('')}</div>` : '<p class="muted" style="text-align:center">עוד לא בחרתם שירים</p>'}
+      ${added.length ? `<p class="muted small" style="margin:-4px 0 10px">הקשה על שיר מחזירה אותו לערימה · ✕ מוציא אותו ${source?.out || 'מהתור'}</p><div class="list gal-picks">${added.map(row).join('')}</div>` : '<p class="muted" style="text-align:center">עוד לא בחרתם שירים</p>'}
       <button class="btn primary big gal-fin" data-fin style="width:100%;margin-top:12px">סיום ✓</button>`;
     modal(`<div data-pk>${body()}</div>`, (m, closeM) => {
       m.onclick = async (e) => {

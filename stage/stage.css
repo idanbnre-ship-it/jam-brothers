@@ -789,3 +789,22 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .rec-strip .rec-wave { flex: 1 1 0; min-width: 48px; justify-content: space-between; gap: 2px; overflow: hidden; }
 .rec-strip .rec-wave i { flex: none; width: 3px; }
 .rec-strip .rs-meta b { text-align: start; unicode-bidi: plaintext; }
+
+/* ── Stop = long press (bgrec.js .hold-stop): a ring fills around a round stop button; a wide button fills from the start ── */
+.hold-stop { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.hold-stop .hs-ring { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); transform: rotate(-90deg); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.hold-stop .hs-ring circle { fill: none; stroke: var(--rec); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--hp, 0) * 100); }
+.hold-stop.holding .hs-ring { opacity: 1; }
+.hold-stop.holding:not(.btn) { transform: scale(calc(1 - var(--hp, 0) * .08)); }
+.btn.hold-stop.holding { background-image: linear-gradient(to left, rgb(var(--c-rec) / .4) calc(var(--hp, 0) * 100%), transparent 0); }
+
+/* ── Song suggestions row (songs.js data-sug): three small covers, overlapping, like the lyrics row ── */
+.sug-ban .sug-stk { display: flex; flex: none; }
+.sug-ban .sug-stk .art { width: 26px; height: 26px; min-width: 26px; border-radius: 7px; margin-inline-start: -9px; box-shadow: 0 0 0 2px var(--s-ground); font-size: var(--fs-small); }
+.sug-ban .sug-stk .art:first-child { margin-inline-start: 0; }
+/* a song row's title keeps its own direction: an English title is cut at its end, not at its start (also next to "חדש") */
+.song-row .t-new { display: flex; align-items: center; gap: 6px; }
+.song-row .t-new .badge { flex: none; }
+.song-row .t .tt { unicode-bidi: plaintext; text-align: start; }
+.song-row .t-new .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-chips[hidden] { display: none; }
