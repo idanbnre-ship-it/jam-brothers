@@ -10,6 +10,7 @@ import { renderJam, renderShared } from './views/jam.js';
 import { renderMore } from './views/more.js';
 import { renderMedia } from './views/media.js';
 import { renderBackup } from './views/backup.js';
+import { maybeShowWelcome } from './welcome.js';
 import { IS_PREVIEW, ART_STRIP, MERGE_FROM } from './config.js';
 // the one-time merge of the older version's data (db.js) says what it brought
 window.addEventListener('data:merged', async (e) => { const { mergeMsg } = await import('./views/settings.js'); toast(`🔀 מגרסה ${MERGE_FROM?.label}: ${mergeMsg(e.detail)}`); });
@@ -128,5 +129,5 @@ $('#btn-back').onclick = () => history.length > 1 ? history.back() : (location.h
   setupStickyBlocks();
   setupMotion();
   setupIcons();
-  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupInbox(); setupAutoLyrics(); setupLive(); setupFrame();
+  setupRecStrip(); setupSheetStack(); setupWake(); setupCloud(); setupInbox(); setupAutoLyrics(); setupLive(); setupFrame(); maybeShowWelcome().catch(() => {});
 })();

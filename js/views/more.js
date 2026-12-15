@@ -6,6 +6,7 @@ import { recordInVoiceMemos } from '../bgrec.js';
 import { loadAllMedia } from '../media.js';
 import { openSendSetup } from '../inbox.js';
 import { ENV, IS_PREVIEW, BUILD } from '../config.js';
+import { openWelcome } from '../welcome.js';
 
 const verLabel = IS_PREVIEW && /^v\d+$/.test(ENV) ? 'גרסה ' + ENV.slice(1) : 'גרסה ' + APP_VERSION;
 
@@ -25,6 +26,7 @@ export async function renderMore(el) {
   <div class="card more-about" style="margin-top:14px"><h2>ℹ️ על האפליקציה</h2>
     <p class="about-ver"><span class="preview-badge">${esc(verLabel)}</span><span class="muted small">עדכון ${esc(BUILD)}</span></p>
     <p class="muted small" style="margin:0">הכל נשמר על הטלפון שלכם. מומלץ לגבות מדי פעם.</p>
+    <div class="row" style="margin-top:10px"><button class="btn small grow" data-wn="news">✨ מה חדש</button><button class="btn small grow" data-wn="welcome">🎸 היכרות</button></div>
     <p class="about-rights">© כל הזכויות שמורות: עידן בן ארי</p></div>`;
-  el.onclick = (e) => { if (e.target.closest('[data-settings]')) openSettings(); if (e.target.closest('[data-vmhelp]')) recordInVoiceMemos(true); if (e.target.closest('[data-sendbm]')) openSendSetup(); };
+  el.onclick = (e) => { if (e.target.closest('[data-settings]')) openSettings(); if (e.target.closest('[data-vmhelp]')) recordInVoiceMemos(true); if (e.target.closest('[data-sendbm]')) openSendSetup(); const w = e.target.closest('[data-wn]'); if (w) openWelcome(w.dataset.wn); };
 }
