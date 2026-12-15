@@ -931,3 +931,12 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-lbar .sm-lf { min-width: 38px; padding-inline: 8px; }
 /* ＋ search, before typing: the song suggestions as the same banner as on the songs screen, under the hint */
 .search-results > .sx-sug { display: flex; width: 100%; margin: 14px 0 0; }
+/* 🎯 suggestions: a slim row above the first song, as wide as a song row, ✕ at its end */
+.sug-row { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; padding-inline-start: 4px; min-height: 52px; border-radius: 16px; background: rgb(var(--c-accent) / .1); }
+.sug-row-go { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 10px; font-size: var(--fs-body); font-weight: 600; color: var(--text); }
+.sug-row-go .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-row-go b { color: var(--accent); font-size: var(--fs-small); white-space: nowrap; }
+.sug-row .sug-stk { display: flex; flex: none; }
+.sug-row .sug-stk .art { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; margin-inline-start: -10px; box-shadow: 0 0 0 2px var(--s-ground); font-size: var(--fs-small); }
+.sug-row .sug-stk .art:first-child { margin-inline-start: 0; }
+.sug-row > .x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--muted); font-size: var(--fs-small); }

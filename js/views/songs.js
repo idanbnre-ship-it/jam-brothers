@@ -91,7 +91,19 @@ export async function renderSongs(el, _p, query) {
   }
 
   // rows that stay slide to their new place, new ones fade in (search / filter / sort), instead of the list jumping
+  // 🎯 a slim row above the first song: "N שירים שאולי תאהבו לנגן"; ✕ hides it until the suggestions change (rebuilt daily)
+  const sugSig = () => sugNow.length + ':' + sugNow.slice(0, 5).map((x) => x.id).join('|');
+  function drawSugRow() {
+    const h = el.querySelector('[data-sugrow]'); if (!h) return;
+    let off = ''; try { off = localStorage.getItem(K('sugRowOff')) || ''; } catch (e) { /* shown */ }
+    const show = sugNow.length && view.filter === 'all' && !view.q.trim() && off !== sugSig();
+    h.innerHTML = show ? `<div class="sug-row"><button type="button" class="sug-row-go" data-sugopen><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו</span><b>גלה ←</b></button><button type="button" class="x" data-sugoff aria-label="הסתר עד שיהיו הצעות חדשות">✕</button></div>` : '';
+    if (!show) return;
+    h.querySelector('[data-sugopen]').onclick = () => openSuggestions(sugNow);
+    h.querySelector('[data-sugoff]').onclick = () => { try { localStorage.setItem(K('sugRowOff'), sugSig()); } catch (e) { /* this time only */ } h.innerHTML = ''; };
+  }
   function drawList() {
+    drawSugRow();
     const box = el.querySelector('[data-list]');
     if (!box.childElementCount || matchMedia('(prefers-reduced-motion: reduce)').matches) { paintList(); return; }
     const vh = innerHeight, before = new Map();
@@ -184,6 +196,7 @@ export async function renderSongs(el, _p, query) {
       <div class="sb-search" data-addsong></div>
     </div>
     <div class="sb-count muted small" data-summary ${empty ? 'hidden' : ''}></div>
+    <div class="sug-row-h" data-sugrow></div>
     <div class="list" data-list></div>`;
   // songs just added: "looking for lyrics" in place of the quick-fill banner, live, with details per song
   const LJ = import('../autolyrics.js');
@@ -200,7 +213,7 @@ export async function renderSongs(el, _p, query) {
     lj.onclick = showJob; lf.onclick = () => showFound();
     let sug = [];
     sb.onclick = () => openSuggestions(sug);
-    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) sync(); });
+    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) { drawSugRow(); sync(); } });
     let n = 0;
     const sync = async () => {
       if (!el.isConnected) return off();
@@ -218,7 +231,9 @@ export async function renderSongs(el, _p, query) {
       const c = found.length, miss = songs.filter(askUser).length;
       // the songs the last search just found, while it's fresh
       const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
-      const showSug = !!sug.length && (sugTurn || (!c && !miss));
+      // while the slim row above the list offers them, the top banner keeps to lyrics (no twice on one screen)
+      const rowOn = !!el.querySelector('.sug-row');
+      const showSug = !!sug.length && !rowOn && (sugTurn || (!c && !miss));
       lf.hidden = showSug || !c; qf.hidden = showSug || !!c || !miss; sb.hidden = !showSug;
       if (showSug) {
         sb.querySelector('[data-sugn]').textContent = `${sug.length} שירים שאולי תאהבו לנגן`;
