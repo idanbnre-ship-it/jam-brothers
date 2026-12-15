@@ -222,7 +222,7 @@ export async function openSong(id, opts = {}) {
       </div>
     </div></div>
 
-    <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch sm-rchead"><h3>הקלטות של השיר</h3><button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button></div><div data-recs></div></div></div>
+    <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch sm-rchead"><h3>הקלטות של השיר</h3><button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button></div><div class="sm-reclive" data-reclive hidden></div><div data-recs></div></div></div>
 
     <div class="sm-foot">${nav ? `<div class="sm-nav"><button class="btn sm-nb" data-nav="-1" aria-label="השיר הקודם" ${idx === 0 ? 'disabled' : ''}>→</button>
       <button class="btn grow" data-close>סגור<small class="sm-pos">${idx + 1} מתוך ${list.length}</small></button>
@@ -685,6 +685,15 @@ export async function openSong(id, opts = {}) {
       // the same live dot + running time wherever the take was started (the recorder's loop ticks [data-rectime])
       recBtn.classList.toggle('on', mine || other);
       $('[data-pane="rc"]').classList.toggle('recing', mine || other);
+      $('[data-pane="rc"]').classList.toggle('recmine', mine);
+      // this song is recording: the live recorder sits right in its tab (same look as the strip and the recorder sheet)
+      const live = $('[data-reclive]'), paused = !!recording()?.pausedAt;
+      live.hidden = !mine;
+      if (mine) live.innerHTML = `<div class="srl-top"><i class="rs-dot ${paused ? 'off' : ''}" aria-hidden="true"></i><b>${paused ? 'מושהה' : 'מקליט עכשיו'}</b></div>
+        <div class="srl-time" data-rectime>${fmtRec(recElapsed())}</div>
+        <div class="srl-wave ${paused ? 'paused' : ''}">${waveHTML(30)}</div>
+        <div class="srl-acts"><button class="btn" data-rlpause>${paused ? '▶ המשך' : '❚❚ השהה'}</button><button class="rsh-stop" data-rlstop aria-label="עצור ושמור"></button><span></span></div>
+        <p class="srl-note">ממשיך להקליט גם כשסוגרים את הכרטיס ועוברים מסך.</p>`;
       clearInterval(recTick);
       if (mine || other) recTxt.innerHTML = `${mine ? 'מקליט…' : 'מקליט שיר אחר ·'} <span data-rectime>${fmtRec(recElapsed())}</span>`;
       else recTxt.textContent = 'הקלט';
@@ -695,7 +704,11 @@ export async function openSong(id, opts = {}) {
       if (ev.type === 'saved' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); showTab('rc'); }
       if (ev.type === 'deleted' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); }
     });
-    $('[data-pane="rc"]').addEventListener('click', (e) => { if (e.target.closest('[data-rec2]')) recBtn.click(); });
+    $('[data-pane="rc"]').addEventListener('click', (e) => {
+      if (e.target.closest('[data-rec2]')) recBtn.click();
+      if (e.target.closest('[data-rlpause]')) togglePause();
+      if (e.target.closest('[data-rlstop]')) stopRec();
+    });
     recBtn.onclick = async () => {
       if (isRecording(id)) { stopRec(); return; }
       if (isRecording()) { openRecSheet(); return; }
