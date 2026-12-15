@@ -5,14 +5,15 @@
 // while recording, and if the mic is cut anyway, what was recorded so far is saved.
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
-import { esc, toast, refresh, modal } from './ui.js';
+import { esc, toast, refresh, modal, confirmDialog } from './ui.js';
 import { removeRec, restoreRec, toastUndo, showBack, recRow, mountRecs, fmtSize } from './recplayer.js';
 import { getY, setY } from './scroller.js';
+import { cleanTitle } from './store.js';
 
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
 const subs = new Set();
 const N_STRIP = 14, N_SHEET = 30;
-const levels = new Array(N_SHEET).fill(0.08);
+const levels = new Array(120).fill(0.08); // enough history for the widest wave (the strip sizes its own)
 
 export const recording = () => cur;
 export const isRecording = (songId) => !!cur && (!songId || cur.song.id === songId);
@@ -53,6 +54,9 @@ export function togglePause() {
   else { cur.pausedAt = Date.now(); try { cur.mr.pause(); } catch { /* */ } }
   emit({ type: 'pause' });
 }
+
+/** a tap on stop asks first: a recording stopped by mistake can't be continued */
+export const confirmStop = () => confirmDialog('להפסיק את ההקלטה? מה שהוקלט עד עכשיו יישמר עם השיר.', 'כן, להפסיק');
 
 /** stop and save with the song (and with the jam, if one is going on) */
 export function stopRec(why) {
@@ -112,18 +116,29 @@ export function setupRecStrip() {
   document.body.appendChild(strip);
   const draw = () => {
     if (!cur) { strip.hidden = true; document.body.classList.remove('is-recording'); return; }
-    strip.innerHTML = `${waveHTML(N_STRIP)}
-      <span class="rs-meta"><b>${cur.pausedAt ? 'מושהה' : 'מקליט'} · ${esc(cur.song.title)}</b><small data-rectime>${fmt(elapsed())}</small></span>
+    // the same pieces as the song card and the recorder sheet: the cover, the red dot, the time, the live wave, the round stop
+    strip.innerHTML = `<span class="rs-meta"><b dir="auto">${esc(cleanTitle(cur.song.title))}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
+      ${waveHTML(N_STRIP)}
       <button class="rs-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
     strip.setAttribute('aria-label', `מקליט את ${cur.song.title}. פתח את ההקלטה`);
     strip.classList.toggle('paused', !!cur.pausedAt);
     strip.hidden = false;
+    fitWave();
     document.body.classList.add('is-recording');
     wake();
   };
+  // the strip's wave is responsive: it fills everything between the stop button and the song's name, one bar per 5px
+  // (a long name leaves it shorter, a short one longer)
+  function fitWave() {
+    const w = strip.querySelector('[data-recwave]');
+    if (!w) return;
+    const n = Math.max(6, Math.min(levels.length, Math.floor(w.clientWidth / 5)));
+    if (w.children.length !== n) w.innerHTML = '<i></i>'.repeat(n);
+  }
+  new ResizeObserver(fitWave).observe(strip);
   onRec((ev) => { if (ev.type !== 'saved') draw(); });
   strip.addEventListener('click', (e) => {
-    if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; stopRec().then((item) => item && openRecSheet(item, song)); return; }
+    if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; confirmStop().then((ok) => ok && stopRec()).then((item) => item && openRecSheet(item, song)); return; }
     openRecSheet();
   });
   strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRecSheet(); } });
@@ -145,7 +160,7 @@ export function openRecSheet(saved = null, savedSong = null) {
     const art = (s) => (s?.artwork ? `<img class="rsh-art" src="${esc(s.artwork)}" alt="">` : '<span class="rsh-art">🎙️</span>');
     const draw = () => {
       if (cur && !item) {
-        box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song.title)}</b><small>${cur.pausedAt ? 'מושהה' : 'מקליט עכשיו'}</small></div></div>
+        box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(cleanTitle(song.title))}</b><small>${cur.pausedAt ? 'מושהה' : 'מקליט עכשיו'}</small></div></div>
           <div class="rsh-time" data-rectime>${fmt(elapsed())}</div>
           <div class="rsh-wave${cur.pausedAt ? ' paused' : ''}">${waveHTML(N_SHEET)}</div>
           <div class="rsh-acts"><button class="btn" data-rp>${cur.pausedAt ? '▶ המשך' : '❚❚ השהה'}</button>
@@ -181,7 +196,7 @@ export function openRecSheet(saved = null, savedSong = null) {
         return;
       }
       if (e.target.closest('[data-rp]')) togglePause();
-      if (e.target.closest('[data-rstop]')) { if (!(await stopRec())) close(); }
+      if (e.target.closest('[data-rstop]')) { if (!(await confirmStop())) return; if (!(await stopRec())) close(); }
       if (e.target.closest('[data-rchords]')) { const s = song; close(); if (document.querySelector('.play-mode')) return; const { playMode } = await import('./views/song.js'); playMode(s); }
       if (e.target.closest('[data-ropen]')) { const s = song; close(); document.querySelector('.play-mode [data-x]')?.click(); const { openSong } = await import('./views/song.js'); openSong(s.id); }
     });

@@ -631,9 +631,11 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* ג׳אם – "＋ הוסף" in the search row: a two-state button (sunk while open) over three lying tiles */
 .search-field:has(.sr-add) .input { padding-inline-end: 92px; }
+/* centred with its 3px raised edge counted, so it sits in the middle of the row to the eye */
+.search-field .sr-add { transform: translateY(calc(-50% - 1.5px)); }
 .sr-add { border: 0; border-radius: 99px; height: 34px; padding: 0 14px; background: rgb(var(--c-accent) / .14); color: var(--accent);
   box-shadow: 0 3px 0 rgb(var(--c-accent) / .32); transition: transform .12s, box-shadow .12s, background .12s; }
-.sr-add[aria-pressed="true"] { transform: translateY(calc(-50% + 3px)); box-shadow: inset 0 3px 6px rgb(var(--c-shade) / .55); background: rgb(var(--c-accent) / .3); }
+.sr-add[aria-pressed="true"] { transform: translateY(calc(-50% + 1.5px)); box-shadow: inset 0 3px 6px rgb(var(--c-shade) / .55); background: rgb(var(--c-accent) / .3); }
 .add-pick { margin: 0 0 12px; }
 .add-pick[hidden] { display: none; }
 .add-pick:not([hidden]) > .btn { animation: spIn .32s cubic-bezier(.2, .8, .2, 1) backwards; }
@@ -652,3 +654,138 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* search ＋: a clearly wide tap zone, the whole row height and the row last 88px */
 .result .r-add::after { width: 88px; }
+.result.have .r-add:disabled { opacity: .45; }
+
+/* jam add/remove toasts: one line; a long song name trims, בטל stays whole */
+#toast.has-act span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#toast.has-act .toast-undo { flex: none; }
+
+/* jam badge: the number rolls (up when a song joins, down when one leaves); the last one out shrinks it away */
+.jam-badge.roll-up, .jam-badge.roll-down { overflow: hidden; }
+.jam-badge .jb-old, .jam-badge .jb-new { display: block; font-style: normal; height: 20px; }
+.jam-badge .jb-old { position: absolute; inset-inline: 0; top: 0; }
+.jam-badge.roll-down .jb-old { animation: jbOutDown .38s cubic-bezier(.4,0,.2,1) forwards; }
+.jam-badge.roll-down .jb-new { animation: jbInDown .38s cubic-bezier(.2,.8,.2,1) both; }
+.jam-badge.roll-up .jb-old { animation: jbOutUp .38s cubic-bezier(.4,0,.2,1) forwards; }
+.jam-badge.roll-up .jb-new { animation: jbInUp .38s cubic-bezier(.2,.8,.2,1) both; }
+.jam-badge.roll-down { animation: jbDip .38s ease; }
+@keyframes jbOutDown { to { transform: translateY(14px); opacity: 0; } }
+@keyframes jbInDown { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes jbOutUp { to { transform: translateY(-14px); opacity: 0; } }
+@keyframes jbInUp { from { transform: translateY(14px); opacity: 0; } }
+@keyframes jbDip { 50% { transform: scale(.88); } }
+.jam-badge.out { animation: jbOut .26s ease forwards; }
+@keyframes jbOut { to { transform: scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jam-badge .jb-old, .jam-badge .jb-new, .jam-badge.roll-down, .jam-badge.out { animation: none; } }
+/* a song left the jam: "−1" floats up out of the badge and fades */
+.jam-minus { position: absolute; top: -6px; left: calc(50% + 16px); z-index: 3; min-width: 20px; text-align: center; pointer-events: none;
+  direction: ltr; unicode-bidi: isolate; color: var(--accent); font-size: var(--fs-small); font-weight: 800; animation: jamMinus .85s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes jamMinus { 0% { opacity: 0; transform: translate(10px, 0) scale(.7); } 25% { opacity: 1; transform: translate(18px, -4px) scale(1); } 100% { opacity: 0; transform: translate(26px, -22px); } }
+@media (prefers-reduced-motion: reduce) { .jam-minus { display: none; } }
+
+/* "9+" reads as 9+ inside the right-to-left page */
+.jam-badge { direction: ltr; unicode-bidi: isolate; }
+
+/* song card tabs stay readable over any cover wash: a light glass track that blends with the wash, near-white labels */
+.song-modal .sm-tabrow .sm-tabs, .song-modal .sm-tabrow .sm-more > .btn { background: rgb(var(--c-over) / .1) !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.song-modal .sm-tabrow .sm-tabs > button:not(.on), .song-modal .sm-tabrow .sm-tabs.has-pill.sliding > button.on { color: rgb(var(--c-over) / .88); opacity: 1; font-weight: 600; }
+/* the header (z-index 3) carries its cover wash 237px below itself: lift the tab row over that glow */
+.song-modal .sm-tabrow { position: relative; z-index: 4; }
+
+/* song card · recordings, none yet: the app's empty-state template (first-song) with its own record button */
+.sm-rcempty { padding: 36px 8px 24px; }
+.sm-rcempty .sm-rcehint { margin: -4px 0 4px; max-width: 22em; }
+.sm-rcempty .fs-cta { display: inline-flex; align-items: center; gap: 10px; }
+.sm-rcempty .fs-cta .sm-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 3px rgb(var(--c-over) / .35); }
+.sm-pane.rc-empty:not(.recing) .sm-rchead .sm-rec, .sm-pane.recing .sm-rcempty { display: none; }
+
+/* song card · mashup, no loop yet: the same empty-state template as recordings; "האזן לשיר" swaps it for a small
+   copy of the mashup page's listening hero (same classes, scaled down) */
+.sm-maemp .sm-mxmini, .sm-maemp.listening .sm-mabody { display: none; }
+.sm-maemp.listening .sm-mxmini { display: block; }
+.sm-maempty { padding: 28px 8px 20px; }
+.sm-maempty .fs-cta { display: inline-flex; align-items: center; gap: 10px; }
+.sm-maempty .fs-cta .hi { width: 22px; height: 22px; }
+.sm-mxmini { margin: 8px 0 0; padding: 16px 14px 18px; }
+.sm-mxmini .mx-stage { margin-top: 0; }
+.sm-mxmini .mx-listen { width: 68px; height: 68px; }
+.sm-mxmini .mx-listen .mx-ic { font-size: var(--fs-heading); }
+.sm-mxmini .mx-ltxt { margin-top: 10px; }
+.sm-mxmini .sm-qchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.sm-mxmini .sm-qchips:empty { display: none; }
+.sm-mxmini .sm-qsave { margin-top: 12px; }
+.sm-mxmini .sm-qsave[hidden] { display: none; }
+.sm-loophint { margin: 0 0 6px; color: var(--accent-pale); }
+.sm-loopex { margin-bottom: 8px; gap: 6px; }
+.sm-loopex[hidden], .sm-loophint[hidden] { display: none; }
+
+/* ⋯ in the card's top-left corner; the tabs stretch over the whole row, counts inline in their pills */
+.song-modal .sm-hd > .sm-more { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; z-index: 2; }
+.song-modal .sm-hd > .sm-more > .btn { width: 40px; min-width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; border: 0; color: var(--text);
+  background: rgb(var(--c-over) / .12); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: none; }
+.song-modal .sm-hd:has(.sm-dd.open) { z-index: 6; } /* its menu opens over the tabs */
+.song-modal .sm-tabrow .sm-tabs { flex: 1; width: 100%; }
+.song-modal .sm-tabrow .sm-tabs > button { gap: 5px; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge { margin: 0; min-width: 20px; padding: 2px 6px; line-height: 1.1; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge.sm-rcn { display: inline-block; background: rgb(var(--c-rec) / .18); color: var(--bad-pale); }
+.song-modal .sm-tabrow .sm-tabs .sm-badge:empty { display: none; }
+
+/* a song with several loops (its chords + what the mic heard): pick one, the mashups follow it */
+.sm-loops { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; padding-bottom: 2px; }
+.sm-loop { all: unset; cursor: pointer; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 16px;
+  background: rgb(var(--c-over) / .07); color: var(--s-dim); text-align: start; }
+.sm-loop b { font-size: var(--fs-caption); font-weight: 600; }
+.sm-loop span { font-size: var(--fs-body); font-weight: 700; color: var(--text); }
+.sm-loop.on { background: rgb(var(--c-accent) / .16); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent-pale); }
+/* "האזן שוב": quiet, under the loop – a second way in, not a second primary */
+.sm-qlisten { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; margin: 0 0 10px; margin-inline-start: -10px;
+  border-radius: 999px; color: var(--s-dim); font-size: var(--fs-small); }
+.sm-qlisten .hi { width: 16px; height: 16px; }
+.sm-qlisten:active { background: rgb(var(--c-over) / .07); }
+
+/* ===== recording, one look everywhere (strip · song card · recorder sheet) =====
+   cover · red dot + "מקליט" · time · live wave · round red stop. On the calm ground: no red frame, colour only from the
+   cover and the red of the recording itself. */
+.rec-strip { inset-inline: 12px; padding: 8px; padding-inline-end: 8px; gap: 12px; border-radius: 22px; border: 0;
+  background: rgb(var(--c-s-ground) / .78); box-shadow: 0 10px 28px rgb(var(--c-shade) / .45), inset 0 0 0 1px rgb(var(--c-over) / .06); }
+.rs-art { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; display: grid; place-items: center; background: var(--s-surface2); }
+.rec-strip .rs-meta b { font-size: var(--fs-body); font-weight: 700; }
+.rec-strip .rs-meta small { display: flex; align-items: center; gap: 6px; color: var(--bad-pale); font-weight: 600; }
+.rec-strip .rs-meta small [data-rectime] { font-variant-numeric: tabular-nums; }
+.rec-strip .rec-wave { height: 24px; }
+.rs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rec); flex: none; animation: rsDot 1.2s ease-in-out infinite; }
+.rs-dot.off, .rec-strip.paused .rs-dot { animation: none; background: var(--s-dim); }
+@keyframes rsDot { 50% { opacity: .25; } }
+.rs-stop { width: 44px; height: 44px; box-shadow: 0 0 0 4px rgb(var(--c-rec) / .18); }
+
+/* the song's own recordings tab, while it records: the live recorder in place of the list's head */
+.sm-pane.recmine .sm-rchead .sm-rec { display: none; }
+.sm-reclive { display: grid; justify-items: center; gap: 12px; padding: 22px 12px 18px; margin-bottom: 14px; border-radius: 24px; background: rgb(var(--c-over) / .05); }
+.sm-reclive[hidden] { display: none; }
+.srl-top { display: flex; align-items: center; gap: 8px; color: var(--bad-pale); font-weight: 700; }
+.srl-time { font-family: var(--font-display); font-size: var(--fs-display); font-weight: 600; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.srl-wave .rec-wave { height: 44px; gap: 3px; }
+.srl-wave .rec-wave i { width: 3.5px; }
+.srl-wave.paused { opacity: .35; }
+.srl-acts { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; }
+.srl-acts .btn { justify-self: end; background: var(--s-surface); border: 0; }
+.srl-note { margin: 0; color: var(--s-dim); font-size: var(--fs-small); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .rs-dot { animation: none; } }
+
+/* the recorder sheet: the same calm ground, the time in white with the cover leading */
+.rec-modal { background: var(--s-ground); border: 0; }
+.rec-modal .rsh-art { width: 56px; height: 56px; border-radius: 14px; background: var(--s-surface2); }
+.rec-modal .rsh-who small { color: var(--bad-pale); }
+.rec-modal .rsh-time { color: var(--text); }
+.rec-modal .rsh-acts .btn:not(.primary) { background: var(--s-surface); border: 0; }
+.rec-modal .rsh-note { color: var(--s-dim); }
+/* strip: the song's name at the right, the live wave in the middle, stop at the left */
+.rec-strip { padding-inline-start: 16px; }
+.rec-strip .rs-meta { flex: 0 1 auto; max-width: 42%; }
+.rec-strip .rec-wave { flex: 1; justify-content: center; }
+/* the strip's wave fills the room between stop and the name (bars are counted to fit, see fitWave) */
+.rec-strip .rs-meta { flex: 0 1 auto; max-width: 55%; }
+.rec-strip .rec-wave { flex: 1 1 0; min-width: 48px; justify-content: space-between; gap: 2px; overflow: hidden; }
+.rec-strip .rec-wave i { flex: none; width: 3px; }
+.rec-strip .rs-meta b { text-align: start; unicode-bidi: plaintext; }

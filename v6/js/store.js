@@ -14,7 +14,21 @@ export const allSongs = async () => (await db.getAll('songs')).filter((s) => !s.
 // redraw the page for a change made in the background, unless a full-screen search is open over it
 const refreshSoon = () => { if (!document.querySelector('.search.full')) import('./ui.js').then((m) => m.refresh()).catch(() => {}); };
 
+/** a song title without its bracketed extras: "Song (Remastered 2003)" → "Song" */
+export const cleanTitle = (t) => String(t || '').replace(/\s*[([{][^)\]}]*[)\]}]\s*/g, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
+
+/** once per start: songs saved before titles were cleaned lose their brackets too */
+export async function cleanStoredTitles() {
+  let n = 0;
+  for (const x of await db.getAll('songs')) {
+    const t = cleanTitle(x.title);
+    if (x.title && t !== x.title) { x.title = t; await db.put('songs', x); n++; }
+  }
+  if (n) refreshSoon();
+}
+
 export async function ensureSong(s) {
+  s = { ...s, title: cleanTitle(s.title) };
   const songs = await db.getAll('songs');
   const ex = songs.find((x) => (s.id && x.id === s.id) || (s.spotifyId && x.spotifyId === s.spotifyId) || songKey(x.title, x.artist) === songKey(s.title, s.artist) || (x.artistAlt && songKey(x.title, x.artistAlt) === songKey(s.title, s.artist)) || (x.titleAlt && songKey(x.titleAlt, x.artistAlt || x.artist) === songKey(s.title, s.artist)));
   if (ex) {
@@ -26,7 +40,7 @@ export async function ensureSong(s) {
     return ex;
   }
   const song = {
-    id: db.uid(), title: s.title.trim(), artist: (s.artist || '').trim(),
+    id: db.uid(), title: s.title, artist: (s.artist || '').trim(),
     spotifyId: s.spotifyId || null, spotifyUri: s.spotifyUri || null, artwork: s.artwork || null, preview: s.preview || null,
     sections: s.sections || [], favorite: false,
     lang: isHebrew(s.title + ' ' + (s.artist || '')) ? 'he' : 'en',

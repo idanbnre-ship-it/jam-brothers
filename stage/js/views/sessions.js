@@ -234,7 +234,7 @@ export async function renderSession(el, id) {
       if (await confirmDialog('למחוק את הקובץ?')) { await delMedia(t.closest('[data-rmmedia]').dataset.rmmedia); draw(); }
       return;
     }
-    if (t.closest('[data-rec]')) return rec.mr ? stopRec() : startRec();
+    if (t.closest('[data-rec]')) { if (!rec.mr) return startRec(); if (await confirmDialog('להפסיק את ההקלטה? מה שהוקלט עד עכשיו יישמר.', 'כן, להפסיק')) stopRec(); return; }
     if (t.closest('[data-savenew]')) return saveNew();
     if (t.closest('[data-cancel]')) {
       if (hasContent(draft) && !(await confirmDialog('לבטל את המפגש? מה שהוספתם לא יישמר.', 'כן, לבטל'))) return;

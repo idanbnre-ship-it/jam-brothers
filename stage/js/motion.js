@@ -138,7 +138,25 @@ function setupQueueFlight() {
   const badge = document.createElement('b');
   badge.className = 'jam-badge'; badge.hidden = true;
   tab.appendChild(badge);
-  const setCount = (n) => { badge.hidden = !n; badge.textContent = n > 9 ? '9+' : String(n || ''); };
+  // the number rolls: up when a song joins, down when one leaves; the last one out shrinks the badge away
+  let shown = null, outT = 0;
+  const label = (n) => (n > 9 ? '9+' : String(n));
+  const setCount = (n) => {
+    n = n || 0;
+    const prev = shown; shown = n;
+    if (prev === n) return; // the same count again (save + refresh both report it): leave a roll running
+    clearTimeout(outT); badge.classList.remove('out');
+    if (prev === null || reduce()) { badge.hidden = !n; badge.textContent = n ? label(n) : ''; return; }
+    if (!n) { badge.classList.add('out'); outT = setTimeout(() => { badge.hidden = true; badge.classList.remove('out'); badge.textContent = ''; }, 260); return; }
+    if (!prev) { badge.hidden = false; badge.textContent = label(n); badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop'); return; }
+    badge.hidden = false;
+    badge.innerHTML = `<i class="jb-old">${label(prev)}</i><i class="jb-new">${label(n)}</i>`;
+    badge.classList.remove('roll-up', 'roll-down'); void badge.offsetWidth;
+    badge.classList.add(n > prev ? 'roll-up' : 'roll-down');
+    // a song left: a small "−1" floats up out of the badge
+    if (n < prev) { const m = document.createElement('b'); m.className = 'jam-minus'; m.textContent = `−${prev - n}`; m.setAttribute('aria-hidden', 'true'); tab.appendChild(m); setTimeout(() => m.remove(), 900); }
+    setTimeout(() => { if (shown === n) { badge.classList.remove('roll-up', 'roll-down'); badge.textContent = label(n); } }, 420);
+  };
   // live jam: a soft equalizer behind the guitar (tall in the middle, short at the edges); calmer when no song is playing
   const eq = document.createElement('i');
   eq.className = 'jam-eq'; eq.setAttribute('aria-hidden', 'true');
