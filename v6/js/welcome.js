@@ -5,6 +5,7 @@
 import * as db from './db.js';
 import { K } from './config.js';
 import { ic } from './icons.js';
+import { mountCharacters } from './jamchars.js';
 
 /** bump with every release that has notes; the page opens once for each */
 export const RELEASE = '6';
@@ -99,13 +100,15 @@ export function openWelcome(mode = 'welcome', first = false) {
         <h2 class="wn-h">חדש</h2><ul class="wn-list">${n.features.map((f, i) => row(f, i, 'feat')).join('')}</ul>
         <h2 class="wn-h">שיפורים קטנים</h2><ul class="wn-fixes" style="--i:${n.features.length}">${n.fixes.map((f) => `<li>${ic('tick-02')}<span>${f}</span></li>`).join('')}</ul>
         <button class="wn-link" data-mode="welcome">כל מה שג׳אם אחים יודעת לעשות ←</button>`
-      : `<header class="wn-hero wn-hero-w"><span class="wn-stage"><span class="wn-notes" aria-hidden="true"></span><img class="wn-duo" src="assets/splash/characters.webp" alt=""></span><small>ג׳אם אחים</small><h1>המתכון לערב נגינה מושלם</h1><p>אסף כבר מכיר את הכל, אבל מה איתכם? האפליקציה שתעשה לכם סדר ותעזור לכם לשמור על הקצב 😆</p></header>
+      : `<header class="wn-hero wn-hero-w"><span class="wn-stage"><span class="wn-notes" aria-hidden="true"></span><span data-rig hidden></span></span><small>ג׳אם אחים</small><h1>המתכון לערב נגינה מושלם</h1><p>אסף כבר מכיר את הכל, אבל מה איתכם? האפליקציה שתעשה לכם סדר ותעזור לכם לשמור על הקצב 😆</p></header>
         <ul class="wn-list wn-tight">${BENEFITS.map((b, i) => row(b, i)).join('')}</ul>
         <p class="wn-more">${MORE}</p>
         ${n ? `<button class="wn-link" data-mode="news">מה חדש בגרסה ${RELEASE} ←</button>` : ''}`}
     </div><div class="wn-foot"><label class="check-row wn-hide"><input type="checkbox" data-hide${ls.get(HIDE) === RELEASE ? ' checked' : ''}> <span>אל תציג שוב עד הגרסה הבאה</span></label><button class="btn primary block" data-x${m !== 'news' && first ? ' data-first' : ''}>${m === 'news' ? 'מעולה, ממשיכים' : first ? 'הוסיפו את השיר הראשון' : 'יאללה, מנגנים'}</button></div>`;
     ov.querySelector('.wn-scroll').scrollTop = 0;
     ov.classList.toggle('is-welcome', m !== 'news');
+    const slot = ov.querySelector('[data-rig]');
+    if (slot) slot.replaceWith(mountCharacters(document.createDocumentFragment(), { size: null, mode: 'entrance', loop: true, className: 'wn-duo' }));
     notes(ov.querySelector('.wn-notes'));
   };
   const close = () => {
