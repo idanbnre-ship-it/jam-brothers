@@ -256,7 +256,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
     doneBtn.hidden = !n;
     doneBtn.textContent = n > 1 ? `הוסף ${n} שירים` : 'הוסף שיר';
   };
-  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>${esc(opts.hintTitle || 'איזה שיר להוסיף?')}</b><small>${opts.hint ? esc(opts.hint) : opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>`;
+  const hint = () => `<div class="search-hint"><span class="sh-ic" aria-hidden="true">🎶</span><b>${esc(opts.hintTitle || 'איזה שיר להוסיף?')}</b><small>${opts.hint ? esc(opts.hint) : opts.multi ? 'מקלידים שם של שיר או אמן, ולוחצים ＋ כדי להוסיף כמה שירים ברצף' : 'מקלידים שם של שיר או אמן'}</small></div>` + (opts.extra?.() || '');
 
   // Searching takes the whole screen: the field sits at the top, results fill the middle,
   // and (when adding several songs) the button that closes it stays at the bottom, above the keyboard.
@@ -385,6 +385,7 @@ export function songSearch(container, onPick, placeholder = 'חפש שיר או 
   // tapping ＋ must not touch the keyboard: no focus leaves the field (so it doesn't drop), and none is forced back (so it doesn't pop up)
   box.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-add], [data-pv]')) e.preventDefault(); });
   box.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-sx]')) { closeList(); close(); opts.onExtra?.(); return; } // the screen's own entry under the hint
     const pv = e.target.closest('[data-pv]');
     if (pv) { e.stopPropagation(); navigator.vibrate?.(10); togglePreview(items[+pv.dataset.pv].preview, pvCtl(pv)); return; }
     let plus = e.target.closest('[data-add]');

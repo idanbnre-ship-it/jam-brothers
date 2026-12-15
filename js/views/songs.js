@@ -22,7 +22,9 @@ const LS_KEY = K('songsView');
 
 const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
-let banTurn = 0; // the suggestions row takes turns with the lyrics row, one visit each
+// the suggestions row takes turns with the lyrics row: one app launch each (not each redraw, or it flickers away)
+const SUG_TURN = (() => { try { const n = (+localStorage.getItem(K('sugTurn')) || 0) + 1; localStorage.setItem(K('sugTurn'), String(n)); return n % 2 === 1; } catch (e) { return true; } })();
+let sugNow = []; // the latest suggestions, also offered at the top of the ＋ search
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
     setTopSlot(TABS(true)); el.innerHTML = TABS(true, true) + '<div data-pl></div>';
@@ -191,14 +193,14 @@ export async function renderSongs(el, _p, query) {
   //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
   //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
   // and the song suggestions ("12 שירים שאולי תאהבו לנגן") take turns with 2 and 3: one visit each (suggest.js)
-  const sugTurn = ++banTurn % 2 === 1;
+  const sugTurn = SUG_TURN;
   LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
     const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]'), sb = el.querySelector('[data-sug]');
     if (!lj || !lf || !qf || !sb) return;
     lj.onclick = showJob; lf.onclick = () => showFound();
     let sug = [];
     sb.onclick = () => openSuggestions(sug);
-    import('../suggest.js').then(async (m) => { sug = await m.suggestions().catch(() => []); if (el.isConnected) sync(); });
+    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) sync(); });
     let n = 0;
     const sync = async () => {
       if (!el.isConnected) return off();
@@ -373,7 +375,10 @@ export async function renderSongs(el, _p, query) {
     }
     // a single pick closes the search; the first song of all turns the page into the regular one
     if (empty && !meta.keep) refresh();
-  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', foldLabel: 'כבר ברשימת השירים שלך', onDone: () => {}, onClose: () => setTimeout(flush), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
+  }, 'חפש שיר או אמן', { multi: true, taken: async () => new Set((await allSongsList()).map((x) => x.id)), takenLabel: 'כבר באוסף', foldLabel: 'כבר ברשימת השירים שלך', onDone: () => {}, onClose: () => setTimeout(flush),
+    // 🎯 a steady way in to the suggestions: the first thing in the ＋ search, before typing
+    extra: () => (sugNow.length ? `<button type="button" class="qf-ban lf-ban sug-ban sx-sug" data-sx><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו לנגן</span><b>גלה ←</b></button>` : ''),
+    onExtra: () => openSuggestions(sugNow), onRemove: (song) => { pending = pending.filter((x) => x.id !== song.id); } });
   if (empty) { setupFirstSong(); fillToBottom(el.querySelector('[data-first]')); }
   function setupFirstSong() {
     const box = el.querySelector('[data-first]'), btn = box.querySelector('[data-firstbtn]'), holder = box.querySelector('[data-firstsearch]');

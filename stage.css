@@ -929,3 +929,5 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* six controls in the row: a little less space between them so 🎸 never pokes out of the card on a 390px phone */
 .song-modal .sm-lbar { gap: 4px; }
 .song-modal .sm-lbar .sm-lf { min-width: 38px; padding-inline: 8px; }
+/* ＋ search, before typing: the song suggestions as the same banner as on the songs screen, under the hint */
+.search-results > .sx-sug { display: flex; width: 100%; margin: 14px 0 0; }
