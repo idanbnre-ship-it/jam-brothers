@@ -11,7 +11,7 @@ import { ChordListener } from '../chords.js';
 import { ic } from '../icons.js';
 import { playChords, stopChords } from '../chordplay.js';
 import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
-import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, writtenLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
+import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, writtenLoops, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam, playInCurrentJam } from '../jamdraft.js';
@@ -127,6 +127,10 @@ export async function openSong(id, opts = {}) {
   const cur = () => (mode === 'ch' ? song.chords || '' : lyText());
   let target = mode; // where the editor saves: 'ly', 'ch', or 'auto' (a paste goes by whether it has chords)
   const keepTranspose = () => { if ((song.transpose || 0) === transpose) return; song.transpose = transpose || undefined; if (!transpose) delete song.transpose; db.put('songs', song); };
+  // loops written by hand (or heard) can disagree with the chords on the page: "משוך מהאקורדים" rebuilds them from the written chords
+  const MIC = /^מהמיקרופון/;
+  const writtenSecs = () => (song.chords ? writtenLoops(song.chords) : []);
+  const pullNeeded = () => { const w = writtenSecs(); if (!w.length) return false; const have = (song.sections || []).filter((x) => !MIC.test(x.name || '')).map((x) => progName(parseProgression(x.chords))); return w.some((x) => !have.includes(x.chords)) || have.some((h) => !w.some((x) => x.chords === h)); };
   let matches = matchesFor(loopOf());
   const cover = song.artwork ? `style="--cov:url('${esc(artSize(song.artwork, 300))}')"` : '';
   const trail = opts.trail || [];
@@ -458,8 +462,7 @@ export async function openSong(id, opts = {}) {
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();
       // a loop typed by hand can disagree with the chords on this page: offer to pull it from them
-      const guess = song.chords ? writtenLoop(song.chords) : null;
-      const pull = !!guess && (!loop || progName(loop) !== progName(parseProgression(guess)));
+      const pull = pullNeeded();
       $('[data-strip]').hidden = (!loop && !pull) || !ch;
       $('[data-strip]').innerHTML = (loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '')
         + (pull ? `<button type="button" class="btn small sm-pull" data-pull>${ic('repeat')}<span>משוך מהאקורדים</span></button>` : '');
@@ -773,14 +776,13 @@ export async function openSong(id, opts = {}) {
     // "משוך מהאקורדים": the mashup loop becomes the one found in the song's own chords, and the matches update at once
     $('[data-strip]').onclick = async (e) => {
       if (!e.target.closest('[data-pull]')) return;
-      const g = song.chords && writtenLoop(song.chords); if (!g) { toast('לא מצאתי אקורדים בשיר'); return; }
-      const secs = song.sections || [], at = secs.findIndex((x) => parseProgression(x.chords).length >= 2), made = { name: 'מהשיר', chords: g };
-      song.sections = at >= 0 ? secs.map((x, i) => (i === at ? made : x)) : [made, ...secs];
+      const w = writtenSecs(); if (!w.length) { toast('לא מצאתי אקורדים בשיר'); return; }
+      song.sections = [...w, ...(song.sections || []).filter((x) => MIC.test(x.name || ''))];
       delete song.noGuess; loopIdx = 0;
       await db.put('songs', song);
       $('[data-chords]').value = sectionsToText(song.sections);
       drawMashup(); drawLyrics();
-      toast('הלופ במאשאפ עודכן לפי האקורדים 🎸');
+      toast(w.length > 1 ? `נוצרו ${w.length} רצפים מהאקורדים · ${w.map((x) => x.name).join(' + ')} 🎸` : 'הלופ במאשאפ עודכן לפי האקורדים 🎸');
     };
     $('[data-editloop]').onclick = () => { showTab('ma'); showLoopEdit(true); };
     $('[data-cancelloop]').onclick = () => showLoopEdit(false);

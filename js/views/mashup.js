@@ -23,6 +23,14 @@ function songLoop(song) {
   return null;
 }
 
+/** every loop we know for a song (verse, chorus…): its saved ones, or one guessed from its chords */
+function songLoops(song) {
+  const secs = (song.sections || []).filter((x) => parseProgression(x.chords).length >= 2).map((x) => ({ name: x.name || 'לופ', loop: parseProgression(x.chords) }));
+  if (secs.length) return secs;
+  const l = songLoop(song);
+  return l ? [{ name: 'מהשיר', loop: l }] : [];
+}
+
 function whenLabel(iso) {
   const d = new Date(iso);
   const today = new Date().toDateString() === d.toDateString();
@@ -34,6 +42,7 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
   const pool = await mashupPool();
   let listener = null, lastLoopKey = '', lastMicLoop = null;
   let current = null;       // the song we said we're playing
+  let loopIdx = 0;          // which of its patterns (verse, chorus…) is shown
   let micEntryId = null;    // one history entry per listening run
   let openHist = null;
 
@@ -183,12 +192,13 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
   // ---------- "what are we playing?" ----------
   function drawNowSong() {
     if (!current) { $('[data-nowsong]').innerHTML = ''; return; }
-    const loop = songLoop(current);
+    const loops = songLoops(current), loop = loops[loopIdx]?.loop || songLoop(current);
     const canLearn = !loop && lastMicLoop;
     $('[data-nowsong]').innerHTML = `<div class="now-song">${songArt(current)}
       <span class="grow" style="min-width:0"><span class="t" style="display:block;font-weight:700">${esc(current.title)}</span>
       <span class="s small muted">${loop ? `🎸 <span class="chords-ltr">${progName(loop)}</span>` : 'עוד אין אקורדים לשיר הזה'}</span></span>
       <button class="x" data-clearsong aria-label="נקה">✕</button></div>
+      ${loops.length > 1 ? `<div class="sm-loops" role="tablist" style="margin-top:8px">${loops.map((l, i) => `<button type="button" class="sm-loop ${i === loopIdx ? 'on' : ''}" data-loopi="${i}" role="tab" aria-selected="${i === loopIdx}"><b>${esc(l.name)}</b><span class="chords-ltr">${progName(l.loop)}</span></button>`).join('')}</div>` : ''}
       ${!loop ? `<div class="row" style="margin-top:8px">
         ${canLearn ? `<button class="btn primary" data-learn>💾 שמור את הלופ ששמענו (<span class="chords-ltr">${progName(lastMicLoop)}</span>)</button>` : '<span class="muted small">הפעילו האזנה – והאפליקציה תלמד את הלופ של השיר. או:</span>'}
         <button class="btn" data-opensong>📜 הוספת אקורדים</button></div>` : ''}`;
@@ -197,10 +207,11 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
   async function selectSong(song) {
     current = await db.get('songs', song.id) || song;
     micEntryId = listener ? db.uid() : null; // a new song = a new history entry for the running mic
-    const loop = songLoop(current);
+    loopIdx = 0;
+    const loop = songLoops(current)[0]?.loop || null;
     drawNowSong();
     if (loop) {
-      const res = showResults(loop, `הלופ של "${esc(current.title)}":`);
+      const names = songLoops(current); const res = showResults(loop, names.length > 1 ? `${esc(names[0].name)} · "${esc(current.title)}":` : `הלופ של "${esc(current.title)}":`);
       await record(entryFrom(loop, 'song', res));
     } else {
       toast(listener ? 'מאזין… נגנו את השיר והלופ יזוהה' : 'אין עדיין אקורדים לשיר – הפעילו האזנה או הוסיפו אקורדים');
@@ -211,6 +222,14 @@ export async function renderMashup(el, _p, query = new URLSearchParams()) {
 
   $('[data-nowsong]').onclick = async (e) => {
     if (e.target.closest('[data-clearsong]')) { current = null; micEntryId = listener ? db.uid() : null; drawNowSong(); return; }
+    const lt = e.target.closest('[data-loopi]');
+    if (lt && current) { // another pattern of the same song: its matches and percentages replace the list
+      loopIdx = +lt.dataset.loopi; const l = songLoops(current)[loopIdx]; if (!l) return;
+      drawNowSong();
+      const res = showResults(l.loop, `${esc(l.name)} · "${esc(current.title)}":`);
+      await record(entryFrom(l.loop, 'song', res));
+      return;
+    }
     if (e.target.closest('[data-opensong]')) { openSong(current.id); return; }
     if (e.target.closest('[data-learn]')) {
       const s = await db.get('songs', current.id);
