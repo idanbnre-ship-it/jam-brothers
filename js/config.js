@@ -11,7 +11,7 @@ export const SEED_FROM = { v4: { db: 'jam-brothers-v3', keys: 'jam-v3.' }, v5: {
 /** a test version that also merges in an older version's data, once (fills what's missing, never overwrites) */
 export const MERGE_FROM = { v6: { db: 'jam-brothers-v5', keys: 'jam-v5.', label: '5' }, stage: { db: 'jam-brothers-v5', keys: 'jam-v5.', label: '5' } }[ENV] || null;
 /** changes with every release. "Don't ask me again" choices are tied to it, so they reset after an update */
-export const BUILD = 'v6-15';
+export const BUILD = 'v6-16';
 // Song rows: album art as a full-height strip (true) or the earlier 44px square (false).
 export const ART_STRIP = true;
 const SKIP_DEL = K('skipDelConfirm');
