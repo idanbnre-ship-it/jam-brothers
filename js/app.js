@@ -9,6 +9,7 @@ import { renderSongs } from './views/songs.js';
 import { renderJam, renderShared } from './views/jam.js';
 import { renderMore } from './views/more.js';
 import { renderMedia } from './views/media.js';
+import { renderBackup } from './views/backup.js';
 import { IS_PREVIEW, ART_STRIP, MERGE_FROM } from './config.js';
 // the one-time merge of the older version's data (db.js) says what it brought
 window.addEventListener('data:merged', async (e) => { const { mergeMsg } = await import('./views/settings.js'); toast(`🔀 מגרסה ${MERGE_FROM?.label}: ${mergeMsg(e.detail)}`); });
@@ -38,6 +39,7 @@ const routes = [
   [/^\/more$/, renderMore, 'more', 'עוד'],
   [/^\/planned$/, () => location.replace('#/more'), 'more', 'עוד'], // planned jams were removed
   [/^\/media$/, renderMedia, 'more', 'מדיה', true],
+  [/^\/backup$/, renderBackup, 'more', 'גיבוי ושחזור', true],
   [/^\/shared$/, renderShared, 'jam', 'התור של הג׳אם'],
   [/^\/live$/, renderLive, 'jam', 'מילים לכולם', true],
   [/^\/mashup$/, renderMashup, 'mashup', 'מאשאפ חי'],
