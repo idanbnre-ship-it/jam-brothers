@@ -1,4 +1,5 @@
 import * as spotify from './spotify.js';
+import './lyricsfont.js';
 import { $, $$, esc, setRefresher, toast, setTopSlot, setupSheetStack } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderSessions, renderSession } from './views/sessions.js';

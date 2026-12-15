@@ -9,6 +9,7 @@ import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, s
 import { parseProgression, progName, keyFromChords, chordName, findMatches, detectLoop, transpose as transposeChord } from '../music.js';
 import { ChordListener } from '../chords.js';
 import { ic } from '../icons.js';
+import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
 import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
@@ -179,6 +180,8 @@ export async function openSong(id, opts = {}) {
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
       <div class="sm-ch sm-lbar" data-lbar>
         <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
+        <span class="sm-dd sm-lfdd"><button class="btn small sm-lf" data-dd aria-haspopup="menu" aria-label="גופן המילים">Aa</button>
+          <span class="sm-menu" role="menu"><span class="sm-mh">גופן המילים</span>${FONTS.map(([f, name]) => `<button role="menuitemradio" data-lf="${f}" aria-checked="${lyricsFont() === f}"><i class="sm-ck"></i><span class="sm-lfs lf-${f}">${name}</span></button>`).join('')}</span></span>
         <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
           <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
         <span class="grow"></span>
@@ -344,6 +347,11 @@ export async function openSong(id, opts = {}) {
       m.addEventListener('touchend', end); m.addEventListener('touchcancel', end);
     }
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+    m.querySelectorAll('[data-lf]').forEach((b) => b.onclick = () => {
+      setLyricsFont(b.dataset.lf);
+      m.querySelectorAll('[data-lf]').forEach((x) => x.setAttribute('aria-checked', x === b));
+      b.closest('.sm-dd').classList.remove('open');
+    });
     $('[data-lmode]').onclick = () => { mode = mode === 'ch' ? 'ly' : 'ch'; showEdit(false); }; // off: the words · on: the chords
     if (opts.tab && opts.tab !== 'ly') showTab(opts.tab); // opened from a tab-like pill (the playing song's card)
 

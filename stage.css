@@ -916,3 +916,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-pane:is([data-pane="ma"], [data-pane="rc"]) > .sm-card { padding: 16px 20px 24px; margin: 0; }
 .song-modal .sm-pane.on { touch-action: pan-y; }
 .song-modal .sm-pager { margin: 10px 0 0; }
+/* Aa: the words' face, next to the chords switch */
+.song-modal .sm-lf { min-height: 36px; min-width: 40px; padding-inline: 10px; font-weight: 700; border: 0; box-shadow: none; background: rgb(var(--c-over) / .07); }
+.song-modal .sm-lfdd .sm-menu { min-width: 190px; }
