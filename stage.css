@@ -906,3 +906,5 @@ body[data-tab="jam"] #btn-settings { display: none; }
 @keyframes jbGrooveR { from { transform: translateY(0) rotate(-.8deg); } to { transform: translateY(-3px) rotate(.8deg); } }
 @keyframes jbPop { from { opacity: 0; transform: translateY(28px) scale(.84); } }
 @media (prefers-reduced-motion: reduce) { .jb-l, .jb-g { animation: none !important; } }
+/* media "הכל": one section per kind, "עוד" at the end of its title row */
+.mg-h .mg-more { margin-inline-start: auto; align-self: center; border: 0; background: none; font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
