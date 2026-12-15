@@ -720,11 +720,15 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .sm-loopex { margin-bottom: 8px; gap: 6px; }
 .sm-loopex[hidden], .sm-loophint[hidden] { display: none; }
 
-/* tab counts (12 mashups) sit as a small bubble on the pill's corner, so the three pills keep their widths */
-.song-modal .sm-tabrow .sm-tabs > button { position: relative; }
-.song-modal .sm-tabrow .sm-tabs .sm-badge { position: absolute; inset-block-start: -3px; inset-inline-end: 4px; margin: 0; min-width: 18px; height: 18px;
-  padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--good); color: var(--ink-dark); font-size: var(--fs-caption); line-height: 1;
-  box-shadow: 0 0 0 2px rgb(var(--c-s-ground)); z-index: 2; }
+/* ⋯ in the card's top-left corner; the tabs stretch over the whole row, counts inline in their pills */
+.song-modal .sm-hd > .sm-more { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; z-index: 2; }
+.song-modal .sm-hd > .sm-more > .btn { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; border: 0; color: var(--text);
+  background: rgb(var(--c-s-ground) / .45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: none; }
+.song-modal .sm-hd:has(.sm-dd.open) { z-index: 6; } /* its menu opens over the tabs */
+.song-modal .sm-tabrow .sm-tabs { flex: 1; width: 100%; }
+.song-modal .sm-tabrow .sm-tabs > button { gap: 5px; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge { margin: 0; min-width: 20px; padding: 2px 6px; line-height: 1.1; }
+.song-modal .sm-tabrow .sm-tabs .sm-badge.sm-rcn { display: inline-block; background: rgb(var(--c-rec) / .18); color: var(--bad-pale); }
 .song-modal .sm-tabrow .sm-tabs .sm-badge:empty { display: none; }
 
 /* a song with several loops (its chords + what the mic heard): pick one, the mashups follow it */

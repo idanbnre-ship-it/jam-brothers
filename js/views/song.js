@@ -151,7 +151,7 @@ export async function openSong(id, opts = {}) {
     <div class="seg sm-tabs" data-tabs role="tablist">
       <button class="on" data-tab="ly" role="tab">📝 מילים</button>
       <button data-tab="ma" role="tab">🎶 מאשאפ<em class="sm-badge" data-macount></em></button>
-      <button data-tab="rc" role="tab" data-rctab>🎙️ הקלטות<span class="sm-rcn"> (<span data-rcn>0</span>)</span></button>
+      <button data-tab="rc" role="tab" data-rctab>🎙️ הקלטות<em class="sm-badge sm-rcn" data-rcn></em></button>
     </div>
         <span class="sm-dd sm-more"><button class="btn sm-ico" data-dd aria-haspopup="menu" aria-label="עוד: האזנה, מילים, הוספה לג׳אם ולפלייליסט, מחיקה"><i class="sm-dots"></i></button>
           <span class="sm-menu end" role="menu" data-more>
@@ -267,6 +267,8 @@ export async function openSong(id, opts = {}) {
     // (the cover-morph opening was turned off: the sheet faded over the page instead of sliding up)
     const $ = (s) => m.querySelector(s);
     const urls = [];
+    // ⋯ lives in the card's top-left corner, so the three tabs get the whole row (and room for their counts)
+    m.querySelector('.sm-hd')?.append(m.querySelector('.sm-tabrow .sm-more'));
 
     // ── tabs
     // the sheet keeps its full height on every tab (no jump when switching)
@@ -655,7 +657,7 @@ export async function openSong(id, opts = {}) {
     // ── recordings: tab + players (the shared player – see recplayer.js)
     let unRecs = () => {};
     const drawRecs = () => {
-      $('[data-rcn]').textContent = recs.length;
+      $('[data-rcn]').textContent = recs.length || '';
       $('[data-pane="rc"]').classList.toggle('rc-empty', !recs.length);
       const rc = $('[data-reccount]'); if (rc) rc.textContent = recs.length || '–';
       urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
