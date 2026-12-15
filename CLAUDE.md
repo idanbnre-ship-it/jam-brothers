@@ -90,3 +90,11 @@
   in the same commit, then regenerate and republish the claude.ai design-system artifact
   (https://claude.ai/artifact/3PE8Ax1CFyMytuRyQakrTR) from it. It is a snapshot, not synced automatically.
 - Known inconsistencies to clean up are listed at the end of the artifact's README (radii, leftover literal colours).
+
+## Running and deploying (tools in the repo)
+- Local copy: `scripts/serve-local.sh` serves http://localhost:8872/stage/ and /v6/ (re-run it after each change).
+  Playwright at iPhone 13 with `serviceWorkers: 'block'`, URL `?nosplash`, and sessionStorage `jb-welcome` = `1` to skip the welcome.
+- Before a deploy: `node tests/colors.js`, `node tests/type.js`, `node tests/layers.js http://localhost:8872/v6/` (0 ✗).
+- Deploy (only after I say so): `CLAUDE_SESSION=<this session's URL> scripts/deploy-v6.sh v6-<N+1> <sw+1> "<message>"` in the background.
+  Read the current numbers from `js/config.js` (BUILD) and `sw.js` (PREFIX + 'NNN'). Check after: `git show origin/main:v6/js/config.js | grep BUILD`.
+  Work happens on branch `stage`; drafts are committed with "(draft, not deployed)" and pushed.
