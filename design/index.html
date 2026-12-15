@@ -130,6 +130,11 @@
     <button class="sb-btn sb-add" aria-label="הוסף">＋</button>
   </div>
   <p class="note"><code>.icon-btn</code> עיגול 40px · <code>.x</code> אייקון בלי רקע · <code>.sb-add</code> הוספה ענברית בשורת השירים.</p>
+  <div class="demo row" style="margin-top:10px;padding:14px">
+    <button class="rs-stop hold-stop" aria-label="עצור ושמור"></button>
+    <button class="rsh-stop hold-stop" aria-label="עצור ושמור"></button>
+  </div>
+  <p class="note"><code>.hold-stop</code>: עצירת הקלטה בלחיצה ארוכה (0.65 שניות), טבעת אדומה מתמלאת סביב הכפתור; כפתור רחב (<code>.btn</code>) מתמלא מימין. הקשה קצרה רק אומרת ״החזיקו לחוץ כדי לעצור״. בלי חלון אישור.</p>
 </section>
 
 <section class="ds" id="inputs">
@@ -170,6 +175,11 @@
     <div><span id="toast-demo" style="background:var(--inverse);color:var(--ink-dark);padding:10px 16px;border-radius:99px;font-weight:600">נשמר ✓</span></div>
     <div class="row"><span class="badge">סגול</span><span class="badge gold">חדש</span></div>
   </div>
+  <div class="demo stack" style="margin-top:10px">
+    <button class="qf-ban lf-ban" type="button"><span aria-hidden="true">💡</span><span class="grow">ל-7 שירים נוספו מילים לאחרונה</span><b>הצג ←</b></button>
+    <button class="qf-ban lf-ban sug-ban" type="button"><span class="sug-stk" aria-hidden="true"><span class="art" style="background:linear-gradient(140deg,#f59e0b,#b45309)"></span><span class="art" style="background:linear-gradient(140deg,#0ea5e9,#1e3a8a)"></span><span class="art" style="background:linear-gradient(140deg,#7c3aed,#db2777)"></span></span><span class="grow">12 שירים שאולי תאהבו לנגן</span><b>גלה ←</b></button>
+  </div>
+  <p class="note">שורות שקטות בראש מסך השירים (<code>.qf-ban</code>): אחת בכל פעם. שורת ההצעות (<code>.sug-ban</code>, שלוש עטיפות חופפות) מתחלפת עם שורת המילים, ביקור אחד כל אחת, ופותחת את גלריית הקלפים.</p>
   <p class="note">טוסט: לבן, גלולה, מעל הטאבים (z 60), ״בטל״ אופציונלי. לא מציגים טוסט כשהממשק עצמו כבר מראה את התוצאה (למשל ספירת התור בטאב).</p>
 </section>
 
