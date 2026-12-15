@@ -22,8 +22,6 @@ const LS_KEY = K('songsView');
 
 const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
-// the suggestions row takes turns with the lyrics row: one app launch each (not each redraw, or it flickers away)
-const SUG_TURN = (() => { try { const n = (+localStorage.getItem(K('sugTurn')) || 0) + 1; localStorage.setItem(K('sugTurn'), String(n)); return n % 2 === 1; } catch (e) { return true; } })();
 let sugNow = []; // the latest suggestions, also offered at the top of the ＋ search
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
@@ -206,7 +204,6 @@ export async function renderSongs(el, _p, query) {
   //  2. else songs got words lately → "ל-18 שירים נוספו מילים לאחרונה · 3 עכשיו" (opens the sheet with both tabs)
   //  3. else songs the search missed → "ל-N שירים עדיין אין מילים" · השלמה מהירה
   // and the song suggestions ("12 שירים שאולי תאהבו לנגן") take turns with 2 and 3: one visit each (suggest.js)
-  const sugTurn = SUG_TURN;
   LJ.then(({ lyricsJob, onLyricsJob, jobLine, showJob, recentFound, showFound }) => {
     const lj = el.querySelector('[data-lj]'), lf = el.querySelector('[data-lf]'), qf = el.querySelector('[data-qf]'), sb = el.querySelector('[data-sug]');
     if (!lj || !lf || !qf || !sb) return;
@@ -231,9 +228,8 @@ export async function renderSongs(el, _p, query) {
       const c = found.length, miss = songs.filter(askUser).length;
       // the songs the last search just found, while it's fresh
       const now = j && Date.now() - j.at < 10 * 60e3 ? j.items.filter((x) => x.st === 'found').length : 0;
-      // while the slim row above the list offers them, the top banner keeps to lyrics (no twice on one screen)
-      const rowOn = !!el.querySelector('.sug-row');
-      const showSug = !!sug.length && !rowOn && (sugTurn || (!c && !miss));
+      // the top banner keeps to lyrics: the suggestions have the slim row above the list and the ＋ search
+      const showSug = false;
       lf.hidden = showSug || !c; qf.hidden = showSug || !!c || !miss; sb.hidden = !showSug;
       if (showSug) {
         sb.querySelector('[data-sugn]').textContent = `${sug.length} שירים שאולי תאהבו לנגן`;
