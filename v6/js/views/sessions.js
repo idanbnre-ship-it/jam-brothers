@@ -184,7 +184,7 @@ export async function renderSession(el, id) {
         <label class="btn">📷 תמונה<input type="file" accept="image/*" multiple data-file></label>
         <label class="btn">🎥 וידאו<input type="file" accept="video/*" multiple data-file></label>
         <label class="btn">🎵 קובץ אודיו<input type="file" accept="audio/*" multiple data-file></label>
-        <button class="btn" data-rec>${rec.mr ? '<span class="rec-dot"></span> עצור <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
+        <button class="btn${rec.mr ? ' hold-stop' : ''}" data-rec>${rec.mr ? '<span class="rec-dot"></span> עצור <span data-rectime>0:00</span>' : '🎙️ הקלטה עכשיו'}</button>
       </div>
       <div class="media-grid">${media.map((m) => `<div class="media ${m.type}">
         ${m.type === 'image' ? `<img src="${url(m)}" alt="">` : m.type === 'video' ? `<video src="${url(m)}" controls playsinline preload="metadata"></video>` : m.type === 'audio' ? `<div class="cap">🎙️ ${esc(m.name)}</div><audio src="${url(m)}" controls preload="metadata"></audio>` : `<div class="cap pad">📄 ${esc(m.name)}</div>`}
@@ -215,6 +215,8 @@ export async function renderSession(el, id) {
     toast('הקובץ נוסף 📎');
     draw();
   };
+  // stopping is a long press on the record button (bgrec.js hold-stop)
+  el.addEventListener('holdstop', (e) => { if (e.target.closest('[data-rec]') && rec.mr) stopRec(); });
   el.onclick = async (e) => {
     if (e.target.closest('.ses-sum[data-wrapped]')) { wrapped(ses.id); return; }
     const t = e.target;
@@ -234,7 +236,7 @@ export async function renderSession(el, id) {
       if (await confirmDialog('למחוק את הקובץ?')) { await delMedia(t.closest('[data-rmmedia]').dataset.rmmedia); draw(); }
       return;
     }
-    if (t.closest('[data-rec]')) { if (!rec.mr) return startRec(); if (await confirmDialog('להפסיק את ההקלטה? מה שהוקלט עד עכשיו יישמר.', 'כן, להפסיק')) stopRec(); return; }
+    if (t.closest('[data-rec]')) { if (!rec.mr) startRec(); return; }
     if (t.closest('[data-savenew]')) return saveNew();
     if (t.closest('[data-cancel]')) {
       if (hasContent(draft) && !(await confirmDialog('לבטל את המפגש? מה שהוספתם לא יישמר.', 'כן, לבטל'))) return;

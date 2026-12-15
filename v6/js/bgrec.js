@@ -5,7 +5,7 @@
 // while recording, and if the mic is cut anyway, what was recorded so far is saved.
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
-import { esc, toast, refresh, modal, confirmDialog } from './ui.js';
+import { esc, toast, refresh, modal } from './ui.js';
 import { removeRec, restoreRec, toastUndo, showBack, recRow, mountRecs, fmtSize } from './recplayer.js';
 import { getY, setY } from './scroller.js';
 import { cleanTitle } from './store.js';
@@ -55,8 +55,34 @@ export function togglePause() {
   emit({ type: 'pause' });
 }
 
-/** a tap on stop asks first: a recording stopped by mistake can't be continued */
-export const confirmStop = () => confirmDialog('להפסיק את ההקלטה? מה שהוקלט עד עכשיו יישמר עם השיר.', 'כן, להפסיק');
+/** Stop buttons (.hold-stop) stop on a long press, so a recording is never cut by a stray tap and nothing asks:
+ *  a ring fills around the button (a bar across a wide button); letting go early only says to hold.
+ *  The button then fires a bubbling 'holdstop' event (Enter/Space from a keyboard fire it straight away). */
+const HOLD_MS = 650;
+const HS_RING = '<svg class="hs-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/></svg>';
+const fireStop = (b) => b.dispatchEvent(new CustomEvent('holdstop', { bubbles: true }));
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest?.('.hold-stop');
+  if (!b || e.button) return;
+  if (!b.querySelector('.hs-ring') && !b.classList.contains('btn')) b.insertAdjacentHTML('beforeend', HS_RING);
+  const t0 = performance.now(); let raf = 0, done = false;
+  const set = (p) => b.style.setProperty('--hp', p);
+  const off = () => { cancelAnimationFrame(raf); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); b.removeEventListener('pointerleave', up); b.classList.remove('holding'); set(0); };
+  const up = () => { if (done) return; off(); toast('החזיקו לחוץ כדי לעצור'); };
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / HOLD_MS); set(p);
+    if (p < 1) { raf = requestAnimationFrame(step); return; }
+    done = true; off(); navigator.vibrate?.(25); fireStop(b);
+  };
+  b.classList.add('holding'); raf = requestAnimationFrame(step);
+  addEventListener('pointerup', up); addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+}, { passive: true });
+// a stop button's click never stops by itself (only the hold does); from a keyboard it does
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('.hold-stop'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if (e.detail === 0) fireStop(b);
+}, true);
 
 /** stop and save with the song (and with the jam, if one is going on) */
 export function stopRec(why) {
@@ -119,7 +145,7 @@ export function setupRecStrip() {
     // the same pieces as the song card and the recorder sheet: the cover, the red dot, the time, the live wave, the round stop
     strip.innerHTML = `<span class="rs-meta"><b dir="auto">${esc(cleanTitle(cur.song.title))}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
       ${waveHTML(N_STRIP)}
-      <button class="rs-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
+      <button class="rs-stop hold-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
     strip.setAttribute('aria-label', `מקליט את ${cur.song.title}. פתח את ההקלטה`);
     strip.classList.toggle('paused', !!cur.pausedAt);
     strip.hidden = false;
@@ -138,9 +164,9 @@ export function setupRecStrip() {
   new ResizeObserver(fitWave).observe(strip);
   onRec((ev) => { if (ev.type !== 'saved') draw(); });
   strip.addEventListener('click', (e) => {
-    if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; confirmStop().then((ok) => ok && stopRec()).then((item) => item && openRecSheet(item, song)); return; }
     openRecSheet();
   });
+  strip.addEventListener('holdstop', () => { const song = cur?.song; stopRec().then((item) => item && openRecSheet(item, song)); });
   strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRecSheet(); } });
   // back from the background: the screen lock is lost, ask again
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); wake(); } });
@@ -164,7 +190,7 @@ export function openRecSheet(saved = null, savedSong = null) {
           <div class="rsh-time" data-rectime>${fmt(elapsed())}</div>
           <div class="rsh-wave${cur.pausedAt ? ' paused' : ''}">${waveHTML(N_SHEET)}</div>
           <div class="rsh-acts"><button class="btn" data-rp>${cur.pausedAt ? '▶ המשך' : '❚❚ השהה'}</button>
-            <button class="rsh-stop" data-rstop aria-label="עצור ושמור"></button>
+            <button class="rsh-stop hold-stop" data-rstop aria-label="עצור ושמור"></button>
             <button class="btn" data-rchords>🎸 לאקורדים</button></div>
           <p class="rsh-note">ההקלטה ממשיכה גם כשסוגרים את החלון ועוברים מסך. המסך יישאר דלוק עד שעוצרים.</p>
           <button class="rsh-vm" data-rvm>📱 צריך להקליט עם מסך נעול? הקלט ברשמקול</button>`;
@@ -184,6 +210,7 @@ export function openRecSheet(saved = null, savedSong = null) {
       if (ev.type === 'saved' && !item) { item = ev.item; song = ev.song; }
       if (m.isConnected) draw(); else off();
     });
+    box.addEventListener('holdstop', async () => { if (!(await stopRec())) close(); });
     box.addEventListener('click', async (e) => {
       if (e.target.closest('[data-rvm]')) { close(); recordInVoiceMemos(); return; }
       if (e.target.closest('[data-rdel]') && item) {
@@ -196,7 +223,6 @@ export function openRecSheet(saved = null, savedSong = null) {
         return;
       }
       if (e.target.closest('[data-rp]')) togglePause();
-      if (e.target.closest('[data-rstop]')) { if (!(await confirmStop())) return; if (!(await stopRec())) close(); }
       if (e.target.closest('[data-rchords]')) { const s = song; close(); if (document.querySelector('.play-mode')) return; const { playMode } = await import('./views/song.js'); playMode(s); }
       if (e.target.closest('[data-ropen]')) { const s = song; close(); document.querySelector('.play-mode [data-x]')?.click(); const { openSong } = await import('./views/song.js'); openSong(s.id); }
     });
