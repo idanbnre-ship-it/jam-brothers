@@ -297,19 +297,22 @@ export async function openSong(id, opts = {}) {
       m.addEventListener('touchstart', (e) => {
         const pane = e.target.closest('[data-pane].on');
         if (!pane || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
-        g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false };
+        g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false, t: performance.now(), v: 0, lx: e.touches[0].clientX, lt: performance.now() };
       }, { passive: true });
       m.addEventListener('touchmove', (e) => {
         if (!g || g.dead) return;
         const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
         if (!g.on) {
-          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-          if (Math.abs(dy) >= Math.abs(dx) * .8) { g.dead = true; return; } // a scroll, not a swipe
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (Math.abs(dy) > Math.abs(dx) * 1.2) { g.dead = true; return; } // a scroll, not a swipe
           g.on = true; g.i = TABS.indexOf(g.pane.dataset.pane); g.w = g.pane.offsetWidth;
           g.btns = TABS.map((t) => m.querySelector(`[data-tab="${t}"]`)); g.pill = m.querySelector('[data-tabs] > .seg-pill');
           g.pill?.classList.add('instant');
         }
         e.preventDefault();
+        // the finger's speed (px/ms, smoothed) so a quick flick turns the page even when short
+        const now = performance.now(), cx = e.touches[0].clientX;
+        if (now > g.lt) { g.v = .7 * ((cx - g.lx) / (now - g.lt)) + .3 * g.v; g.lx = cx; g.lt = now; }
         const to = g.i + Math.sign(dx), edge = to < 0 || to >= TABS.length;
         g.dx = edge ? dx / 3 : dx; // a rubber band past the first and last tab
         g.pane.style.transform = `translateX(${g.dx}px)`; g.pane.style.opacity = String(1 - Math.min(Math.abs(g.dx) / g.w, 1) * .5);
@@ -322,7 +325,8 @@ export async function openSong(id, opts = {}) {
       const end = () => {
         const s = g; g = null;
         if (!s?.on) return;
-        const to = s.i + Math.sign(s.dx), go = Math.abs(s.dx) > s.w * .22 && to >= 0 && to < TABS.length;
+        const to = s.i + Math.sign(s.dx), flick = Math.abs(s.v) > .25 && Math.sign(s.v) === Math.sign(s.dx) && performance.now() - s.lt < 120,
+          go = (Math.abs(s.dx) > s.w * .12 || (flick && Math.abs(s.dx) > 18)) && to >= 0 && to < TABS.length;
         const mid = s.pill && { transform: s.pill.style.transform, width: s.pill.style.width };
         s.pill?.classList.remove('instant');
         if (go) {
