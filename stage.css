@@ -894,18 +894,17 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .jb-rig.idle { --jb-beat: 1.8s; --jb-strum: .85s; }
 .jb-rig.once { --jb-n: 4; --jb-sn: 8; }
 .jb-l { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; will-change: transform; }
-.jb-left { transform-origin: 32% 85%; animation: jbGrooveL var(--jb-beat) ease-in-out var(--jb-n) alternate; }
-.jb-mic { transform-origin: 18% 58%; animation: jbMic var(--jb-beat) ease-in-out var(--jb-n) alternate; }
-.jb-right { transform-origin: 65% 85%; animation: jbGrooveR var(--jb-beat) ease-in-out .18s var(--jb-n) alternate; }
-.jb-strum { transform-origin: 48% 66%; animation: jbStrum var(--jb-strum) ease-in-out var(--jb-sn) alternate; }
-.jb-rig.entrance .jb-left, .jb-rig.entrance .jb-mic {
-  animation: jbPop .55s cubic-bezier(.34,1.56,.64,1) backwards, jbGrooveL var(--jb-beat) ease-in-out .55s var(--jb-n) alternate; }
-.jb-rig.entrance .jb-right, .jb-rig.entrance .jb-strum {
-  animation: jbPop .55s cubic-bezier(.34,1.56,.64,1) .06s backwards, jbGrooveR var(--jb-beat) ease-in-out .61s var(--jb-n) alternate; }
-.jb-rig.entrance .jb-strum { animation: jbPop .55s cubic-bezier(.34,1.56,.64,1) .06s backwards, jbStrum var(--jb-strum) ease-in-out .61s var(--jb-sn) alternate; }
-@keyframes jbGrooveL { from { transform: translateY(0) rotate(-1.3deg); } to { transform: translateY(-3.5px) rotate(1.4deg); } }
-@keyframes jbMic { from { transform: translateY(0) rotate(-2.5deg); } to { transform: translateY(-4px) rotate(2.5deg); } }
-@keyframes jbGrooveR { from { transform: translateY(0) rotate(1.2deg); } to { transform: translateY(-4px) rotate(-1.3deg); } }
-@keyframes jbStrum { from { transform: translateY(-2px) rotate(-4deg); } to { transform: translateY(3px) rotate(4.5deg); } }
+.jb-g { position: absolute; inset: 0; will-change: transform; }
+.jb-gl { transform-origin: 32% 85%; animation: jbGrooveL var(--jb-beat) ease-in-out var(--jb-n) alternate; }
+.jb-gr { transform-origin: 65% 85%; animation: jbGrooveR var(--jb-beat) ease-in-out .08s var(--jb-n) alternate; }
+.jb-mic { transform-origin: 14% 72%; animation: jbMic var(--jb-beat) ease-in-out var(--jb-n) alternate; }
+.jb-strum { transform-origin: 46% 70%; animation: jbStrum var(--jb-strum) ease-in-out var(--jb-sn) alternate; }
+.jb-rig.entrance .jb-gl { animation: jbPop .55s cubic-bezier(.34,1.56,.64,1) backwards, jbGrooveL var(--jb-beat) ease-in-out .55s var(--jb-n) alternate; }
+.jb-rig.entrance .jb-gr { animation: jbPop .55s cubic-bezier(.34,1.56,.64,1) .06s backwards, jbGrooveR var(--jb-beat) ease-in-out .61s var(--jb-n) alternate; }
+/* both sway the same way, a beat apart, so the hand-over band between them never pulls apart */
+@keyframes jbGrooveL { from { transform: translateY(0) rotate(-.9deg); } to { transform: translateY(-2.5px) rotate(.9deg); } }
+@keyframes jbMic { from { transform: translateY(0) rotate(-1.6deg); } to { transform: translateY(-2px) rotate(1.8deg); } }
+@keyframes jbGrooveR { from { transform: translateY(0) rotate(-.8deg); } to { transform: translateY(-3px) rotate(.8deg); } }
+@keyframes jbStrum { from { transform: translateY(-1.5px) rotate(-2.5deg); } to { transform: translateY(2px) rotate(3deg); } }
 @keyframes jbPop { from { opacity: 0; transform: translateY(28px) scale(.84); } }
-@media (prefers-reduced-motion: reduce) { .jb-l { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .jb-l, .jb-g { animation: none !important; } }

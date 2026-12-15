@@ -1,5 +1,5 @@
 // The two of us, alive: a 2D layer rig of assets/characters.png (converted from JamBrothersCharacters.tsx).
-// The picture is cut on a canvas into four transparent layers – the singer, his mic arm, the guitarist and
+// The picture is shared on a canvas between four transparent layers – the singer, his mic arm, the guitarist and
 // his strumming hand – each moved by its own CSS animation (stage.css: .jb-rig), so it stays sharp on any ground.
 //   mountCharacters(el, { src, size, mode: 'jamming' | 'idle' | 'entrance', loop, className })
 // size: width in px (null = let CSS size it, e.g. by height). loop: false plays a few beats and settles back.
@@ -35,40 +35,34 @@ function cut(src) {
         if (y < h - 1) stack.push(pos + w);
       }
       if (changed) ctx.putImageData(data, 0, 0);
-      const layer = (path, rule = 'nonzero') => {
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const x = c.getContext('2d');
-        x.beginPath(); path(x); x.clip(rule);
-        x.drawImage(base, 0, 0);
-        return c.toDataURL('image/png');
+      // four layers that add up exactly to the picture: each pixel is shared between the layers by soft masks
+      // (smooth falloff instead of hard cuts), so the parts can move a little without a seam, gap or double edge
+      const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+      const ellipse = (cx, cy, rx, ry, rot, inner) => (x, y) => {
+        const dx = x - cx, dy = y - cy, c = Math.cos(rot), s = Math.sin(rot);
+        const e = Math.hypot((dx * c + dy * s) / rx, (-dx * s + dy * c) / ry);
+        return 1 - smooth((e - inner) / (1 - inner));
       };
-      const split = w * 0.445;
-      // the strumming hand sits in the middle of the guitarist: a soft-edged cut (full in the middle, fading out)
-      // moving over the full body underneath, so no seam or hole shows on the shirt or the guitar
-      const soft = () => {
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const x = c.getContext('2d'), cx = w * 0.55, cy = h * 0.69, r = w * 0.11;
-        x.drawImage(base, 0, 0);
-        x.globalCompositeOperation = 'destination-in';
-        x.setTransform(1, 0, 0, (h * 0.11) / r, 0, cy - cy * (h * 0.11) / r);
-        const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-        g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-        x.fillStyle = g; x.fillRect(0, 0, w, h / ((h * 0.11) / r) + cy);
-        return c.toDataURL('image/png');
-      };
-      const mic = (x, k = 1) => x.ellipse(w * 0.11, h * 0.54, w * 0.115 * k, h * 0.24 * k, -0.18, 0, Math.PI * 2);
-      // the mic arm is cut out of the singer under it (a little smaller, so no gap shows as it moves)
-      res({
-        ratio: w / h,
-        layers: {
-          left: layer((x) => { x.rect(0, 0, split, h); mic(x, 0.94); }, 'evenodd'),
-          mic: layer((x) => mic(x)),
-          right: layer((x) => x.rect(split, 0, w - split, h)),
-          strum: soft(),
-        },
-      });
+      const micM = ellipse(w * 0.11, h * 0.54, w * 0.115, h * 0.24, -0.18, 0.62);
+      const handM = ellipse(w * 0.55, h * 0.69, w * 0.11, h * 0.11, 0.2, 0.5);
+      const band = [w * 0.425, w * 0.47]; // where the singer hands over to the guitarist
+      const leftM = (x) => 1 - smooth((x - band[0]) / (band[1] - band[0]));
+      const outs = ['left', 'mic', 'right', 'strum'].map(() => ctx.createImageData(w, h));
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4, A = d[i + 3];
+          if (!A) continue;
+          const m = micM(x, y), k = handM(x, y) * (1 - m), rest = 1 - m - k, l = leftM(x);
+          const share = [rest * l, m, rest * (1 - l), k];
+          for (let j = 0; j < 4; j++) {
+            if (share[j] <= 0) continue;
+            const o = outs[j].data;
+            o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = Math.round(A * share[j]);
+          }
+        }
+      }
+      const url = (data) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(data, 0, 0); return c.toDataURL('image/png'); };
+      res({ ratio: w / h, layers: { left: url(outs[0]), mic: url(outs[1]), right: url(outs[2]), strum: url(outs[3]) } });
     };
     img.onerror = () => { cache.delete(src); rej(new Error('characters image failed to load')); };
     img.src = src;
@@ -86,7 +80,9 @@ export function mountCharacters(el, { src = 'assets/characters.png', size = 280,
   el.appendChild(rig);
   cut(src).then(({ layers, ratio }) => {
     rig.style.aspectRatio = String(ratio);
-    rig.innerHTML = ['left', 'mic', 'right', 'strum'].map((k) => `<img class="jb-l jb-${k}" src="${layers[k]}" alt="">`).join('');
+    // each hand rides on its own body's groove and adds its own move on top
+    const im = (k) => `<img class="jb-l jb-${k}" src="${layers[k]}" alt="">`;
+    rig.innerHTML = `<div class="jb-g jb-gl">${im('left')}${im('mic')}</div><div class="jb-g jb-gr">${im('right')}${im('strum')}</div>`;
   }).catch((e) => { console.warn(e); rig.innerHTML = `<img class="jb-l" src="${src}" alt="">`; rig.style.aspectRatio = '747 / 549'; });
   return rig;
 }
