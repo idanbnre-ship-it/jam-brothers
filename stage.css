@@ -444,7 +444,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: var(--s-surface) !important; border-radius: 26px; padding: 16px 20px 24px; margin-top: 16px; }
 .song-modal .sm-sheet { font-size: var(--fs-lead); line-height: 1.75; }
-.song-modal .sm-sheet .sl.ly { font-weight: 600; }
+/* Rubik 500 is a loaded weight (600 was not, so it fell back to a heavy 700) */
+.song-modal .sm-sheet .sl.ly { font-weight: 500; }
 .song-modal .sm-sheet .sl.hd { font-size: var(--fs-caption); font-weight: 800; color: var(--accent); letter-spacing: .02em; margin-top: 10px; }
 /* the floating ⛶: the size of the row's ⋯, round, with a ring of the words' surface so lines pass cleanly behind it,
    and room under the last line so the end of the song is never hidden */
