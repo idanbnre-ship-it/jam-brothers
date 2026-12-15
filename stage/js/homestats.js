@@ -53,7 +53,7 @@ export function statsHTML(st) {
   const mode = (() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })();
   const cur = MODES.some(([k]) => k === mode) ? mode : 'lang';
   const ts = d.topSong?.song;
-  return `<section class="tp-strip home-top home-stats" data-stats data-mode="${cur}"><div class="tp-hd"><b>הסטטיסטיקה שלכם</b></div>
+  return `<section class="tp-strip home-top home-stats" data-stats data-smode="${cur}"><div class="tp-hd"><b>הסטטיסטיקה שלכם</b></div>
     <div class="st-nums">${n('c1', st.songs.length, 'שירים במאגר')}${n('c2', st.sessions.length, st.sessions.length === 1 ? 'ג׳אם נוגן' : 'ג׳אמים נוגנו')}${d.longest ? n('c3', d.longest, 'דקות בג׳אם הכי ארוך') : n('c3', d.plays, 'ניגונים בסך הכל')}</div>
     <div class="st-card"><div class="st-top"><b>מה ניגנו</b><span class="sm-dd" data-st-dd><button type="button" class="btn small" data-dd aria-haspopup="menu"><span data-st-label>${MODES.find(([k]) => k === cur)[1]}</span> <i class="sm-car">▾</i></button>
       <span class="sm-menu end" role="menu">${MODES.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-mode="${k}"><i class="sm-ck"></i>${l}</button>`).join('')}</span></span></div>
@@ -68,7 +68,7 @@ export function statsHTML(st) {
 export function mountStats(sec, st) {
   if (!sec) return () => {};
   const d = data(st), body = sec.querySelector('[data-st-body]'), label = sec.querySelector('[data-st-label]');
-  let mode = sec.dataset.mode, sl = [], seen = false, gen = 0;
+  let mode = sec.dataset.smode, sl = [], seen = false, gen = 0;
   const grow = () => body.querySelectorAll('.st-pie circle').forEach((c) => { c.style.strokeDasharray = `${c.dataset.len} ${C}`; });
   const draw = (animate = true) => {
     body.innerHTML = pieHTML(sl);
@@ -107,7 +107,7 @@ export function mountStats(sec, st) {
   document.addEventListener('click', onDoc);
   sec.addEventListener('click', (e) => {
     if (e.target.closest('[data-dd]')) { dd.classList.toggle('open'); return; }
-    const m = e.target.closest('[data-mode]');
+    const m = e.target.closest(".sm-menu [data-mode]");
     if (m) {
       mode = m.dataset.mode; dd.classList.remove('open');
       dd.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-checked', b === m));
