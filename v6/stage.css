@@ -1050,3 +1050,8 @@ button.st-tile { cursor: pointer; }
 .nw-row small { font-size: var(--fs-caption); color: var(--s-dim); }
 .nw-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; box-shadow: 0 0 0 4px rgb(var(--c-over) / .06); }
 .nw-go { color: var(--s-dim); flex: none; }
+
+/* song card: "משוך מהאקורדים" sits at the end of the chord strip */
+.sm-strip { align-items: center; }
+.sm-pull { margin-inline-start: auto; gap: 6px; white-space: nowrap; }
+.sm-pull .hi { width: 16px; height: 16px; }

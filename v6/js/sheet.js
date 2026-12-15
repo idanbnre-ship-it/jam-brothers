@@ -88,6 +88,47 @@ export function sheetChords(text) {
   return out;
 }
 
+/** the first pass through a chord sequence, up to where its first chord comes back
+ *  (Bb Gm Eb F Bb Gm … → "Bb Gm Eb F"); with no return, the first 8. null if there are fewer than 2 chords. */
+function firstPass(seq) {
+  seq = dedupe(seq);
+  if (seq.length < 2) return null;
+  let end = seq.length;
+  for (let i = 3; i < seq.length; i++) if (progName([seq[i]]) === progName([seq[0]])) { end = i; break; }
+  return progName(seq.slice(0, Math.min(end, 8)));
+}
+export const writtenLoop = (text) => firstPass(sheetChords(text || ''));
+
+const HEAD_RE = /^\s*\[?([^\[\]:\n]{1,20}?)\]?\s*:?\s*$/;
+const labelOf = (line) => {
+  const t = line.trim(); if (!t || isChordLine(t) || !(/^\[[^\]]+\]$/.test(t) || /:$/.test(t))) return null;
+  const w = (HEAD_RE.exec(t) || [])[1]; if (!w) return null;
+  return /פזמון|chorus|refrain|רפרין/i.test(w) ? 'פזמון' : /בית|verse/i.test(w) ? 'בית' : /גשר|bridge/i.test(w) ? 'גשר' : null;
+};
+
+/** Up to 3 chord sequences as they are written: the verse, the chorus (a labeled "פזמון", or an unlabeled stanza whose
+ *  chords come back later and differ from the verse), and a bridge when labeled. [{ name, chords }] – [] if none. */
+export function writtenLoops(text) {
+  const blocks = [{ name: null, lines: [] }];
+  for (const line of String(text || '').split('\n')) {
+    const lb = labelOf(line);
+    if (lb) { blocks.push({ name: lb, lines: [] }); continue; }
+    if (!line.trim()) { if (blocks[blocks.length - 1].lines.length) blocks.push({ name: null, lines: [] }); continue; }
+    blocks[blocks.length - 1].lines.push(line);
+  }
+  const bl = blocks.map((b) => ({ name: b.name, loop: firstPass(sheetChords(b.lines.join('\n'))) })).filter((b) => b.loop);
+  if (!bl.length) return [];
+  const count = new Map(); bl.forEach((b) => count.set(b.loop, (count.get(b.loop) || 0) + 1));
+  const out = []; const add = (name, loop) => { if (loop && !out.some((x) => x.chords === loop) && out.length < 3) out.push({ name, chords: loop }); };
+  const verse = bl.find((b) => b.name === 'בית') || bl[0];
+  add('בית', verse.loop);
+  const chorus = bl.find((b) => b.name === 'פזמון') || bl.find((b) => !b.name && b.loop !== verse.loop && count.get(b.loop) > 1);
+  if (chorus) add('פזמון', chorus.loop);
+  const bridge = bl.find((b) => b.name === 'גשר'); if (bridge) add('גשר', bridge.loop);
+  if (out.length === 1) { const whole = writtenLoop(text); out[0].name = whole === out[0].chords || !whole ? 'מהשיר' : 'בית'; }
+  return out;
+}
+
 /** Guess the main loop of a sheet: the most frequent 4-chord window (rotation-aware), fallback to opening chords. */
 export function guessLoop(text) {
   const seq = dedupe(sheetChords(text));
