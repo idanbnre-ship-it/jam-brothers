@@ -862,3 +862,14 @@ body[data-tab="jam"] #btn-settings { display: none; }
   .wn-ov.is-welcome .wn-link { display: none; }
   .wn-more { margin-top: 8px; }
 }
+.wn-hero-w p { font-size: var(--fs-small); margin-top: 6px; max-width: 34ch; line-height: 1.4; }
+@media (max-height: 700px) and (max-width: 380px) {
+  .wn-duo { height: 8svh; }
+  .wn-hero-w { padding-bottom: 8px; }
+  .wn-hero-w h1 { font-size: var(--fs-title); }
+  .wn-tight { gap: 6px; }
+  .wn-tight .wn-row { padding-block: 6px; }
+  .wn-more { display: none; }
+  .wn-tight .wn-row .grow > span { line-height: 1.28; }
+  .wn-ov.is-welcome .wn-foot { padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+}

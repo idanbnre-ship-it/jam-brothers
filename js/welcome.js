@@ -11,9 +11,9 @@ export const RELEASE = '6';
 
 const BENEFITS = [
   ['dice-faces-03', 'מה מנגנים?', 'בוחרים מהשירים שלכם ומוסיפים לג׳אם. לא בטוחים? מגרילים.'],
-  ['scroll', 'מוסיפים שיר, המילים מגיעות', 'מילים ואקורדים נמצאים לבד, ונגללים בזמן שאתם מנגנים.'],
+  ['scroll', 'מפסיקים להמהם, מתחילים לשיר', 'המילים כבר מחכות בכרטיס השיר, ובמצב נגינה נגללות לבד. חסרים אקורדים? מוצאים בכמה שניות.'],
   ['smartphone-wifi', 'מילים לכל מי שבחדר', 'קישור אחד, וכולם רואים את השיר בטלפון שלהם.'],
-  ['mic-01', 'כל ג׳אם נשמר', 'הקלטה בלחיצה, שממשיכה גם כשעוברים מסך.'],
+  ['mic-01', 'הקלטות, תמונות וקליפים', 'מקליטים תוך כדי, מעלים לג׳אם את התמונות והקליפים, ומשתפים עם החברים בלחיצה.'],
 ];
 const MORE = 'ועוד: הצעות לשירים לפי הטעם שלכם · גיבוי אוטומטי';
 
@@ -62,7 +62,7 @@ export function openWelcome(mode = 'welcome', first = false) {
         <h2 class="wn-h">חדש</h2><ul class="wn-list">${n.features.map((f, i) => row(f, i, 'feat')).join('')}</ul>
         <h2 class="wn-h">שיפורים קטנים</h2><ul class="wn-fixes" style="--i:${n.features.length}">${n.fixes.map((f) => `<li>${ic('tick-02')}<span>${f}</span></li>`).join('')}</ul>
         <button class="wn-link" data-mode="welcome">כל מה שג׳אם אחים יודעת לעשות ←</button>`
-      : `<header class="wn-hero wn-hero-w"><img class="wn-duo" src="assets/splash/characters.webp" alt=""><small>ג׳אם אחים</small><h1>ערב נגינה, בלי לחפש כלום</h1></header>
+      : `<header class="wn-hero wn-hero-w"><img class="wn-duo" src="assets/splash/characters.webp" alt=""><small>ג׳אם אחים</small><h1>המתכון לערב נגינה מושלם</h1><p>אסף כבר מכיר את הכל, אבל מה איתכם? האפליקציה שתעשה לכם סדר ותעזור לכם לשמור על הקצב 😆</p></header>
         <ul class="wn-list wn-tight">${BENEFITS.map((b, i) => row(b, i)).join('')}</ul>
         <p class="wn-more">${MORE}</p>
         ${n ? `<button class="wn-link" data-mode="news">מה חדש בגרסה ${RELEASE} ←</button>` : ''}`}
