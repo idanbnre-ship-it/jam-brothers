@@ -44,17 +44,17 @@ export async function mountNews(sec, st, picks) {
   let sug = [];
   const S = await import('./suggest.js');
   sug = await S.suggestions().catch(() => []);
-  if (alive()) { rows.sug = row('sug', 'music-note-03', 'המלצות להוספה', sug.length ? `${sug.length} שירים שאולי תאהבו לנגן` : 'אין המלצות חדשות כרגע, נחפש שוב מחר', sug.length > 0 && ls.get(SUG_SEEN) !== sigOf(sug)); draw(); }
+  if (alive()) { rows.sug = row('sug', 'music-note-03', 'המלצות להוספה', sug.length ? `${sug.length} שירים להיום, שאולי תאהבו לנגן` : S.dayInfo.finished ? 'סיימתם לעבור על השירים להיום 🎉 מחר יהיו חדשים' : 'אין המלצות כרגע, ננסה שוב מחר', sug.length > 0 && ls.get(SUG_SEEN) !== sigOf(sug)); draw(); }
 
   sec.onclick = async (e) => {
     const r = e.target.closest('[data-nw]'); if (!r) return;
     const k = r.dataset.nw, dot = r.querySelector('.nw-dot');
     if (k === 'lyrics') { dot?.remove(); A.hideFound(); A.showFound(); }
     else if (k === 'sug') {
-      if (!sug.length) { toast('אין המלצות חדשות כרגע. נחפש שוב מחר, לפי השירים שאתם אוהבים'); return; }
+      if (!sug.length) { toast(S.dayInfo.finished ? 'סיימתם לעבור על השירים להיום 🎉 מחר יהיו חדשים' : 'אין המלצות כרגע. ננסה שוב מחר'); return; }
       ls.set(SUG_SEEN, sigOf(sug)); dot?.remove();
       const { openSuggestionGallery } = await import('./views/sugsheet.js');
-      await openSuggestionGallery(sug, { isNew: (id) => !st.per.get(id) || st.per.get(id).song.removed, onDone: (n) => { if (n) { toast(n === 1 ? 'שיר אחד נוסף ✓' : `${n} שירים נוספו ✓`); refresh(); } } });
+      await openSuggestionGallery(sug, { isNew: (id) => !st.per.get(id) || st.per.get(id).song.removed, onDone: (n) => { if (n) toast(n === 1 ? 'שיר אחד נוסף ✓' : `${n} שירים נוספו ✓`); refresh(); } });
     } else if (k === 'chords') {
       const { quickFill } = await import('./views/quickfill.js');
       quickFill(noChords, (n) => { if (n) refresh(); });

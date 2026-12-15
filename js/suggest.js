@@ -53,18 +53,46 @@ async function build() {
 }
 
 let running = null;
-/** the suggestions to show now: kept for a day; songs already in the list or turned down drop out */
+const DAY_KEY = 'sug:day';
+export let dayInfo = { n: 0, finished: false }; // today's quota: how many were offered, and whether all were gone through
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+/** exploration, a little each day: a random 5–20 of the suggestions are offered per day; when all were gone through
+ *  (added or ✕) nothing is offered until tomorrow, and `dayInfo.finished` says so */
+async function daily(full) {
+  const have = new Set((await db.getAll('songs')).filter((x) => !x.removed).map(keyOf));
+  const no = new Set(await db.kvGet(NO, []));
+  const open = (id) => { const k = String(id).slice(4); return !have.has(k) && !no.has(k); };
+  let rec = await db.kvGet(DAY_KEY, null);
+  if (!rec || rec.day !== today()) { // a new day: a new random number
+    if (!full.length) { dayInfo = { n: 0, finished: false }; return []; }
+    const n = 5 + Math.floor(Math.random() * 16);
+    rec = { day: today(), n, ids: full.slice(0, n).map((x) => x.id) };
+    await db.kvSet(DAY_KEY, rec);
+  }
+  let out = full.filter((x) => rec.ids.includes(x.id));
+  if (!out.length && rec.ids.some(open) && full.length) { // the list was rebuilt meanwhile: fill the rest of today's quota
+    const left = rec.ids.filter(open).length;
+    rec = { ...rec, ids: [...rec.ids.filter((id) => !open(id)), ...full.slice(0, left).map((x) => x.id)] };
+    await db.kvSet(DAY_KEY, rec);
+    out = full.filter((x) => rec.ids.includes(x.id));
+  }
+  dayInfo = { n: rec.n, finished: !out.length && rec.ids.length > 0 };
+  return out;
+}
+
+/** the suggestions to show now (today's quota): kept for a day; songs already in the list or turned down drop out */
 export async function suggestions() {
   const c = await db.kvGet(CACHE);
   if ((!c || Date.now() - c.at > DAY) && navigator.onLine) {
     running ||= build().then(async (list) => { if (list.length) await db.kvSet(CACHE, { at: Date.now(), list }); return list; }).finally(() => { running = null; });
     const list = await running.catch(() => null);
-    if (list?.length) return list;
+    if (list?.length) return daily(list);
   }
-  if (!c?.list?.length) return [];
+  if (!c?.list?.length) { dayInfo = { n: 0, finished: false }; return []; }
   const have = new Set((await db.getAll('songs')).filter((s) => !s.removed).map(keyOf));
   const no = new Set(await db.kvGet(NO, []));
-  return c.list.filter((s) => !have.has(keyOf(s)) && !no.has(keyOf(s)));
+  return daily(c.list.filter((s) => !have.has(keyOf(s)) && !no.has(keyOf(s))));
 }
 
 /** ✕ "לא בשבילנו": not offered again (and back, on undo) */
