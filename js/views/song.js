@@ -208,9 +208,9 @@ export async function openSong(id, opts = {}) {
           <span class="row sm-erow"><button class="btn" data-paste>📋 הדבקה מהירה</button><button class="btn" data-write>✏️ עריכה ידנית</button></span>
           <small class="sm-tip">אחרי שמדביקים, האקורדים ימלאו לבד גם את הלופ למאשאפ</small></div></div>
       <button class="btn primary block paste-big" data-paste hidden>📋 הדבק את המילים שהעתקת</button>
-      <div data-sheetedit hidden style="margin-top:10px">
+      <div class="sm-sheetedit" data-sheetedit hidden>
+        <div class="row sm-editbar"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
         <textarea class="input sheet-input" rows="12" dir="auto" data-sheet placeholder="       Am         F&#10;שורה ראשונה של השיר&#10;       C          G&#10;שורה שנייה…&#10;&#10;(אפשר גם [Am]ככה עם אקורדים בסוגריים)">${esc(song.sheet || '')}</textarea>
-        <div class="row" style="margin-top:8px"><button class="btn primary" data-savesheet>שמירה</button><button class="btn ghost" data-cancelsheet>ביטול</button></div>
       </div>
     </div></div>
 
@@ -302,11 +302,12 @@ export async function openSong(id, opts = {}) {
       let g = null;
       m.addEventListener('touchstart', (e) => {
         const pane = e.target.closest('[data-pane].on');
-        if (!pane || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
+        if (!pane || m.classList.contains('is-editing') || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
         g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false, t: performance.now(), v: 0, lx: e.touches[0].clientX, lt: performance.now() };
       }, { passive: true });
       m.addEventListener('touchmove', (e) => {
         if (!g || g.dead) return;
+        if (e.touches.length > 1) { g.dead = true; if (g.on) { g.pane.style.transform = g.pane.style.opacity = ''; g.pill?.classList.remove('instant'); } return; } // a pinch, not a swipe
         const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
         if (!g.on) {
           if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
@@ -511,6 +512,9 @@ export async function openSong(id, opts = {}) {
     $('[data-tdown]').onclick = () => { transpose = transpose <= -11 ? 0 : transpose - 1; drawLyrics(); keepTranspose(); roll(1); };
     const showEdit = (on, text) => {
       $('[data-sheetedit]').hidden = !on; $('[data-sheetview]').hidden = on;
+      // editing: no swipes or pull-down while the words are being edited (a stray gesture used to drop the edit)
+      m.classList.toggle('is-editing', on || !$('[data-loopedit]').hidden);
+      if (on) requestAnimationFrame(() => $('[data-sheetedit]').scrollIntoView({ block: 'start' }));
       if (on) { $('[data-sheet]').value = text ?? cur(); $('[data-empty]').hidden = $('[data-chempty]').hidden = true; } else drawLyrics();
     };
     const saveSheet = async (text) => {
@@ -618,6 +622,7 @@ export async function openSong(id, opts = {}) {
     // ── mashup
     const showLoopEdit = (on, example) => {
       $('[data-loopedit]').hidden = !on; $('[data-mashup]').hidden = on;
+      m.classList.toggle('is-editing', on || !$('[data-sheetedit]').hidden);
       const ta = $('[data-chords]');
       $('[data-save]').textContent = example ? 'הוסף' : 'שמירת לופ';
       $('[data-loophint]').hidden = !example;

@@ -953,3 +953,7 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .sm-loopacts .sm-ldel { color: var(--muted); }
 .song-modal .chip.hl[data-ci] { transition: transform .12s, background-color .12s; }
 .song-modal .chip.hl[data-ci].now { background: var(--accent); color: var(--on-accent); transform: scale(1.08); }
+/* editing the words: save / cancel sit above the text (never under the keyboard), the text fits what's left */
+.sm-sheetedit { margin-top: 10px; scroll-margin-top: 70px; }
+.sm-sheetedit .sm-editbar { margin: 0 0 8px; gap: 8px; }
+.sm-sheetedit .sheet-input { width: 100%; min-height: 0; height: min(36svh, 340px); line-height: 1.5; resize: none; }

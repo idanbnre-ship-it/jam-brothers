@@ -301,7 +301,7 @@ details.card > summary { font-weight: 700; color: var(--text); }
 :root[data-lyfont="mono"] .sheet[dir="ltr"] .sl.ly { font-family: var(--font-mono); }
 .sm-lfs.lf-mono { font-family: var(--font-mono-rtl); }
 .sheet-preview { max-height: 300px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: var(--fs-body); }
-.sheet-input { font-family: var(--font-mono); font-size: var(--fs-small); white-space: pre; overflow-x: auto; }
+.sheet-input { font-family: var(--font-mono); font-size: var(--fs-input); /* 16px: smaller and iPhone zooms the whole page in */ white-space: pre; overflow-x: auto; }
 
 .play-mode { position: fixed; inset: 0; z-index: 100; background: var(--bg-deep); display: flex; flex-direction: column; }
 .pm-top { display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; border-bottom: 1px solid var(--line); }
