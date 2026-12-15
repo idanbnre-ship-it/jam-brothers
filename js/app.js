@@ -26,6 +26,8 @@ import { setupAutoLyrics } from './autolyrics.js';
 import { setupLive } from './live.js';
 import { setY, setupFrame } from './scroller.js';
 import { renderLive } from './views/live.js';
+import { cleanStoredTitles } from './store.js';
+cleanStoredTitles().catch(() => {});
 
 const routes = [
   [/^\/?$/, renderHome, 'home', 'ג׳אם אחים'],

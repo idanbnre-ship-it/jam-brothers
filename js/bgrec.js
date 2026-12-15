@@ -8,6 +8,7 @@ import { loadDraft, saveDraft } from './jamdraft.js';
 import { esc, toast, refresh, modal } from './ui.js';
 import { removeRec, restoreRec, toastUndo, showBack, recRow, mountRecs, fmtSize } from './recplayer.js';
 import { getY, setY } from './scroller.js';
+import { cleanTitle } from './store.js';
 
 let cur = null;            // { song, mr, stream, chunks, t0, pausedAt, pausedMs, ctx, an, wake }
 const subs = new Set();
@@ -113,7 +114,7 @@ export function setupRecStrip() {
   const draw = () => {
     if (!cur) { strip.hidden = true; document.body.classList.remove('is-recording'); return; }
     // the same pieces as the song card and the recorder sheet: the cover, the red dot, the time, the live wave, the round stop
-    strip.innerHTML = `<span class="rs-meta"><b dir="auto">${esc(cur.song.title)}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
+    strip.innerHTML = `<span class="rs-meta"><b dir="auto">${esc(cleanTitle(cur.song.title))}</b><small><i class="rs-dot" aria-hidden="true"></i>${cur.pausedAt ? 'מושהה' : 'מקליט'} · <span data-rectime>${fmt(elapsed())}</span></small></span>
       ${waveHTML(N_STRIP)}
       <button class="rs-stop" data-rs-stop aria-label="עצור ושמור"></button>`;
     strip.setAttribute('aria-label', `מקליט את ${cur.song.title}. פתח את ההקלטה`);
@@ -156,7 +157,7 @@ export function openRecSheet(saved = null, savedSong = null) {
     const art = (s) => (s?.artwork ? `<img class="rsh-art" src="${esc(s.artwork)}" alt="">` : '<span class="rsh-art">🎙️</span>');
     const draw = () => {
       if (cur && !item) {
-        box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(song.title)}</b><small>${cur.pausedAt ? 'מושהה' : 'מקליט עכשיו'}</small></div></div>
+        box.innerHTML = `<div class="rsh-who">${art(song)}<div><b>${esc(cleanTitle(song.title))}</b><small>${cur.pausedAt ? 'מושהה' : 'מקליט עכשיו'}</small></div></div>
           <div class="rsh-time" data-rectime>${fmt(elapsed())}</div>
           <div class="rsh-wave${cur.pausedAt ? ' paused' : ''}">${waveHTML(N_SHEET)}</div>
           <div class="rsh-acts"><button class="btn" data-rp>${cur.pausedAt ? '▶ המשך' : '❚❚ השהה'}</button>
