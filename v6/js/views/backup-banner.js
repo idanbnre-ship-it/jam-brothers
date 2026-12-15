@@ -1,7 +1,6 @@
 // Slim reminder when there are changes that aren't in a backup file yet.
 // ✕ hides it until the next change; the full explanation lives in Settings → גיבוי ושחזור.
 import { needsBackup, backupNow, lastBackupAt } from '../backup.js';
-import { openSettings } from './settings.js';
 import { toast, agoText } from '../ui.js';
 import { K } from '../config.js';
 
@@ -26,7 +25,7 @@ export function mountBackupBanner(holder, { force = false } = {}) {
   </div>`;
   const bar = holder.querySelector('.backup-bar'), how = holder.querySelector('[data-howto]');
   how.onclick = () => { const open = bar.classList.toggle('open'); how.textContent = open ? 'הסתר פרטים' : 'איך מגבים?'; how.setAttribute('aria-expanded', open); };
-  holder.querySelector('[data-restore]').onclick = () => openSettings();
+  holder.querySelector('[data-restore]').onclick = () => { location.hash = '#/backup'; };
   holder.querySelector('[data-snooze]').onclick = () => { ls.set('backupSnooze', String(Date.now())); holder.innerHTML = ''; };
   holder.querySelector('[data-backupnow]').onclick = async (e) => {
     const b = e.currentTarget;
