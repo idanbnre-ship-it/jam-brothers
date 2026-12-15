@@ -9,10 +9,11 @@ import { artSize, modal, esc, songArt, fmtDate, toast, refresh, confirmDialog, s
 import { parseProgression, progName, keyFromChords, chordName, findMatches, detectLoop, transpose as transposeChord } from '../music.js';
 import { ChordListener } from '../chords.js';
 import { ic } from '../icons.js';
+import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
 import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
-import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
+import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam, playInCurrentJam } from '../jamdraft.js';
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
@@ -179,11 +180,14 @@ export async function openSong(id, opts = {}) {
     <div class="sm-pane on" data-pane="ly"><div class="card sm-card" data-lyricscard>
       <div class="sm-ch sm-lbar" data-lbar>
         <button class="sm-tg" data-lmode role="switch" aria-checked="false"><span>אקורדים</span><i aria-hidden="true"><u></u></i></button>
+        <span class="sm-dd sm-lfdd"><button class="btn small sm-lf" data-dd aria-haspopup="menu" aria-label="גופן המילים">Aa</button>
+          <span class="sm-menu" role="menu"><span class="sm-mh">גופן המילים</span>${FONTS.map(([f, name]) => `<button role="menuitemradio" data-lf="${f}" aria-checked="${lyricsFont() === f}"><i class="sm-ck"></i><span class="sm-lfs lf-${f}">${name}</span></button>`).join('')}</span></span>
         <span class="sm-split" data-ltools hidden><a class="btn small" target="_blank" rel="noopener" href="${links.first[1]}" data-chordsite aria-label="חפש ב-${links.first[0]}">🔎<span class="sm-sl" dir="auto">${links.first[0]}</span></a><span class="sm-dd"><button class="btn small" data-dd aria-label="אתרים נוספים"><i class="sm-car">▾</i></button>
           <span class="sm-menu end" role="menu">${links.rest.map((l) => `<a role="menuitem" target="_blank" rel="noopener" href="${l.href}" data-chordsite>${l.label}</a>`).join('')}</span></span></span>
         <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+        <button class="btn primary sm-ico sm-go" data-playnow hidden aria-label="נגן עכשיו: השיר הנוכחי בג׳אם, במסך נגינה מלא">${ic('guitar')}</button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
       <div data-sheetview></div>
@@ -297,19 +301,22 @@ export async function openSong(id, opts = {}) {
       m.addEventListener('touchstart', (e) => {
         const pane = e.target.closest('[data-pane].on');
         if (!pane || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
-        g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false };
+        g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false, t: performance.now(), v: 0, lx: e.touches[0].clientX, lt: performance.now() };
       }, { passive: true });
       m.addEventListener('touchmove', (e) => {
         if (!g || g.dead) return;
         const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
         if (!g.on) {
-          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-          if (Math.abs(dy) >= Math.abs(dx) * .8) { g.dead = true; return; } // a scroll, not a swipe
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (Math.abs(dy) > Math.abs(dx) * 1.2) { g.dead = true; return; } // a scroll, not a swipe
           g.on = true; g.i = TABS.indexOf(g.pane.dataset.pane); g.w = g.pane.offsetWidth;
           g.btns = TABS.map((t) => m.querySelector(`[data-tab="${t}"]`)); g.pill = m.querySelector('[data-tabs] > .seg-pill');
           g.pill?.classList.add('instant');
         }
         e.preventDefault();
+        // the finger's speed (px/ms, smoothed) so a quick flick turns the page even when short
+        const now = performance.now(), cx = e.touches[0].clientX;
+        if (now > g.lt) { g.v = .7 * ((cx - g.lx) / (now - g.lt)) + .3 * g.v; g.lx = cx; g.lt = now; }
         const to = g.i + Math.sign(dx), edge = to < 0 || to >= TABS.length;
         g.dx = edge ? dx / 3 : dx; // a rubber band past the first and last tab
         g.pane.style.transform = `translateX(${g.dx}px)`; g.pane.style.opacity = String(1 - Math.min(Math.abs(g.dx) / g.w, 1) * .5);
@@ -322,7 +329,8 @@ export async function openSong(id, opts = {}) {
       const end = () => {
         const s = g; g = null;
         if (!s?.on) return;
-        const to = s.i + Math.sign(s.dx), go = Math.abs(s.dx) > s.w * .22 && to >= 0 && to < TABS.length;
+        const to = s.i + Math.sign(s.dx), flick = Math.abs(s.v) > .25 && Math.sign(s.v) === Math.sign(s.dx) && performance.now() - s.lt < 120,
+          go = (Math.abs(s.dx) > s.w * .12 || (flick && Math.abs(s.dx) > 18)) && to >= 0 && to < TABS.length;
         const mid = s.pill && { transform: s.pill.style.transform, width: s.pill.style.width };
         s.pill?.classList.remove('instant');
         if (go) {
@@ -340,6 +348,11 @@ export async function openSong(id, opts = {}) {
       m.addEventListener('touchend', end); m.addEventListener('touchcancel', end);
     }
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+    m.querySelectorAll('[data-lf]').forEach((b) => b.onclick = () => {
+      setLyricsFont(b.dataset.lf);
+      m.querySelectorAll('[data-lf]').forEach((x) => x.setAttribute('aria-checked', x === b));
+      b.closest('.sm-dd').classList.remove('open');
+    });
     $('[data-lmode]').onclick = () => { mode = mode === 'ch' ? 'ly' : 'ch'; showEdit(false); }; // off: the words · on: the chords
     if (opts.tab && opts.tab !== 'ly') showTab(opts.tab); // opened from a tab-like pill (the playing song's card)
 
@@ -424,6 +437,7 @@ export async function openSong(id, opts = {}) {
       $('[data-structure]').hidden = ch || !song.sheet || !song.lyricsOnly;
       $('[data-play]').hidden = !has;
       $('[data-full]').hidden = !has;
+      $('[data-playnow]').hidden = !has;
       $('[data-lbar]').hidden = false; // holds the אקורדים switch
       $('[data-keybox]').hidden = !ch || !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
@@ -594,6 +608,8 @@ export async function openSong(id, opts = {}) {
       toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
     });
     $('[data-full]').onclick = () => $('[data-play]').click();
+    // 🎸 play now: this song becomes the jam's current song, and the sheet opens in play mode
+    $('[data-playnow]').onclick = async () => { await playInCurrentJam(id); toast('מנגנים עכשיו 🎸'); refresh(); $('[data-play]').click(); };
     $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); }, cur());
 
     // ── mashup

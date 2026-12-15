@@ -185,9 +185,10 @@ body[data-tab="home"] .backup-bar { background: var(--s-surface); border: 0; bor
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 4px 0 var(--accent-edge) !important; transition: transform .08s, box-shadow .08s; }
 .song-modal .sm-acts .btn.primary.sm-full:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
 /* ⛶ lives in the chords row, at its far end (the floating one is gone) */
-.song-modal .sm-lbar .sm-exp:not([hidden]) { position: relative; display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 14px; background: var(--accent) !important; color: var(--on-accent);
+.song-modal .sm-lbar :is(.sm-exp, .sm-go):not([hidden]) { position: relative; display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border-radius: 14px; background: var(--accent) !important; color: var(--on-accent);
   box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge) !important; }
-.song-modal .sm-lbar .sm-exp:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
+.song-modal .sm-lbar .sm-go .hi { width: 22px; height: 22px; }
+.song-modal .sm-lbar .sm-go:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(var(--c-over) / .2), 0 1px 0 var(--accent-edge) !important; }
 .song-modal .sm-fabwrap { display: none !important; }
 [data-lmenu][hidden] { display: none; }
 /* the chords switch lives at the end of the tabs row, only on the lyrics tab */
@@ -444,7 +445,8 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 .song-modal .sm-card[data-lyricscard], .song-modal.has-wash .sm-card[data-lyricscard] { background: var(--s-surface) !important; border-radius: 26px; padding: 16px 20px 24px; margin-top: 16px; }
 .song-modal .sm-sheet { font-size: var(--fs-lead); line-height: 1.75; }
-.song-modal .sm-sheet .sl.ly { font-weight: 600; }
+/* Rubik 500 is a loaded weight (600 was not, so it fell back to a heavy 700) */
+.song-modal .sm-sheet .sl.ly { font-weight: 500; }
 .song-modal .sm-sheet .sl.hd { font-size: var(--fs-caption); font-weight: 800; color: var(--accent); letter-spacing: .02em; margin-top: 10px; }
 /* the floating ⛶: the size of the row's ⋯, round, with a ring of the words' surface so lines pass cleanly behind it,
    and room under the last line so the end of the song is never hidden */
@@ -519,7 +521,7 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar { background: transparent; pointer-events: none; }
 .song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar > * { pointer-events: auto; }
 .song-modal .sm-card[data-lyricscard].lb-float > .sm-lbar .sm-tg { opacity: 0; transform: translateY(-6px); pointer-events: none; }
-.song-modal .sm-card[data-lyricscard].lb-float .sm-exp:not([hidden]) { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge), 0 8px 18px rgb(var(--c-shade) / .55) !important; }
+.song-modal .sm-card[data-lyricscard].lb-float .sm-go:not([hidden]) { box-shadow: inset 0 2px 0 rgb(var(--c-over) / .3), 0 3px 0 var(--accent-edge), 0 8px 18px rgb(var(--c-shade) / .55) !important; }
 /* a saved jam's page: the evening's summary as one compact strip (tap → the full summary) */
 .ses-sum { display: block; width: 100%; margin: 4px 0 14px; padding: 14px; border: 0; border-radius: 20px; background: var(--s-surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .ses-sum:active { transform: scale(.99); }
@@ -915,3 +917,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .song-modal .sm-pane:is([data-pane="ma"], [data-pane="rc"]) > .sm-card { padding: 16px 20px 24px; margin: 0; }
 .song-modal .sm-pane.on { touch-action: pan-y; }
 .song-modal .sm-pager { margin: 10px 0 0; }
+/* Aa: the words' face, next to the chords switch */
+.song-modal .sm-lf { min-height: 36px; min-width: 40px; padding-inline: 10px; font-weight: 700; border: 0; box-shadow: none; background: rgb(var(--c-over) / .07); }
+.song-modal .sm-lfdd .sm-menu { min-width: 190px; }
+
+/* 🎸 play now is the row's one amber action (at its far end); ⛶ beside it turns secondary */
+.song-modal .sm-lbar .sm-exp:not([hidden]) { background: var(--s-surface2) !important; color: var(--text); box-shadow: none !important; }
+.song-modal .sm-lbar .sm-exp:active { transform: translateY(1px); box-shadow: none !important; }

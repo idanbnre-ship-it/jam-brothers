@@ -65,6 +65,13 @@ export async function addToCurrentJam(songId) {
   return ok;
 }
 
+/** From the song card's 🎸: this song becomes the one playing now in the current jam (starts the jam if needed). */
+export async function playInCurrentJam(songId) {
+  const d = await loadDraft();
+  playNow(d, songId, 'me');
+  await saveDraft(d);
+}
+
 // A song that wasn't in the collection, started from the jam search ("אסף התחיל לנגן"): it stays out of the
 // songs list (hidden, tryOut) until it has been played for a minute; then it joins the collection.
 export const TRY_MS = 60e3;
