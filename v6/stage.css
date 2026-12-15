@@ -960,3 +960,6 @@ body[data-tab="jam"] #btn-settings { display: none; }
 /* song card: the chords row sits above the words' scroll box (no longer sticky inside it), so words never slide under it */
 .song-modal .sm-pane[data-pane="ly"] > .sm-lbar { position: relative; z-index: 4; margin: 0; padding: 14px 20px 8px; }
 .song-modal .sm-pane[data-pane="ly"] > .sm-card[data-lyricscard] { padding-top: 6px; }
+/* song card: the אקורדים switch's off track is the same milky white as the row's other buttons, and Aa is the switch's height */
+.song-modal .sm-lbar .sm-tg:not(.on) i { background: rgb(var(--c-over) / .14); }
+.song-modal .sm-lbar.sm-ch .btn.sm-lf { align-self: center; height: 28px; min-height: 28px; min-width: 40px; padding-inline: 10px; border-radius: 999px; font-size: var(--fs-small); }
