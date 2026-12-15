@@ -11,7 +11,7 @@ import { ChordListener } from '../chords.js';
 import { ic } from '../icons.js';
 import { playChords, stopChords } from '../chordplay.js';
 import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
-import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
+import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, writtenLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam, playInCurrentJam } from '../jamdraft.js';
@@ -458,7 +458,7 @@ export async function openSong(id, opts = {}) {
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
       const loop = loopOf();
       // a loop typed by hand can disagree with the chords on this page: offer to pull it from them
-      const guess = song.chords ? guessLoop(song.chords) : null;
+      const guess = song.chords ? writtenLoop(song.chords) : null;
       const pull = !!guess && (!loop || progName(loop) !== progName(parseProgression(guess)));
       $('[data-strip]').hidden = (!loop && !pull) || !ch;
       $('[data-strip]').innerHTML = (loop ? loop.map((c) => `<span class="chip hl">${chordName(transposeChord(c, transpose))}</span>`).join('') : '')
@@ -773,7 +773,7 @@ export async function openSong(id, opts = {}) {
     // "משוך מהאקורדים": the mashup loop becomes the one found in the song's own chords, and the matches update at once
     $('[data-strip]').onclick = async (e) => {
       if (!e.target.closest('[data-pull]')) return;
-      const g = song.chords && guessLoop(song.chords); if (!g) { toast('לא מצאתי לופ באקורדים'); return; }
+      const g = song.chords && writtenLoop(song.chords); if (!g) { toast('לא מצאתי אקורדים בשיר'); return; }
       const secs = song.sections || [], at = secs.findIndex((x) => parseProgression(x.chords).length >= 2), made = { name: 'מהשיר', chords: g };
       song.sections = at >= 0 ? secs.map((x, i) => (i === at ? made : x)) : [made, ...secs];
       delete song.noGuess; loopIdx = 0;

@@ -88,6 +88,16 @@ export function sheetChords(text) {
   return out;
 }
 
+/** the chords as they are written, in order: the first pass through the song, up to where its first chord comes back
+ *  (Bb Gm Eb F Bb Gm … → "Bb Gm Eb F"); with no return, the first 8. null if there are fewer than 2. */
+export function writtenLoop(text) {
+  const seq = dedupe(sheetChords(text || ''));
+  if (seq.length < 2) return null;
+  let end = seq.length;
+  for (let i = 3; i < seq.length; i++) if (progName([seq[i]]) === progName([seq[0]])) { end = i; break; }
+  return progName(seq.slice(0, Math.min(end, 8)));
+}
+
 /** Guess the main loop of a sheet: the most frequent 4-chord window (rotation-aware), fallback to opening chords. */
 export function guessLoop(text) {
   const seq = dedupe(sheetChords(text));
