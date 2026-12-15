@@ -13,7 +13,7 @@ import { FONTS, lyricsFont, setLyricsFont } from '../lyricsfont.js';
 import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, cleanPastedSheet, hasChordsIn, lyricsFrom, playText } from '../sheet.js';
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
-import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam } from '../jamdraft.js';
+import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam, playInCurrentJam } from '../jamdraft.js';
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
@@ -187,6 +187,7 @@ export async function openSong(id, opts = {}) {
         <span class="grow"></span>
         <span class="sm-key" data-keybox hidden><button data-tdown aria-label="טון למטה">−</button><b data-key></b><button data-tup aria-label="טון למעלה">+</button></span>
         <button class="btn primary sm-ico sm-exp" data-play hidden aria-label="מסך נגינה מלא"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+        <button class="btn primary sm-ico sm-go" data-playnow hidden aria-label="נגן עכשיו: השיר הנוכחי בג׳אם, במסך נגינה מלא">${ic('guitar')}</button>
       </div>
       <div class="chips sm-strip" data-strip hidden></div>
       <div data-sheetview></div>
@@ -436,6 +437,7 @@ export async function openSong(id, opts = {}) {
       $('[data-structure]').hidden = ch || !song.sheet || !song.lyricsOnly;
       $('[data-play]').hidden = !has;
       $('[data-full]').hidden = !has;
+      $('[data-playnow]').hidden = !has;
       $('[data-lbar]').hidden = false; // holds the אקורדים switch
       $('[data-keybox]').hidden = !ch || !has || !key;
       if (key) $('[data-key]').textContent = shortKey(key, transpose) + (transpose ? ` (${transpose > 0 ? '+' : ''}${transpose})` : '');
@@ -606,6 +608,8 @@ export async function openSong(id, opts = {}) {
       toast(`נוקו ${removed} שורות מיותרות מהאתר (האקורדים נשארו)`);
     });
     $('[data-full]').onclick = () => $('[data-play]').click();
+    // 🎸 play now: this song becomes the jam's current song, and the sheet opens in play mode
+    $('[data-playnow]').onclick = async () => { await playInCurrentJam(id); toast('מנגנים עכשיו 🎸'); refresh(); $('[data-play]').click(); };
     $('[data-play]').onclick = () => playMode(song, () => { transpose = song.transpose || 0; drawLyrics(); }, cur());
 
     // ── mashup
