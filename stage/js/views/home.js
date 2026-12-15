@@ -11,6 +11,8 @@ import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '
 import { getY, setY } from '../scroller.js';
 import { ic } from '../icons.js';
 import { K } from '../config.js';
+import { statsHTML, mountStats } from '../homestats.js';
+import { newsHTML, mountNews } from '../homenews.js';
 
 
 export const MAX_PICKS = 10;
@@ -51,6 +53,8 @@ export async function renderHome(el) {
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
 
+  ${newsHTML()}
+
   <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span><a class="top-all pk-ed" data-pk-edit role="button" tabindex="0"${picked.length ? '' : ' hidden'}>ערוך</a></div>
     <div class="pk-grid">${Array.from({ length: MAX_PICKS }, (_, i) => picked[i] ? pkCell(picked[i]) : PK_EMPTY).join('')}</div>
     ${picked.length ? '' : '<p class="muted small" style="margin:10px 0 0">לוחצים ＋ ובוחרים עד 10 שירים שיופיעו כאן.</p>'}
@@ -63,6 +67,8 @@ export async function renderHome(el) {
       ${top.length > TL_PAGE ? `<div class="tl-dots" data-tl-dots>${Array.from({ length: Math.ceil(top.length / TL_PAGE) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div></div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
+
+  ${statsHTML(st)}
 
   ${five.length ? `<section class="tp-strip home-top home-five"><div class="tp-hd"><b>5 כוכבים</b><a class="top-all" href="#/songs?filter=r5">לכולם ←</a></div>
     <div class="tp-row">${five.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}</span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small></button>`).join('')}</div>
@@ -95,6 +101,8 @@ export async function renderHome(el) {
   if (sk) { let seen = 0; try { seen = +localStorage.getItem('seenStreak') || 0; localStorage.setItem('seenStreak', sk.dataset.streak); } catch { /* */ }
     if (+sk.dataset.streak > seen && seen > 0) sk.classList.add('flare'); }
   wireTiles(el);
+  mountNews(el.querySelector('[data-news]'), st, pickIds);
+  const unStats = mountStats(el.querySelector('[data-stats]'), st);
   // the ＋ tile opens the app's own full-screen song search; each song tapped joins the picks (and ✓ again takes it out)
   const livePicks = async () => { const ok = new Set((await db.getAll('songs')).filter((x) => !x.removed).map((x) => x.id)); return (await db.kvGet('homePicks', [])).filter((id) => ok.has(id)); }; // drops songs deleted since
   const pkInput = songSearch(el.querySelector('[data-pk-search]'), async (song) => {
@@ -136,5 +144,5 @@ export async function renderHome(el) {
     if (pi) { openViewer([...pics], +pi.dataset.pi, { labels: await jamLabels(), changed: async () => { const y = getY(); await refresh(); setY(y); } }); return; }
     const s = e.target.closest('[data-song]'); if (s) { const box = s.closest('.card, .tp-strip') || el; openSong(s.dataset.song, { list: [...new Set([...box.querySelectorAll('[data-song]')].map((x) => x.dataset.song))] }); }
   };
-  return () => { unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };
+  return () => { unStats(); unRecs(); urls.forEach((u) => URL.revokeObjectURL(u)); };
 }

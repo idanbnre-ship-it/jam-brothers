@@ -115,7 +115,7 @@ export function itunes(q, limit = 8) {
     const timer = setTimeout(() => { done(); reject(new Error('timeout')); }, 6000);
     window[cb] = (j) => {
       done();
-      resolve((j.results || []).map((t) => ({ title: t.trackName, artist: t.artistName, artwork: t.artworkUrl100?.replace('100x100', '120x120'), preview: t.previewUrl || null, source: 'itunes' })));
+      resolve((j.results || []).map((t) => ({ title: t.trackName, artist: t.artistName, artwork: t.artworkUrl100?.replace('100x100', '120x120'), preview: t.previewUrl || null, genre: t.primaryGenreName || '', source: 'itunes' })));
     };
     script.onerror = () => { done(); reject(new Error('network')); };
     script.src = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: 'song', limit: String(limit), country: 'IL', callback: cb })}`;
@@ -156,6 +156,21 @@ export function artworkFor(s) {
     return url;
   })());
   return artMemo.get(k);
+}
+
+/** Music style (iTunes primaryGenreName) for a song that has none: one lookup, saved on our copy of the song (a miss is remembered for 30 days). */
+export async function genreFor(s) {
+  if (s?.genre) return s.genre;
+  if (!s?.title || (s.genreTry && Date.now() - s.genreTry < 30 * 864e5)) return null;
+  let r;
+  try { r = await itunes(`${s.title} ${s.artist || ''}`.trim()); } catch { return null; } // offline: try again next time
+  const t = norm(s.title), a = norm(s.artist);
+  const okA = (x) => !a || norm(x.artist).includes(a) || a.includes(norm(x.artist));
+  const hit = r.find((x) => norm(x.title).startsWith(t) && okA(x) && x.genre) || (a && r.find((x) => okA(x) && x.genre)) || null;
+  const mine = (await db.get('songs', s.id)) || s;
+  mine.genreTry = Date.now(); if (hit) mine.genre = hit.genre;
+  await db.put('songs', mine);
+  return hit?.genre || null;
 }
 
 /** All songs usable for mashup: seed library + our songs with chords. */
