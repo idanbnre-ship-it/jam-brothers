@@ -16,7 +16,7 @@ import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurren
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
-import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
+import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, confirmStop, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -707,10 +707,10 @@ export async function openSong(id, opts = {}) {
     $('[data-pane="rc"]').addEventListener('click', (e) => {
       if (e.target.closest('[data-rec2]')) recBtn.click();
       if (e.target.closest('[data-rlpause]')) togglePause();
-      if (e.target.closest('[data-rlstop]')) stopRec();
+      if (e.target.closest('[data-rlstop]')) confirmStop().then((ok) => ok && stopRec());
     });
     recBtn.onclick = async () => {
-      if (isRecording(id)) { stopRec(); return; }
+      if (isRecording(id)) { if (await confirmStop()) stopRec(); return; }
       if (isRecording()) { openRecSheet(); return; }
       await startRec(song);
     };
@@ -860,7 +860,7 @@ export function playMode(song, onClose, shown) {
   fab.onclick = () => { if (isRecording() && !isRecording(song.id)) openRecSheet(); };
   fab.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !isRecording()) { e.preventDefault(); startRec(song); } });
   $('[data-spause]').onclick = () => togglePause();
-  $('[data-sstop]').onclick = async () => { const item = await stopRec(); if (item) openRecSheet(item, song); };
+  $('[data-sstop]').onclick = async () => { if (!(await confirmStop())) return; const item = await stopRec(); if (item) openRecSheet(item, song); };
   $('[data-recchip]').onclick = () => openRecSheet();
   let shut = false;
   const close = () => {

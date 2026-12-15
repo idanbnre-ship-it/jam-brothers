@@ -5,7 +5,7 @@
 // while recording, and if the mic is cut anyway, what was recorded so far is saved.
 import * as db from './db.js';
 import { loadDraft, saveDraft } from './jamdraft.js';
-import { esc, toast, refresh, modal } from './ui.js';
+import { esc, toast, refresh, modal, confirmDialog } from './ui.js';
 import { removeRec, restoreRec, toastUndo, showBack, recRow, mountRecs, fmtSize } from './recplayer.js';
 import { getY, setY } from './scroller.js';
 import { cleanTitle } from './store.js';
@@ -54,6 +54,9 @@ export function togglePause() {
   else { cur.pausedAt = Date.now(); try { cur.mr.pause(); } catch { /* */ } }
   emit({ type: 'pause' });
 }
+
+/** a tap on stop asks first: a recording stopped by mistake can't be continued */
+export const confirmStop = () => confirmDialog('להפסיק את ההקלטה? מה שהוקלט עד עכשיו יישמר עם השיר.', 'כן, להפסיק');
 
 /** stop and save with the song (and with the jam, if one is going on) */
 export function stopRec(why) {
@@ -135,7 +138,7 @@ export function setupRecStrip() {
   new ResizeObserver(fitWave).observe(strip);
   onRec((ev) => { if (ev.type !== 'saved') draw(); });
   strip.addEventListener('click', (e) => {
-    if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; stopRec().then((item) => item && openRecSheet(item, song)); return; }
+    if (e.target.closest('[data-rs-stop]')) { e.stopPropagation(); const song = cur?.song; confirmStop().then((ok) => ok && stopRec()).then((item) => item && openRecSheet(item, song)); return; }
     openRecSheet();
   });
   strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRecSheet(); } });
@@ -193,7 +196,7 @@ export function openRecSheet(saved = null, savedSong = null) {
         return;
       }
       if (e.target.closest('[data-rp]')) togglePause();
-      if (e.target.closest('[data-rstop]')) { if (!(await stopRec())) close(); }
+      if (e.target.closest('[data-rstop]')) { if (!(await confirmStop())) return; if (!(await stopRec())) close(); }
       if (e.target.closest('[data-rchords]')) { const s = song; close(); if (document.querySelector('.play-mode')) return; const { playMode } = await import('./views/song.js'); playMode(s); }
       if (e.target.closest('[data-ropen]')) { const s = song; close(); document.querySelector('.play-mode [data-x]')?.click(); const { openSong } = await import('./views/song.js'); openSong(s.id); }
     });
