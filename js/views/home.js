@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { computeStats } from '../store.js';
 import { loadDraft, hasContent } from '../jamdraft.js';
-import { esc, songArt, fmtDate, daysAgo, agoText, refresh } from '../ui.js';
+import { esc, songArt, fmtDate, daysAgo, agoText, refresh, songSearch, toast } from '../ui.js';
 import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { recRow, mountRecs, baseName } from '../recplayer.js';
@@ -10,6 +10,8 @@ import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 import { getY, setY } from '../scroller.js';
 
+
+export const MAX_PICKS = 10;
 
 export async function renderHome(el) {
   const st = await computeStats();
@@ -27,6 +29,9 @@ export async function renderHome(el) {
 
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
   const five = st.rows.filter((r) => r.song.rating === 5).sort((a, b) => b.plays - a.plays || a.song.title.localeCompare(b.song.title, 'he')).slice(0, 10);
+  // "הבחירות שלך": songs picked by hand for the home screen (ids in kv 'homePicks', in order, up to MAX_PICKS)
+  const pickIds = (await db.kvGet('homePicks', [])).filter((id) => st.per.get(id)?.song && !st.per.get(id).song.removed);
+  const picked = pickIds.map((id) => st.per.get(id).song);
   const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
   const pics = await loadAllMedia(isVisual), PICS = 8;
 
@@ -39,6 +44,11 @@ export async function renderHome(el) {
     ${t.sessions ? `<small class="hb-line"><span data-cu="${t.sessions}">${t.sessions}</span> ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · <span data-cu="${t.plays}">${t.plays}</span> שירים · <span data-cu="${t.recordings}">${t.recordings}</span> ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
   <div data-backup-banner></div>
+
+  <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span></div>
+    <div class="tp-row">${picked.map((s, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${s.id}"><span class="tp-art">${songArt(s)}</span><b>${esc(s.title)}</b><small>${esc(s.artist || '')}</small></button>`).join('')}${picked.length < MAX_PICKS ? `<button type="button" class="tp-tile tp-add" data-pk-add aria-label="הוספת שיר לבחירות שלך"><span class="tp-art"><span class="art">＋</span></span><b>הוסף שיר</b><small>${picked.length ? '&nbsp;' : 'עד ' + MAX_PICKS + ' שירים'}</small></button>` : ''}</div>
+    <div class="pk-host" data-pk-search></div>
+  </section>
 
   <section class="tp-strip home-top"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a></div>
     ${top.length ? `<div class="tp-row">${top.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}<i class="tp-n">${i + 1}</i></span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')} · <span dir="ltr">×${r.plays}</span></small></button>`).join('')}</div>`
@@ -70,17 +80,29 @@ export async function renderHome(el) {
     const tick = (now) => { const p = Math.min(1, Math.max(0, (now - t0) / 900)); n.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
     n.textContent = '0'; requestAnimationFrame(tick);
   });
-  if (firstVisit && !still) el.querySelector('.tp-row')?.classList.add('enter'); // the covers come in one after another
+  if (firstVisit && !still) el.querySelectorAll('.tp-row').forEach((r) => r.classList.add('enter')); // the covers come in one after another
   // the streak grew since it was last seen: the flame flares once
   const sk = el.querySelector('[data-streak]');
   if (sk) { let seen = 0; try { seen = +localStorage.getItem('seenStreak') || 0; localStorage.setItem('seenStreak', sk.dataset.streak); } catch { /* */ }
     if (+sk.dataset.streak > seen && seen > 0) sk.classList.add('flare'); }
   wireTiles(el);
+  // the ＋ tile opens the app's own full-screen song search; each song tapped joins the picks (and ✓ again takes it out)
+  const livePicks = async () => { const ok = new Set((await db.getAll('songs')).filter((x) => !x.removed).map((x) => x.id)); return (await db.kvGet('homePicks', [])).filter((id) => ok.has(id)); }; // drops songs deleted since
+  const pkInput = songSearch(el.querySelector('[data-pk-search]'), async (song) => {
+    const cur = await livePicks();
+    if (cur.includes(song.id)) return;
+    if (cur.length >= MAX_PICKS) { toast(`הבחירות מלאות · ${MAX_PICKS} מתוך ${MAX_PICKS}`); return; }
+    await db.kvSet('homePicks', [...cur, song.id]);
+    toast(`"${song.title}" נוסף לבחירות שלך · ${cur.length + 1} מתוך ${MAX_PICKS}`);
+    refresh(); // waits until the search closes
+  }, undefined, { multi: true, taken: async () => new Set(await livePicks()), takenLabel: 'כבר בבחירות שלך',
+    onRemove: async (song) => { await db.kvSet('homePicks', (await livePicks()).filter((id) => id !== song.id)); refresh(); } });
   // recordings: the shared player; swipe left deletes, right downloads
   let unRecs = () => {};
   const hr = el.querySelector('[data-hrecs]');
   if (hr) unRecs = mountRecs(hr, { recs: () => recs, changed: async () => { const y = getY(); await refresh(); setY(y); } });
   el.onclick = async (e) => {
+    if (e.target.closest('[data-pk-add]')) { pkInput.focus(); return; }
     const all = e.target.closest('.top-all');
     if (all) { e.preventDefault(); location.hash = all.getAttribute('href'); return; } // don't fold the section
     const pi = e.target.closest('[data-pi]');

@@ -168,6 +168,13 @@ body::before { display: none; }
 .home-top .tp-hd { justify-content: flex-start; gap: 10px; }
 .home-top .top-all { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); text-decoration: none; }
 .home-top { margin: 18px 0 8px; }
+/* home: "הבחירות שלך" – the counter next to the title, and the dashed ＋ tile at the end of the row */
+.home-picks { position: relative; }
+.pk-cnt { font-size: var(--fs-caption); color: var(--s-dim); background: rgb(var(--c-over) / .1); padding: 2px 9px; border-radius: 999px; }
+.tp-add .art { background: none; box-shadow: none; border: 2px dashed rgb(var(--c-over) / .28); color: var(--s-dim); font-size: var(--fs-display); }
+.tp-add b { color: var(--s-dim); font-weight: 600; }
+.tp-add:active .art { border-color: var(--accent); color: var(--accent); }
+.pk-host { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 /* home: same cleanliness as the songs screen – sections sit on the ground, no frames inside frames */
 body[data-tab="home"] #view > .card:not(.hero) { background: none; border: 0; box-shadow: none; padding: 0; margin: 26px 0 8px; }
 body[data-tab="home"] #view > .card:not(.hero) h2 { font-size: var(--fs-lead); font-weight: 800; margin: 0 0 12px; }
