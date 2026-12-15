@@ -22,6 +22,7 @@ const LS_KEY = K('songsView');
 
 const TABS = (pl, anchor = false) => `<div class="seg"${anchor ? ' data-top-anchor' : ''}><a href="#/songs" class="${pl ? '' : 'on'}">🎵 השירים שלנו</a><a href="#/songs?tab=pl" class="${pl ? 'on' : ''}">📜 פלייליסטים</a></div>`;
 
+let sugFinished = false; // today's batch was all gone through
 let sugNow = []; // the latest suggestions, also offered at the top of the ＋ search
 export async function renderSongs(el, _p, query) {
   if (query?.get('tab') === 'pl') {
@@ -91,16 +92,21 @@ export async function renderSongs(el, _p, query) {
   }
 
   // rows that stay slide to their new place, new ones fade in (search / filter / sort), instead of the list jumping
-  // 🎯 a slim row above the first song: "N שירים שאולי תאהבו לנגן"; ✕ hides it until the suggestions change (rebuilt daily)
-  const sugSig = () => sugNow.length + ':' + sugNow.slice(0, 5).map((x) => x.id).join('|');
+  // 🎯 a slim row above the first song: "N שירים שאולי תאהבו לנגן" (today's quota), always there; ✕ hides it for today only.
+  // When all of today's songs were gone through it says so, and tomorrow brings a new batch.
+  const sugDay = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function drawSugRow() {
     const h = el.querySelector('[data-sugrow]'); if (!h) return;
     let off = ''; try { off = localStorage.getItem(K('sugRowOff')) || ''; } catch (e) { /* shown */ }
-    const show = sugNow.length && view.filter === 'all' && !view.q.trim() && off !== sugSig();
-    h.innerHTML = show ? `<div class="sug-row"><button type="button" class="sug-row-go" data-sugopen><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו</span><b>גלה ←</b></button><button type="button" class="x" data-sugoff aria-label="הסתר עד שיהיו הצעות חדשות">✕</button></div>` : '';
+    const fin = !sugNow.length && sugFinished;
+    const show = (sugNow.length || fin) && view.filter === 'all' && !view.q.trim() && off !== sugDay();
+    const off_ = '<button type="button" class="x" data-sugoff aria-label="לא עכשיו, הסתר להיום">✕</button>';
+    h.innerHTML = !show ? '' : fin
+      ? `<div class="sug-row"><span class="sug-row-go"><span class="grow">סיימתם לעבור על השירים להיום 🎉 מחר יהיו חדשים</span></span>${off_}</div>`
+      : `<div class="sug-row"><button type="button" class="sug-row-go" data-sugopen><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו לנגן</span><b>גלה ←</b></button>${off_}</div>`;
     if (!show) return;
-    h.querySelector('[data-sugopen]').onclick = () => openSuggestions(sugNow);
-    h.querySelector('[data-sugoff]').onclick = () => { try { localStorage.setItem(K('sugRowOff'), sugSig()); } catch (e) { /* this time only */ } h.innerHTML = ''; };
+    h.querySelector('[data-sugopen]')?.addEventListener('click', () => openSuggestions(sugNow));
+    h.querySelector('[data-sugoff]').onclick = () => { try { localStorage.setItem(K('sugRowOff'), sugDay()); } catch (e) { /* this time only */ } h.innerHTML = ''; };
   }
   function drawList() {
     drawSugRow();
@@ -215,7 +221,7 @@ export async function renderSongs(el, _p, query) {
     lf.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showFound(); } };
     let sug = [];
     sb.onclick = () => openSuggestions(sug);
-    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); if (el.isConnected) { drawSugRow(); sync(); } });
+    import('../suggest.js').then(async (m) => { sug = sugNow = await m.suggestions().catch(() => []); sugFinished = m.dayInfo.finished; if (el.isConnected) { drawSugRow(); sync(); } });
     let n = 0;
     const sync = async () => {
       if (!el.isConnected) return off();
