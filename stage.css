@@ -789,3 +789,11 @@ body[data-tab="jam"] #btn-settings { display: none; }
 .rec-strip .rec-wave { flex: 1 1 0; min-width: 48px; justify-content: space-between; gap: 2px; overflow: hidden; }
 .rec-strip .rec-wave i { flex: none; width: 3px; }
 .rec-strip .rs-meta b { text-align: start; unicode-bidi: plaintext; }
+
+/* ── Stop = long press (bgrec.js .hold-stop): a ring fills around a round stop button; a wide button fills from the start ── */
+.hold-stop { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.hold-stop .hs-ring { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); transform: rotate(-90deg); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.hold-stop .hs-ring circle { fill: none; stroke: var(--rec); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--hp, 0) * 100); }
+.hold-stop.holding .hs-ring { opacity: 1; }
+.hold-stop.holding:not(.btn) { transform: scale(calc(1 - var(--hp, 0) * .08)); }
+.btn.hold-stop.holding { background-image: linear-gradient(to left, rgb(var(--c-rec) / .4) calc(var(--hp, 0) * 100%), transparent 0); }

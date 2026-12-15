@@ -16,7 +16,7 @@ import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurren
 import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
-import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, confirmStop, recordInVoiceMemos, importRecording } from '../bgrec.js';
+import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
 
 const sectionsToText = (secs) => (secs || []).map((s) => (s.name ? `${s.name}: ` : '') + s.chords).join('\n');
 function textToSections(txt) {
@@ -692,8 +692,8 @@ export async function openSong(id, opts = {}) {
       if (mine) live.innerHTML = `<div class="srl-top"><i class="rs-dot ${paused ? 'off' : ''}" aria-hidden="true"></i><b>${paused ? 'מושהה' : 'מקליט עכשיו'}</b></div>
         <div class="srl-time" data-rectime>${fmtRec(recElapsed())}</div>
         <div class="srl-wave ${paused ? 'paused' : ''}">${waveHTML(30)}</div>
-        <div class="srl-acts"><button class="btn" data-rlpause>${paused ? '▶ המשך' : '❚❚ השהה'}</button><button class="rsh-stop" data-rlstop aria-label="עצור ושמור"></button><span></span></div>
-        <p class="srl-note">ממשיך להקליט גם כשסוגרים את הכרטיס ועוברים מסך.</p>`;
+        <div class="srl-acts"><button class="btn" data-rlpause>${paused ? '▶ המשך' : '❚❚ השהה'}</button><button class="rsh-stop hold-stop" data-rlstop aria-label="עצור ושמור"></button><span></span></div>
+        <p class="srl-note">לעצירה: החזיקו את הכפתור. ממשיך להקליט גם כשעוברים מסך.</p>`;
       clearInterval(recTick);
       if (mine || other) recTxt.innerHTML = `${mine ? 'מקליט…' : 'מקליט שיר אחר ·'} <span data-rectime>${fmtRec(recElapsed())}</span>`;
       else recTxt.textContent = 'הקלט';
@@ -704,13 +704,13 @@ export async function openSong(id, opts = {}) {
       if (ev.type === 'saved' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); showTab('rc'); }
       if (ev.type === 'deleted' && ev.item.songId === id) { recs = await loadRecs(); drawRecs(); if (!recs.length) showTab('ly'); }
     });
+    $('[data-pane="rc"]').addEventListener('holdstop', () => stopRec());
     $('[data-pane="rc"]').addEventListener('click', (e) => {
       if (e.target.closest('[data-rec2]')) recBtn.click();
       if (e.target.closest('[data-rlpause]')) togglePause();
-      if (e.target.closest('[data-rlstop]')) confirmStop().then((ok) => ok && stopRec());
     });
     recBtn.onclick = async () => {
-      if (isRecording(id)) { if (await confirmStop()) stopRec(); return; }
+      if (isRecording(id)) { stopRec(); return; }
       if (isRecording()) { openRecSheet(); return; }
       await startRec(song);
     };
@@ -784,7 +784,7 @@ export function playMode(song, onClose, shown) {
     <div class="pm-shelf" data-shelf hidden>
       <span class="pm-sdot"></span><span class="pm-stime" data-rectime>0:00</span>${waveHTML(30)}
       <button class="pm-spause" data-spause aria-label="השהה">❚❚</button>
-      <button class="pm-sstop" data-sstop aria-label="עצור ושמור"></button>
+      <button class="pm-sstop hold-stop" data-sstop aria-label="עצור ושמור"></button>
     </div>
     <div class="pm-bar">
       <button class="pm-fab" data-pmrec aria-label="החזיקו כדי להקליט"><svg class="pm-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><circle class="pm-ringfill" cx="26" cy="26" r="23"/></svg><span class="pm-fcore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></button>
@@ -860,7 +860,7 @@ export function playMode(song, onClose, shown) {
   fab.onclick = () => { if (isRecording() && !isRecording(song.id)) openRecSheet(); };
   fab.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !isRecording()) { e.preventDefault(); startRec(song); } });
   $('[data-spause]').onclick = () => togglePause();
-  $('[data-sstop]').onclick = async () => { if (!(await confirmStop())) return; const item = await stopRec(); if (item) openRecSheet(item, song); };
+  $('[data-sstop]').addEventListener('holdstop', async () => { const item = await stopRec(); if (item) openRecSheet(item, song); });
   $('[data-recchip]').onclick = () => openRecSheet();
   let shut = false;
   const close = () => {
