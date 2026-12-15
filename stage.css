@@ -685,3 +685,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 
 /* "9+" reads as 9+ inside the right-to-left page */
 .jam-badge { direction: ltr; unicode-bidi: isolate; }
+
+/* song card tabs stay readable over any cover wash: a dark glass track, near-white labels */
+.song-modal .sm-tabrow .sm-tabs, .song-modal .sm-tabrow .sm-more > .btn { background: rgb(var(--c-s-ground) / .5) !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.song-modal .sm-tabrow .sm-tabs > button:not(.on), .song-modal .sm-tabrow .sm-tabs.has-pill.sliding > button.on { color: rgb(var(--c-over) / .88); opacity: 1; font-weight: 600; }
+/* the header (z-index 3) carries its cover wash 237px below itself: lift the tab row over that glow */
+.song-modal .sm-tabrow { position: relative; z-index: 4; }
