@@ -224,6 +224,8 @@ export async function openSong(id, opts = {}) {
 
     <div class="sm-pane" data-pane="rc"><div class="card sm-card"><div class="sm-ch sm-rchead"><h3>הקלטות של השיר</h3><button class="btn sm-rec" data-rec><span class="sm-dot"></span><span data-rect>הקלט</span></button></div><div class="sm-reclive" data-reclive hidden></div><div data-recs></div></div></div>
 
+    <div class="sw-dots sm-pager" data-pager aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+
     <div class="sm-foot">${nav ? `<div class="sm-nav"><button class="btn sm-nb" data-nav="-1" aria-label="השיר הקודם" ${idx === 0 ? 'disabled' : ''}>→</button>
       <button class="btn grow" data-close>סגור<small class="sm-pos">${idx + 1} מתוך ${list.length}</small></button>
       <button class="btn sm-nb" data-nav="1" aria-label="השיר הבא" ${idx === list.length - 1 ? 'disabled' : ''}>←</button></div>` : '<button class="btn block" data-close>סגור</button>'}</div>`, (m, close) => {
@@ -284,7 +286,59 @@ export async function openSong(id, opts = {}) {
       if (from && dir && pane && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => pane.animate([{ opacity: 0, transform: `translateX(${-dir * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }));
       m.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
       m.querySelectorAll('[data-pane]').forEach((x) => x.classList.toggle('on', x.dataset.pane === t));
+      m.querySelectorAll('[data-pager] i').forEach((d, i) => d.classList.toggle('on', TABS[i] === t));
     };
+    // ── swipe between the tabs like a gallery: the open card follows the finger and the tabs' pill slides with it
+    //    (RTL: the next tab sits to the left, so a swipe to the right brings it in)
+    {
+      const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pillAt = (b) => ({ transform: `translate3d(${b.offsetLeft}px, ${b.offsetTop}px, 0)`, width: `${b.offsetWidth}px` });
+      let g = null;
+      m.addEventListener('touchstart', (e) => {
+        const pane = e.target.closest('[data-pane].on');
+        if (!pane || e.touches.length > 1 || e.target.closest('input, textarea, [data-sheetedit]:not([hidden]), .chips, .rp-wave, [data-reclive]')) return;
+        g = { x: e.touches[0].clientX, y: e.touches[0].clientY, pane, dx: 0, on: false, dead: false };
+      }, { passive: true });
+      m.addEventListener('touchmove', (e) => {
+        if (!g || g.dead) return;
+        const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+        if (!g.on) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          if (Math.abs(dy) >= Math.abs(dx) * .8) { g.dead = true; return; } // a scroll, not a swipe
+          g.on = true; g.i = TABS.indexOf(g.pane.dataset.pane); g.w = g.pane.offsetWidth;
+          g.btns = TABS.map((t) => m.querySelector(`[data-tab="${t}"]`)); g.pill = m.querySelector('[data-tabs] > .seg-pill');
+          g.pill?.classList.add('instant');
+        }
+        e.preventDefault();
+        const to = g.i + Math.sign(dx), edge = to < 0 || to >= TABS.length;
+        g.dx = edge ? dx / 3 : dx; // a rubber band past the first and last tab
+        g.pane.style.transform = `translateX(${g.dx}px)`; g.pane.style.opacity = String(1 - Math.min(Math.abs(g.dx) / g.w, 1) * .5);
+        if (g.pill && !edge) { // the pill moves between the two tabs as far as the card has moved
+          const p = Math.min(Math.abs(dx) / g.w, 1), a = g.btns[g.i], b = g.btns[to];
+          g.pill.style.transform = `translate3d(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p}px, ${a.offsetTop}px, 0)`;
+          g.pill.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p}px`;
+        }
+      }, { passive: false });
+      const end = () => {
+        const s = g; g = null;
+        if (!s?.on) return;
+        const to = s.i + Math.sign(s.dx), go = Math.abs(s.dx) > s.w * .22 && to >= 0 && to < TABS.length;
+        const mid = s.pill && { transform: s.pill.style.transform, width: s.pill.style.width };
+        s.pill?.classList.remove('instant');
+        if (go) {
+          s.pane.style.transform = s.pane.style.opacity = '';
+          if (s.pill) s.pill.dataset.at = String(to); // the pill is already on its way: no jump back to the old tab
+          showTab(TABS[to]);
+          if (s.pill && !reduce()) setTimeout(() => s.pill.animate([mid, pillAt(s.btns[to])], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+        } else {
+          const back = [{ transform: s.pane.style.transform, opacity: s.pane.style.opacity }, { transform: 'none', opacity: 1 }];
+          s.pane.style.transform = s.pane.style.opacity = '';
+          if (!reduce()) s.pane.animate(back, { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          if (s.pill) { const home = pillAt(s.btns[s.i]); Object.assign(s.pill.style, home); if (!reduce()) s.pill.animate([mid, home], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+        }
+      };
+      m.addEventListener('touchend', end); m.addEventListener('touchcancel', end);
+    }
     $('[data-tabs]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
     $('[data-lmode]').onclick = () => { mode = mode === 'ch' ? 'ly' : 'ch'; showEdit(false); }; // off: the words · on: the chords
     if (opts.tab && opts.tab !== 'ly') showTab(opts.tab); // opened from a tab-like pill (the playing song's card)

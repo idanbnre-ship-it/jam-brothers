@@ -908,3 +908,10 @@ body[data-tab="jam"] #btn-settings { display: none; }
 @media (prefers-reduced-motion: reduce) { .jb-l, .jb-g { animation: none !important; } }
 /* media "הכל": one section per kind, "עוד" at the end of its title row */
 .mg-h .mg-more { margin-inline-start: auto; align-self: center; border: 0; background: none; font: inherit; font-size: var(--fs-small); font-weight: 700; cursor: pointer; }
+
+/* song sheet: every tab sits on the same card as the words, and the dots under it show which of the three is open
+   (a sideways swipe on the card moves between them) */
+.song-modal .sm-pane:is([data-pane="ma"], [data-pane="rc"]) { background: rgb(var(--c-over) / .07); border-radius: 26px; margin-top: 16px; }
+.song-modal .sm-pane:is([data-pane="ma"], [data-pane="rc"]) > .sm-card { padding: 16px 20px 24px; margin: 0; }
+.song-modal .sm-pane.on { touch-action: pan-y; }
+.song-modal .sm-pager { margin: 10px 0 0; }
