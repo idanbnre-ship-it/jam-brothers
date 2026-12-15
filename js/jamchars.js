@@ -1,6 +1,6 @@
 // The two of us, alive: a 2D layer rig of assets/characters.png (converted from JamBrothersCharacters.tsx).
 // The picture is shared on a canvas between four transparent layers – the singer, his mic arm, the guitarist and
-// his strumming hand – each moved by its own CSS animation (stage.css: .jb-rig), so it stays sharp on any ground.
+// his strumming hand – moved by CSS animations (stage.css: .jb-rig), so it stays sharp on any ground. The hand on the guitar stays still.
 //   mountCharacters(el, { src, size, mode: 'jamming' | 'idle' | 'entrance', loop, className })
 // size: width in px (null = let CSS size it, e.g. by height). loop: false plays a few beats and settles back.
 const cache = new Map(); // src -> Promise<{ layers, ratio }>
@@ -80,7 +80,7 @@ export function mountCharacters(el, { src = 'assets/characters.png', size = 280,
   el.appendChild(rig);
   cut(src).then(({ layers, ratio }) => {
     rig.style.aspectRatio = String(ratio);
-    // each hand rides on its own body's groove and adds its own move on top
+    // each hand rides on its own body's groove; the mic arm adds its own move on top (the strumming hand stays still: it looked broken)
     const im = (k) => `<img class="jb-l jb-${k}" src="${layers[k]}" alt="">`;
     rig.innerHTML = `<div class="jb-g jb-gl">${im('left')}${im('mic')}</div><div class="jb-g jb-gr">${im('right')}${im('strum')}</div>`;
   }).catch((e) => { console.warn(e); rig.innerHTML = `<img class="jb-l" src="${src}" alt="">`; rig.style.aspectRatio = '747 / 549'; });
