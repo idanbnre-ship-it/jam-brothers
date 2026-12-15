@@ -64,6 +64,14 @@ Where we left off (state, recent work, how we work): @HANDOFF.md — keep it cur
   (collection `swaps`, one doc per decision), shows as a bar at the top of the page with ✕ per item, and
   **"הטמע את התור עכשיו"** sends all queued swaps to Claude at once. A queued card reads "✓ בתור ההחלפות · הסר".
 
+## Sketches use the real latest app
+- A sketch (artifact) must show the app **as it is now, in the latest version**: never redraw the top bar, tab bar, hero, cards or
+  icons from memory, from an old screenshot or from an earlier sketch. A mock that differs from the app confuses me.
+- Build the mock on the app's real markup and styles: `scripts/serve-local.sh`, then `node scripts/sketch-real.js <outdir>` writes
+  `real.json` (the app's own CSS scoped to a shadow root + the rendered home screen). Re-run it before every new sketch (and after every deploy),
+  publish it beside `index.html`, and draw only the part being proposed on top of it. For another screen, capture that screen the same way.
+- If something on a mock can't come from the real app (sample covers, sample songs), say so in the sketch's footer.
+
 ## Colours
 - Every colour in `styles.css` goes through a role token from `:root` (`var(--accent)`, `rgb(var(--c-over) / .12)`).
   The roles and how to write each kind are in `DESIGN.md`. Need a colour no token covers? Add a role token first.
