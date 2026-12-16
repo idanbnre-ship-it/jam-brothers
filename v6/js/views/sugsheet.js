@@ -13,7 +13,7 @@ export async function openSuggestionGallery(sug, { isNew, onDone }) {
   await openGallery({
     source: {
       rows: sug.map((song) => ({ song })), title: 'שירים בשבילכם', count: 'נוספו', tray: 'נוספו', out: 'מהשירים שלנו',
-      yes: 'לשירים שלנו ✓', no: 'לא בשבילנו ✕', empty: 'סיימתם לעבור על השירים להיום 🎉 מחר יהיו חדשים',
+      yes: 'לשירים שלנו ✓', no: 'לא בשבילנו ✕', empty: 'סיימתם לעבור על השירים להיום 🎉 "עוד הצעות" מחכה בבית ובמסך השירים',
       filters: both ? [['all', 'הכול'], ['he', 'עברית'], ['en', 'לועזית']] : [['all', 'הכול']],
       filter: (rows, k) => (k === 'all' ? rows : rows.filter((r) => heOf(r) === (k === 'he'))),
       sub: (r) => `<span>✨ ${esc(r.song.why || '')}</span>`,
