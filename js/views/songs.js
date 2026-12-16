@@ -102,10 +102,16 @@ export async function renderSongs(el, _p, query) {
     const show = (sugNow.length || fin) && view.filter === 'all' && !view.q.trim() && off !== sugDay();
     const off_ = '<button type="button" class="x" data-sugoff aria-label="לא עכשיו, הסתר להיום">✕</button>';
     h.innerHTML = !show ? '' : fin
-      ? `<div class="sug-row"><span class="sug-row-go"><span class="grow">סיימתם לעבור על השירים להיום 🎉 מחר יהיו חדשים</span></span>${off_}</div>`
+      ? `<div class="sug-row"><button type="button" class="sug-row-go" data-sugmore><span class="grow">סיימתם לעבור על השירים להיום 🎉</span><b>עוד הצעות ←</b></button>${off_}</div>`
       : `<div class="sug-row"><button type="button" class="sug-row-go" data-sugopen><span class="sug-stk" aria-hidden="true">${sugNow.slice(0, 3).map((x) => songArt(x, 'sug-art')).join('')}</span><span class="grow">${sugNow.length} שירים שאולי תאהבו לנגן</span><b>גלה ←</b></button>${off_}</div>`;
     if (!show) return;
     h.querySelector('[data-sugopen]')?.addEventListener('click', () => openSuggestions(sugNow));
+    h.querySelector('[data-sugmore]')?.addEventListener('click', async () => { // today's 15 are done: 15 more
+      toast('מחפשים עוד שירים בשבילכם…');
+      const m = await import('../suggest.js'); sugNow = await m.moreSuggestions().catch(() => []); sugFinished = m.dayInfo.finished;
+      if (!sugNow.length) { toast('אין עוד הצעות כרגע. ננסה שוב מאוחר יותר'); return; }
+      drawSugRow(); openSuggestions(sugNow);
+    });
     h.querySelector('[data-sugoff]').onclick = () => { try { localStorage.setItem(K('sugRowOff'), sugDay()); } catch (e) { /* this time only */ } h.innerHTML = ''; };
   }
   function drawList() {

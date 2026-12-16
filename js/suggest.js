@@ -5,7 +5,7 @@
 import * as db from './db.js';
 import { computeStats, itunes, songKey, cleanTitle, isHebrew } from './store.js';
 
-const CACHE = 'sug:list', NO = 'sug:no', DAY = 864e5, ARTISTS = 8, MAX = 40;
+const CACHE = 'sug:list', NO = 'sug:no', DAY = 864e5, ARTISTS = 8, MAX = 40, BATCH = 15;
 const norm = (s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // "Song - Remastered 2009", "Song (Live)" → the song itself
 const baseTitle = (t) => cleanTitle(t).replace(/\s+-\s+.*$/, '').trim();
@@ -29,7 +29,7 @@ async function tasteArtists() {
 
 const why = (a) => (a.n > 1 ? `יש לכם ${a.n} שירים של ${a.artist}` : `עוד מ-${a.artist}`);
 
-async function build() {
+async function build(max = MAX) {
   const artists = (await tasteArtists()).slice(0, ARTISTS);
   if (!artists.length) return [];
   const have = new Set((await db.getAll('songs')).map(keyOf));
@@ -48,7 +48,7 @@ async function build() {
   }));
   // take turns between the artists (most loved first), so it isn't all one band
   const out = [];
-  for (let i = 0; out.length < MAX && per.some((l) => l[i]); i++) for (const l of per) if (l[i] && out.length < MAX) out.push(l[i]);
+  for (let i = 0; out.length < max && per.some((l) => l[i]); i++) for (const l of per) if (l[i] && out.length < max) out.push(l[i]);
   return out;
 }
 
@@ -57,8 +57,8 @@ const DAY_KEY = 'sug:day';
 export let dayInfo = { n: 0, finished: false }; // today's quota: how many were offered, and whether all were gone through
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
-/** exploration, a little each day: a random 5–20 of the suggestions are offered per day; when all were gone through
- *  (added or ✕) nothing is offered until tomorrow, and `dayInfo.finished` says so */
+/** exploration, a little each day: a batch of 15 suggestions is offered per day; when all were gone through
+ *  (added or ✕) nothing is offered until "עוד הצעות" or tomorrow, and `dayInfo.finished` says so */
 async function daily(full) {
   const have = new Set((await db.getAll('songs')).filter((x) => !x.removed).map(keyOf));
   const no = new Set(await db.kvGet(NO, []));
@@ -66,7 +66,7 @@ async function daily(full) {
   let rec = await db.kvGet(DAY_KEY, null);
   if (!rec || rec.day !== today()) { // a new day: a new random number
     if (!full.length) { dayInfo = { n: 0, finished: false }; return []; }
-    const n = 5 + Math.floor(Math.random() * 16);
+    const n = Math.min(BATCH, full.length);
     rec = { day: today(), n, ids: full.slice(0, n).map((x) => x.id) };
     await db.kvSet(DAY_KEY, rec);
   }
@@ -93,6 +93,23 @@ export async function suggestions() {
   const have = new Set((await db.getAll('songs')).filter((s) => !s.removed).map(keyOf));
   const no = new Set(await db.kvGet(NO, []));
   return daily(c.list.filter((s) => !have.has(keyOf(s)) && !no.has(keyOf(s))));
+}
+
+/** "עוד הצעות": 15 more for today, from the rest of the list (searched again when it runs low). Returns today's offer. */
+export async function moreSuggestions() {
+  const have = new Set((await db.getAll('songs')).filter((x) => !x.removed).map(keyOf));
+  const no = new Set(await db.kvGet(NO, []));
+  const free = (list) => list.filter((x) => !have.has(keyOf(x)) && !no.has(keyOf(x)));
+  const rec = (await db.kvGet(DAY_KEY, null)) || { day: today(), n: 0, ids: [] };
+  const c = await db.kvGet(CACHE);
+  let fresh = free(c?.list || []).filter((x) => !rec.ids.includes(x.id));
+  if (fresh.length < BATCH && navigator.onLine) { // the cached list ran low: a wider search over the same taste
+    const list = await build(MAX * 3).catch(() => []);
+    if (list.length) { await db.kvSet(CACHE, { at: Date.now(), list }); fresh = free(list).filter((x) => !rec.ids.includes(x.id)); }
+  }
+  const add = fresh.slice(0, BATCH);
+  if (add.length) await db.kvSet(DAY_KEY, { day: today(), n: rec.n + add.length, ids: [...rec.ids, ...add.map((x) => x.id)] });
+  return suggestions();
 }
 
 /** ✕ "לא בשבילנו": not offered again (and back, on undo) */
