@@ -1078,8 +1078,12 @@ button.st-tile { cursor: pointer; }
 .td-chk .hi { width: 14px; height: 14px; opacity: 0; transition: opacity .3s; }
 .nw-row.done .td-chk { background: var(--good); border-color: var(--good); color: var(--bg); }
 .nw-row.done .td-chk .hi { opacity: 1; }
-.nw-row.done .nw-ic, .nw-row.done .grow { opacity: .55; }
+.nw-row.done .nw-ic { opacity: .55; }
 .nw-row.done b { text-decoration: line-through; }
 .bk-opt { margin: 0 0 10px; }
 .bk-opt h3 { margin: 0 0 6px; font-size: var(--fs-lead); }
 .bk-opt p { margin: 0 0 10px; }
+/* a finished to-do row: icon and title are dimmed, the success line stays green like the tick */
+.nw-row.done .grow { opacity: 1; }
+.nw-row.done .grow b { opacity: .55; }
+.nw-row.done small.ok { color: var(--good); font-weight: 700; }
