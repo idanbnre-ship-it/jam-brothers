@@ -1,11 +1,32 @@
 // ✅ Home: "מה כדאי לעשות עכשיו" – a checklist of three tasks under the main card, in a fixed order of importance:
 //   1. גיבוי (tag "חשוב", red icon) → a sheet that explains the two kinds of backup file and saves one
-//   2. הוסיפו שירים חדשים → the suggestions gallery (batches of 15) · 3. השלימו אקורדים → quick fill over loved songs
+//   2. הוסיפו שירים חדשים → the suggestions gallery (batches of 15) · 3. השלימו אקורדים → quick fill over today's batch
+// Chords are a daily batch too: 5 songs with words but no chords (5 stars first, then the rest, a different draw each day);
+// the task is done once at least one of them got chords.
 // Each row has a circle: a finished task is ticked and dimmed, and the bar on top fills as "N מתוך 3" grows.
+import * as db from './db.js';
 import { esc, refresh, toast, modal } from './ui.js';
 import { ic } from './icons.js';
 import { needsBackup, backupNow } from './backup.js';
 import { hasChordsIn, playText } from './sheet.js';
+
+const CH_KEY = 'chords:day', CH_BATCH = 5;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** today's chords batch: [{ day, ids, prev, done }] kept in the db; a new day draws again, 5 stars first, and skips yesterday's songs while others are left */
+async function chordsDay(pool, st) {
+  let rec = await db.kvGet(CH_KEY, null);
+  const have = new Set(pool.map((x) => x.id));
+  if (!rec || rec.day !== today()) {
+    const prev = rec?.ids || [];
+    const tier = (x) => (x.rating === 5 ? 0 : x.rating === 4 ? 1 : 2);
+    const order = (list) => shuffle([...list]).sort((a, b) => tier(a) - tier(b));
+    const fresh = order(pool.filter((x) => !prev.includes(x.id))), again = order(pool.filter((x) => prev.includes(x.id)));
+    rec = { day: today(), ids: [...fresh, ...again].slice(0, CH_BATCH).map((x) => x.id), prev, done: false };
+    if (rec.ids.length) await db.kvSet(CH_KEY, rec);
+  } else if (!rec.done && rec.ids.some((id) => st.per.get(id)?.song && !st.per.get(id).song.removed && !have.has(id))) rec.done = true; // one of them got chords (it left the pool)
+  return rec;
+}
 
 const TASKS = {
   backup: { icon: 'cloud', title: 'גיבוי', warn: true, tag: 'חשוב' },
@@ -53,15 +74,17 @@ export async function mountNews(sec, st, picks) {
   const box = sec.querySelector('[data-nw-list]'), bar = sec.querySelector('[data-nw-bar]'), cnt = sec.querySelector('[data-nw-cnt]');
   const alive = () => sec.isConnected;
 
-  // loved songs (picked for home, or 5 stars) that have words but no chords yet
-  const loved = st.rows.map((r) => r.song).filter((s) => !s.removed && (picks.includes(s.id) || s.rating === 5));
-  const noChords = loved.filter((s) => String(s.sheet || '').trim() && !hasChordsIn(playText(s)));
+  // songs with words but no chords: the pool for today's batch of 5
+  const pool = st.rows.map((r) => r.song).filter((x) => !x.removed && String(x.sheet || '').trim() && !hasChordsIn(playText(x)));
+  const rec = await chordsDay(pool, st);
+  const batch = rec.ids.map((id) => st.per.get(id)?.song).filter((x) => x && !x.removed);
+  const chordsDone = !pool.length || !batch.length || rec.done;
   let sug = [], sugDone = false, sugKnown = false, S = null;
-  const state = { backup: !needsBackup(), chords: !noChords.length };
+  const state = { backup: !needsBackup(), chords: chordsDone };
   const subs = {
     backup: () => (state.backup ? 'הכול מגובה ✓' : 'יש שינויים שטרם גובו. שומרים עותק בקבצים'),
     sug: () => (!sugKnown ? 'מחפשים שירים לפי הטעם שלכם…' : sug.length ? `${sug.length} שירים להיום, לפי הטעם שלכם` : sugDone ? 'סיימתם לעבור על השירים להיום 🎉 הקישו לעוד הצעות' : 'אין המלצות כרגע, ננסה שוב מחר'),
-    chords: () => (state.chords ? 'לכל השירים האהובים יש אקורדים ✓' : `${noChords.length} ${noChords.length === 1 ? 'שיר אהוב בלי' : 'שירים אהובים בלי'} אקורדים`),
+    chords: () => (!pool.length ? 'לכל השירים יש אקורדים ✓' : state.chords ? 'השלמתם אקורדים להיום ✓ מחר יוגרלו שירים אחרים' : `${batch.length} שירים להיום · אקורדים לשיר אחד לפחות`),
   };
   const draw = () => {
     state.sug = sugKnown && !sug.length;
@@ -91,9 +114,9 @@ export async function mountNews(sec, st, picks) {
       const { openSuggestionGallery } = await import('./views/sugsheet.js');
       await openSuggestionGallery(sug, { isNew: (id) => !st.per.get(id) || st.per.get(id).song.removed, onDone: (n) => { if (n) toast(n === 1 ? 'שיר אחד נוסף ✓' : `${n} שירים נוספו ✓`); refresh(); } });
     } else if (k === 'chords') {
-      if (state.chords) { toast('לכל השירים האהובים יש כבר אקורדים ✓'); return; }
+      if (state.chords) { toast(pool.length ? 'השלמתם אקורדים להיום ✓ מחר יוגרלו שירים אחרים' : 'לכל השירים יש כבר אקורדים ✓'); return; }
       const { quickFill } = await import('./views/quickfill.js');
-      quickFill(noChords, (n) => { if (n) refresh(); });
+      quickFill(batch, async (n) => { if (n) { rec.done = true; await db.kvSet(CH_KEY, rec); refresh(); } });
     }
   };
 }
