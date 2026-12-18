@@ -6,7 +6,6 @@ import { esc, songArt, fmtDate, daysAgo, agoText, refresh, songSearch, toast } f
 import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { recRow, mountRecs, baseName } from '../recplayer.js';
-import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 import { getY, setY } from '../scroller.js';
 import { ic } from '../icons.js';
@@ -51,8 +50,6 @@ export async function renderHome(el) {
     <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
     ${t.sessions ? `<small class="hb-line"><span data-cu="${t.sessions}">${t.sessions}</span> ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · <span data-cu="${t.plays}">${t.plays}</span> שירים · <span data-cu="${t.recordings}">${t.recordings}</span> ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
-  <div data-backup-banner></div>
-
   ${newsHTML()}
 
   <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span><a class="top-all pk-ed" data-pk-edit role="button" tabindex="0"${picked.length ? '' : ' hidden'}>ערוך</a></div>
@@ -86,7 +83,6 @@ export async function renderHome(el) {
     ${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
       : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>`;
 
-  mountBackupBanner(el.querySelector('[data-backup-banner]'));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the hero's numbers run up from 0 the first time home opens in a visit
   let firstVisit = false; try { firstVisit = !sessionStorage.getItem('homeCU'); sessionStorage.setItem('homeCU', '1'); } catch { /* */ }
