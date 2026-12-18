@@ -1089,7 +1089,11 @@ button.st-tile { cursor: pointer; }
 .nw-row.done small.ok { color: var(--good); font-weight: 700; }
 
 .home-fold .tp-hd .tl-chv { margin-inline-start: 8px; }
+.home-fold:not(.home-toplist) .tp-hd .tl-chv { margin-inline-start: auto; }
+.home-news .tp-hd .td-sub { margin-inline-end: 8px; }
+.home-lastjam .tp-hd .top-all { margin-inline-start: 4px; }
 .home-lastjam .lj-card { background: var(--s-surface); border-radius: 20px; padding: 12px; }
 .home-lastjam .lj-card .hp-strip { margin-inline: 0; padding-inline: 0; }
 .home-lastjam .lj-sub:first-child, .home-lastjam .tl-body > div > .lj-sub:first-child { margin-top: 0; }
 .home-lastjam > .tp-hd b, .home-lastjam > .tp-hd .pk-cnt { white-space: nowrap; }
+.home-news.home-fold .tp-hd .tl-chv { margin-inline-start: 0; }

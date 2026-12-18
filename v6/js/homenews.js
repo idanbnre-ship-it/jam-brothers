@@ -7,6 +7,7 @@
 import * as db from './db.js';
 import { esc, refresh, toast, modal } from './ui.js';
 import { ic } from './icons.js';
+import { K } from './config.js';
 import { needsBackup, backupNow } from './backup.js';
 import { hasChordsIn, playText } from './sheet.js';
 
@@ -36,8 +37,10 @@ const TASKS = {
 const row = (k, done, sub, ok = false) => { const t = TASKS[k];
   return `<button type="button" class="nw-row${done ? ' done' : ''}" data-nw="${k}"><span class="nw-ic${t.warn ? ' warn' : ''}">${ic(t.icon)}</span><span class="grow"><b>${esc(t.title)}${t.tag && !done ? `<span class="nw-tag">${esc(t.tag)}</span>` : ''}</b><small${ok ? ' class="ok"' : ''}>${esc(sub)}</small></span><span class="td-chk" aria-label="${done ? 'הושלם' : 'מחכה'}">${ic('tick-02')}</span><span class="nw-go" aria-hidden="true">←</span></button>`; };
 
+const nwOpen = () => { try { return localStorage.getItem(K('homeFold:news')) !== '0'; } catch { return true; } };
+
 export function newsHTML() {
-  return `<section class="home-news" data-news><div class="tp-hd"><b>מה כדאי לעשות עכשיו</b><span class="td-sub" data-nw-cnt></span></div><div class="td-prog"><i data-nw-bar></i></div><div class="nw-list" data-nw-list></div></section>`;
+  return `<section class="home-news home-fold${nwOpen() ? '' : ' closed'}" data-news><div class="tp-hd"><b>המלצות נוספות</b><span class="td-sub" data-nw-cnt></span><button type="button" class="tl-chv" data-fold="news" aria-expanded="${nwOpen()}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div><div class="tl-body"><div><div class="td-prog"><i data-nw-bar></i></div><div class="nw-list" data-nw-list></div></div></div></section>`;
 }
 
 /** the sheet behind the backup row: what each kind of backup file holds, and a button for each */
