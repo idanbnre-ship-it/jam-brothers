@@ -1069,3 +1069,17 @@ button.st-tile { cursor: pointer; }
 .home-lastjam .lj-sub { margin-top: 16px; }
 .home-lastjam .lj-sub b { font-size: var(--fs-small); color: var(--s-dim); font-weight: 700; }
 .home-lastjam .hp-strip .mt img { object-fit: cover; }
+
+/* home: the to-do list as a checklist with progress */
+.home-news .tp-hd .td-sub { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); font-weight: 700; }
+.td-prog { height: 6px; border-radius: 3px; background: rgb(var(--c-over) / .12); margin: 2px 0 12px; overflow: hidden; }
+.td-prog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .7s cubic-bezier(.3, .7, .2, 1); }
+.td-chk { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgb(var(--c-over) / .3); flex: none; display: grid; place-items: center; transition: background .3s, border-color .3s; }
+.td-chk .hi { width: 14px; height: 14px; opacity: 0; transition: opacity .3s; }
+.nw-row.done .td-chk { background: var(--good); border-color: var(--good); color: var(--bg); }
+.nw-row.done .td-chk .hi { opacity: 1; }
+.nw-row.done .nw-ic, .nw-row.done .grow { opacity: .55; }
+.nw-row.done b { text-decoration: line-through; }
+.bk-opt { margin: 0 0 10px; }
+.bk-opt h3 { margin: 0 0 6px; font-size: var(--fs-lead); }
+.bk-opt p { margin: 0 0 10px; }
