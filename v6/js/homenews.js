@@ -1,71 +1,59 @@
-// 🔔 Home: "חדשות ועדכונים" – one list of action rows under the main card. An orange dot marks what is new.
-//   מילים שנוספו → the lyrics banner's sheet · המלצות להוספה → the suggestions gallery ·
-//   אקורדים לשירים אהובים → quick fill over loved songs that have words but no chords · עדכון → the "מה חדש" page
+// ✅ Home: "מה כדאי לעשות עכשיו" – one list of action rows under the main card, in a fixed order of importance:
+//   1. גיבוי (tag "חשוב", red icon) → the app's own backup · 2. הוסיפו שירים חדשים → the suggestions gallery (batches of 15) ·
+//   3. השלימו אקורדים → quick fill over loved songs that have words but no chords.
+// An orange dot marks what is waiting. A row with nothing to do is not shown, and with no rows the whole section is hidden.
 import { esc, refresh, toast } from './ui.js';
 import { ic } from './icons.js';
-import { K, BUILD } from './config.js';
+import { needsBackup, backupNow } from './backup.js';
 import { hasChordsIn, playText } from './sheet.js';
 
-const ls = {
-  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* this time only */ } },
-};
-const SUG_SEEN = K('homeSugSeen'), NEWS_SEEN = K('homeNewsSeen');
-const sigOf = (list) => list.slice(0, 5).map((x) => x.id || x.title).join('|');
-
-const row = (key, icon, title, sub, dot) => `<button type="button" class="nw-row" data-nw="${key}"><span class="nw-ic">${ic(icon)}</span><span class="grow"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${dot ? '<i class="nw-dot" aria-label="חדש"></i>' : ''}<span class="nw-go" aria-hidden="true">←</span></button>`;
+const row = (key, icon, title, sub, { warn = false, tag = '' } = {}) => `<button type="button" class="nw-row" data-nw="${key}"><span class="nw-ic${warn ? ' warn' : ''}">${ic(icon)}</span><span class="grow"><b>${esc(title)}${tag ? `<span class="nw-tag">${esc(tag)}</span>` : ''}</b><small>${esc(sub)}</small></span><i class="nw-dot" aria-label="מחכה"></i><span class="nw-go" aria-hidden="true">←</span></button>`;
 
 export function newsHTML() {
-  return `<section class="home-news" data-news><div class="tp-hd"><b>חדשות ועדכונים</b></div><div class="nw-list" data-nw-list></div></section>`;
+  return `<section class="home-news" data-news hidden><div class="tp-hd"><b>מה כדאי לעשות עכשיו</b></div><div class="nw-list" data-nw-list></div></section>`;
 }
 
-/** fills the list: the update row at once, the others as their data arrives (only rows with something to do show) */
+/** fills the list: backup and chords at once, the suggestions when they arrive (their search can take a moment) */
 export async function mountNews(sec, st, picks) {
   if (!sec) return;
   const box = sec.querySelector('[data-nw-list]'), rows = {};
-  const draw = () => { box.innerHTML = ['lyrics', 'sug', 'chords', 'upd'].map((k) => rows[k] || '').join(''); };
-  const newsDot = ls.get(NEWS_SEEN) !== BUILD;
-  rows.upd = row('upd', 'sparkles', 'עדכון האפליקציה', `מה חדש ב${BUILD}`, newsDot);
-  draw();
+  const draw = () => { box.innerHTML = ['backup', 'sug', 'chords'].map((k) => rows[k] || '').join(''); sec.hidden = !box.children.length; };
   const alive = () => sec.isConnected;
+
+  if (needsBackup()) rows.backup = row('backup', 'cloud', 'גיבוי', 'יש שינויים שטרם גובו. שומרים עותק בקבצים', { warn: true, tag: 'חשוב' });
 
   // loved songs (picked for home, or 5 stars) that have words but no chords yet
   const loved = st.rows.map((r) => r.song).filter((s) => !s.removed && (picks.includes(s.id) || s.rating === 5));
   const noChords = loved.filter((s) => String(s.sheet || '').trim() && !hasChordsIn(playText(s)));
-  if (noChords.length) { rows.chords = row('chords', 'guitar', 'אקורדים לשירים אהובים', `${noChords.length} ${noChords.length === 1 ? 'שיר אהוב בלי' : 'שירים אהובים בלי'} אקורדים`, false); draw(); }
-
-  // the suggestions row is always there: "looking…" while they load, and a short note if there are none right now
-  rows.sug = row('sug', 'music-note-03', 'המלצות להוספה', 'מחפשים שירים לפי הטעם שלכם…', false); draw();
-  const A = await import('./autolyrics.js');
-  const found = await A.recentFound().catch(() => []);
-  const fresh = found.filter((r) => r.at > A.foundSeen());
-  if (alive() && found.length) { rows.lyrics = row('lyrics', 'note-edit', 'מילים שנוספו', fresh.length ? `${fresh.length} ${fresh.length === 1 ? 'שיר קיבל' : 'שירים קיבלו'} מילים` : 'מילים שנמצאו לאחרונה', fresh.length > 0); draw(); }
+  if (noChords.length) rows.chords = row('chords', 'guitar', 'השלימו אקורדים', `${noChords.length} ${noChords.length === 1 ? 'שיר אהוב בלי' : 'שירים אהובים בלי'} אקורדים`);
+  draw();
 
   let sug = [];
   const S = await import('./suggest.js');
   sug = await S.suggestions().catch(() => []);
-  if (alive()) { rows.sug = row('sug', 'music-note-03', 'המלצות להוספה', sug.length ? `${sug.length} שירים להיום, שאולי תאהבו לנגן` : S.dayInfo.finished ? 'סיימתם לעבור על השירים להיום 🎉 הקישו לעוד הצעות' : 'אין המלצות כרגע, ננסה שוב מחר', sug.length > 0 && ls.get(SUG_SEEN) !== sigOf(sug)); draw(); }
+  if (alive() && (sug.length || S.dayInfo.finished)) {
+    rows.sug = row('sug', 'music-note-03', 'הוסיפו שירים חדשים', sug.length ? `${sug.length} שירים להיום, לפי הטעם שלכם` : 'סיימתם לעבור על השירים להיום 🎉 הקישו לעוד הצעות');
+    draw();
+  }
 
   sec.onclick = async (e) => {
     const r = e.target.closest('[data-nw]'); if (!r) return;
-    const k = r.dataset.nw, dot = r.querySelector('.nw-dot');
-    if (k === 'lyrics') { dot?.remove(); A.hideFound(); A.showFound(); }
-    else if (k === 'sug') {
-      if (!sug.length && S.dayInfo.finished) { // all of today's batch is done: "עוד הצעות" brings 15 more
+    const k = r.dataset.nw;
+    if (k === 'backup') {
+      if (r.dataset.busy) return; r.dataset.busy = '1';
+      try { const res = await backupNow(true); if (res.done) { toast('הגיבוי נשמר ✅'); delete rows.backup; draw(); } }
+      catch (err) { toast('שגיאה בגיבוי: ' + err.message); }
+      delete r.dataset.busy;
+    } else if (k === 'sug') {
+      if (!sug.length) { // all of today's batch is done: "עוד הצעות" brings 15 more
         toast('מחפשים עוד שירים בשבילכם…'); sug = await S.moreSuggestions().catch(() => []);
         if (!sug.length) { toast('אין עוד הצעות כרגע. ננסה שוב מאוחר יותר'); return; }
       }
-      if (!sug.length) { toast('אין המלצות כרגע. ננסה שוב מחר'); return; }
-      ls.set(SUG_SEEN, sigOf(sug)); dot?.remove();
       const { openSuggestionGallery } = await import('./views/sugsheet.js');
       await openSuggestionGallery(sug, { isNew: (id) => !st.per.get(id) || st.per.get(id).song.removed, onDone: (n) => { if (n) toast(n === 1 ? 'שיר אחד נוסף ✓' : `${n} שירים נוספו ✓`); refresh(); } });
     } else if (k === 'chords') {
       const { quickFill } = await import('./views/quickfill.js');
       quickFill(noChords, (n) => { if (n) refresh(); });
-    } else if (k === 'upd') {
-      ls.set(NEWS_SEEN, BUILD); dot?.remove();
-      const { openWelcome } = await import('./welcome.js');
-      openWelcome('news');
     }
   };
 }

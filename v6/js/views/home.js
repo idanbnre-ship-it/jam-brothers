@@ -6,7 +6,6 @@ import { esc, songArt, fmtDate, daysAgo, agoText, refresh, songSearch, toast } f
 import { streakWeeks } from '../celebrate.js';
 import { openSong } from './song.js';
 import { recRow, mountRecs, baseName } from '../recplayer.js';
-import { mountBackupBanner } from './backup-banner.js';
 import { loadAllMedia, jamLabels, isVisual, tile, wireTiles, openViewer } from '../media.js';
 import { getY, setY } from '../scroller.js';
 import { ic } from '../icons.js';
@@ -35,13 +34,16 @@ export async function renderHome(el) {
   const streak = Math.max(streakWeeks(dates, new Date().toISOString().slice(0, 10)), streakWeeks(dates, wk.toISOString().slice(0, 10)));
 
   const top = st.rows.filter((r) => r.plays).sort((a, b) => b.plays - a.plays || (b.song.rating || 0) - (a.song.rating || 0)).slice(0, 10);
-  const five = st.rows.filter((r) => r.song.rating === 5).sort((a, b) => b.plays - a.plays || a.song.title.localeCompare(b.song.title, 'he')).slice(0, 10);
   // "הבחירות שלך": songs picked by hand for the home screen (ids in kv 'homePicks', in order, up to MAX_PICKS)
   const pickIds = (await db.kvGet('homePicks', [])).filter((id) => st.per.get(id)?.song && !st.per.get(id).song.removed);
   const picked = pickIds.map((id) => st.per.get(id).song);
   let tlOpen = true; try { tlOpen = localStorage.getItem(TL_KEY) !== '0'; } catch { /* */ }
-  const recs = st.recordings.filter((m) => m.blob).slice(0, 4);
-  const pics = await loadAllMedia(isVisual), PICS = 8;
+  // "מהג׳אם האחרון": the recordings and photos of the last jam; when it has none, the latest ones
+  const inLast = (m) => !!last && m.sessionId === last.id;
+  const allRecs = st.recordings.filter((m) => m.blob), allPics = await loadAllMedia(isVisual), PICS = 8;
+  const recsLast = allRecs.filter(inLast), picsLast = allPics.filter(inLast);
+  const recs = (recsLast.length ? recsLast : allRecs).slice(0, 4), pics = picsLast.length ? picsLast : allPics;
+  const fromLast = !!(recsLast.length || picsLast.length);
 
   el.innerHTML = `
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
@@ -51,8 +53,6 @@ export async function renderHome(el) {
     <b class="hb-title">${t.sessions ? 'מוכנים לעלות?' : 'מוכנים לג׳אם הראשון?'}</b>
     ${t.sessions ? `<small class="hb-line"><span data-cu="${t.sessions}">${t.sessions}</span> ${t.sessions === 1 ? 'ג׳אם' : 'ג׳אמים'} · <span data-cu="${t.plays}">${t.plays}</span> שירים · <span data-cu="${t.recordings}">${t.recordings}</span> ${t.recordings === 1 ? 'הקלטה' : 'הקלטות'}</small>` : '<small class="hb-line">מוסיפים כמה שירים ומתחילים</small>'}
     <a class="btn primary hb-go" href="#/jam">🎸 התחל ג׳אם</a></div>`}
-  <div data-backup-banner></div>
-
   ${newsHTML()}
 
   <section class="tp-strip home-top home-picks"><div class="tp-hd"><b>הבחירות שלך</b><span class="pk-cnt">${picked.length} מתוך ${MAX_PICKS}</span><a class="top-all pk-ed" data-pk-edit role="button" tabindex="0"${picked.length ? '' : ' hidden'}>ערוך</a></div>
@@ -68,25 +68,20 @@ export async function renderHome(el) {
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
-  ${statsHTML(st)}
-
-  ${five.length ? `<section class="tp-strip home-top home-five"><div class="tp-hd"><b>5 כוכבים</b><a class="top-all" href="#/songs?filter=r5">לכולם ←</a></div>
-    <div class="tp-row">${five.map((r, i) => `<button type="button" class="tp-tile" style="--i:${i}" data-song="${r.song.id}"><span class="tp-art">${songArt(r.song)}</span><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small></button>`).join('')}</div>
-  </section>` : ''}
-
-  <div class="card"><h2>🎙️ הקלטות אחרונות</h2>
+  <section class="tp-strip home-top home-lastjam"><div class="tp-hd"><b>${fromLast ? 'מהג׳אם האחרון' : 'הקלטות ותמונות אחרונות'}</b>${last ? `<span class="pk-cnt">${fmtDate(last.date, false)} · ${(last.entries || []).length} שירים</span>` : ''}</div>
     ${recs.length ? `<div class="home-recs" data-hrecs>${recs.map((m, i) => {
       const s = m.songId && st.per.get(m.songId)?.song;
       const u = URL.createObjectURL(m.blob); urls.push(u);
       return recRow(m, i, { url: u, title: s ? s.title : baseName(m), sub: fmtDate(sesDate.get(m.sessionId) || m.createdAt.slice(0, 10), false),
         lead: s ? `<span class="hr-art" data-song="${s.id}">${songArt(s, 'sm')}</span>` : '<span class="art sm">🎙️</span>' });
-    }).join('')}</div>` : '<p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
-  </div>
-  <div class="card home-pics"><h2>📸 מהג׳אמים<a class="top-all" href="#/media">לכל המדיה ←</a></h2>
+    }).join('')}</div>` : '<p class="muted small" style="margin:0 0 6px">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
+    <div class="tp-hd lj-sub"><b>תמונות</b><a class="top-all" href="#/media">לכל המדיה ←</a></div>
     ${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
-      : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>`;
+      : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}
+  </section>
 
-  mountBackupBanner(el.querySelector('[data-backup-banner]'));
+  ${statsHTML(st)}`;
+
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the hero's numbers run up from 0 the first time home opens in a visit
   let firstVisit = false; try { firstVisit = !sessionStorage.getItem('homeCU'); sessionStorage.setItem('homeCU', '1'); } catch { /* */ }
