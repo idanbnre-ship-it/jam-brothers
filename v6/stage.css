@@ -188,9 +188,9 @@ body::before { display: none; }
 /* "הכי מנוגנים": a list that folds, 5 songs a page, swipe sideways for the next 5 */
 .tl-chv { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgb(var(--c-over) / .1); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: transform .35s; }
 .tl-chv .hi, .tl-chv svg { width: 20px; height: 20px; }
-.home-toplist:not(.closed) .tl-chv { transform: rotate(180deg); }
+.home-fold:not(.closed) .tl-chv { transform: rotate(180deg); }
 .tl-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .4s cubic-bezier(.3, .7, .2, 1); }
-.home-toplist.closed .tl-body { grid-template-rows: 0fr; }
+.home-fold.closed > .tl-body { grid-template-rows: 0fr; }
 .tl-body > div { overflow: hidden; min-height: 0; }
 .tl-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .tl-pages::-webkit-scrollbar { display: none; }
@@ -1069,3 +1069,27 @@ button.st-tile { cursor: pointer; }
 .home-lastjam .lj-sub { margin-top: 16px; }
 .home-lastjam .lj-sub b { font-size: var(--fs-small); color: var(--s-dim); font-weight: 700; }
 .home-lastjam .hp-strip .mt img { object-fit: cover; }
+
+/* home: the to-do list as a checklist with progress */
+.home-news .tp-hd .td-sub { margin-inline-start: auto; color: var(--s-dim); font-size: var(--fs-caption); font-weight: 700; }
+.td-prog { height: 6px; border-radius: 3px; background: rgb(var(--c-over) / .12); margin: 2px 0 12px; overflow: hidden; }
+.td-prog i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .7s cubic-bezier(.3, .7, .2, 1); }
+.td-chk { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgb(var(--c-over) / .3); flex: none; display: grid; place-items: center; transition: background .3s, border-color .3s; }
+.td-chk .hi { width: 14px; height: 14px; opacity: 0; transition: opacity .3s; }
+.nw-row.done .td-chk { background: var(--good); border-color: var(--good); color: var(--bg); }
+.nw-row.done .td-chk .hi { opacity: 1; }
+.nw-row.done .nw-ic { opacity: .55; }
+.nw-row.done b { text-decoration: line-through; }
+.bk-opt { margin: 0 0 10px; }
+.bk-opt h3 { margin: 0 0 6px; font-size: var(--fs-lead); }
+.bk-opt p { margin: 0 0 10px; }
+/* a finished to-do row: icon and title are dimmed, the success line stays green like the tick */
+.nw-row.done .grow { opacity: 1; }
+.nw-row.done .grow b { opacity: .55; }
+.nw-row.done small.ok { color: var(--good); font-weight: 700; }
+
+.home-fold .tp-hd .tl-chv { margin-inline-start: 8px; }
+.home-lastjam .lj-card { background: var(--s-surface); border-radius: 20px; padding: 12px; }
+.home-lastjam .lj-card .hp-strip { margin-inline: 0; padding-inline: 0; }
+.home-lastjam .lj-sub:first-child, .home-lastjam .tl-body > div > .lj-sub:first-child { margin-top: 0; }
+.home-lastjam > .tp-hd b, .home-lastjam > .tp-hd .pk-cnt { white-space: nowrap; }

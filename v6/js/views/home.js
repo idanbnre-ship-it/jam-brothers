@@ -15,6 +15,7 @@ import { newsHTML, mountNews } from '../homenews.js';
 
 
 export const MAX_PICKS = 10;
+const foldOpen = (k) => { try { return localStorage.getItem(K('homeFold:' + k)) !== '0'; } catch { return true; } }; // a folded section stays folded
 const pkCell = (s) => `<button type="button" class="pkc" data-song="${s.id}" aria-label="${esc(s.title)}"><i class="xb" data-pk-rm="${s.id}" role="button" aria-label="הסרה מהבחירות">✕</i><span class="tp-art">${songArt(s)}</span></button>`;
 const PK_EMPTY = '<button type="button" class="pkc empty" data-pk-add aria-label="הוספת שיר לבחירות שלך"><span class="pk-slot">＋</span></button>';
 const TL_KEY = K('homeTopOpen'), TL_PAGE = 5; // "הכי מנוגנים": open or folded, 5 songs a page
@@ -43,8 +44,7 @@ export async function renderHome(el) {
   const allRecs = st.recordings.filter((m) => m.blob), allPics = await loadAllMedia(isVisual), PICS = 8;
   const recsLast = allRecs.filter(inLast), picsLast = allPics.filter(inLast);
   const recs = (recsLast.length ? recsLast : allRecs).slice(0, 4), pics = picsLast.length ? picsLast : allPics;
-  const fromLast = !!(recsLast.length || picsLast.length);
-
+  
   el.innerHTML = `
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
     <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
@@ -61,23 +61,26 @@ export async function renderHome(el) {
     <div class="pk-host" data-pk-search></div>
   </section>
 
-  <section class="tp-strip home-top home-toplist${tlOpen ? '' : ' closed'}"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a>
+  <section class="tp-strip home-top home-fold home-toplist${tlOpen ? '' : ' closed'}"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a>
     ${top.length ? `<button type="button" class="tl-chv" data-tl-toggle aria-expanded="${tlOpen}" aria-label="קיפול הרשימה">${ic('arrow-down-01')}</button>` : ''}</div>
     ${top.length ? `<div class="tl-body"><div><div class="tl-pages" data-tl-pages>${Array.from({ length: Math.ceil(top.length / TL_PAGE) }, (_, pg) => `<div class="tl-page">${top.slice(pg * TL_PAGE, pg * TL_PAGE + TL_PAGE).map((r, k) => `<button type="button" class="tl-row" data-song="${r.song.id}"><span class="tl-n">${pg * TL_PAGE + k + 1}</span>${songArt(r.song)}<span class="tl-t"><b>${esc(r.song.title)}</b><small>${esc(r.song.artist || '')}</small></span><span class="tl-p" dir="ltr">×${r.plays}</span></button>`).join('')}</div>`).join('')}</div>
       ${top.length > TL_PAGE ? `<div class="tl-dots" data-tl-dots>${Array.from({ length: Math.ceil(top.length / TL_PAGE) }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div></div>`
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
-  <section class="tp-strip home-top home-lastjam"><div class="tp-hd"><b>${fromLast ? 'מהג׳אם האחרון' : 'הקלטות ותמונות אחרונות'}</b>${last ? `<span class="pk-cnt">${fmtDate(last.date, false)} · ${(last.entries || []).length} שירים</span>` : ''}</div>
+  <section class="tp-strip home-top home-fold home-lastjam${foldOpen('lastjam') ? '' : ' closed'}"><div class="tp-hd"><b>מהג׳אמים האחרונים:</b>${last ? `<span class="pk-cnt">${fmtDate(last.date, false)} · ${(last.entries || []).length} שירים</span>` : ''}<button type="button" class="tl-chv" data-fold="lastjam" aria-expanded="${foldOpen('lastjam')}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div>
+    <div class="tl-body"><div>
+    <div class="tp-hd lj-sub"><b>הקלטות</b></div>
     ${recs.length ? `<div class="home-recs" data-hrecs>${recs.map((m, i) => {
       const s = m.songId && st.per.get(m.songId)?.song;
       const u = URL.createObjectURL(m.blob); urls.push(u);
       return recRow(m, i, { url: u, title: s ? s.title : baseName(m), sub: fmtDate(sesDate.get(m.sessionId) || m.createdAt.slice(0, 10), false),
         lead: s ? `<span class="hr-art" data-song="${s.id}">${songArt(s, 'sm')}</span>` : '<span class="art sm">🎙️</span>' });
-    }).join('')}</div>` : '<p class="muted small" style="margin:0 0 6px">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p>'}
+    }).join('')}</div>` : '<div class="lj-card"><p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p></div>'}
     <div class="tp-hd lj-sub"><b>תמונות</b><a class="top-all" href="#/media">לכל המדיה ←</a></div>
-    ${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
-      : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}
+    <div class="lj-card">${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
+      : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>
+    </div></div>
   </section>
 
   ${statsHTML(st)}`;
@@ -130,7 +133,14 @@ export async function renderHome(el) {
     const ed = e.target.closest('[data-pk-edit]');
     if (ed) { const on = !pkSec.classList.contains('pk-edit'); pkSetEdit(on); if (!on && pkDirty) { pkDirty = false; const y = getY(); await refresh(); setY(y); } return; }
     if (pkSec.classList.contains('pk-edit') && e.target.closest('.pkc:not(.empty)')) return; // editing: a tap on a cover doesn't open the song
-    const tg = e.target.closest('[data-tl-toggle]');
+    const tg = e.target.closest('[data-tl-toggle], [data-fold]');
+    if (tg) { // fold / unfold a home section; the choice is remembered
+      const sec = tg.closest('.home-fold, .home-toplist'), closed = sec.classList.toggle('closed'), key = tg.dataset.fold;
+      tg.setAttribute('aria-expanded', !closed);
+      try { localStorage.setItem(key ? K('homeFold:' + key) : TL_KEY, closed ? '0' : '1'); } catch { /* */ }
+      if (!closed) sec.dispatchEvent(new Event('fold-open'));
+      return;
+    }
     if (tg) { const sec = tg.closest('.home-toplist'), closed = sec.classList.toggle('closed'); tg.setAttribute('aria-expanded', !closed); try { localStorage.setItem(TL_KEY, closed ? '0' : '1'); } catch { /* */ } return; }
     if (e.target.closest('[data-pk-add]')) { pkInput.focus(); return; }
     const all = e.target.closest('.top-all');
