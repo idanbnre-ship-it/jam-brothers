@@ -1063,3 +1063,9 @@ button.st-tile { cursor: pointer; }
 .home-news[hidden] { display: none; }
 .nw-ic.warn { color: var(--coral); }
 .nw-tag { display: inline-block; font-size: var(--fs-caption); font-weight: 700; padding: 1px 8px; border-radius: 999px; background: rgb(var(--c-over) / .1); color: var(--coral); margin-inline-start: 8px; vertical-align: middle; }
+
+/* home: "מהג׳אם האחרון" – the recordings list and the photo strip in one section */
+.home-lastjam .tp-hd .pk-cnt { margin-inline-start: auto; }
+.home-lastjam .lj-sub { margin-top: 16px; }
+.home-lastjam .lj-sub b { font-size: var(--fs-small); color: var(--s-dim); font-weight: 700; }
+.home-lastjam .hp-strip .mt img { object-fit: cover; }
