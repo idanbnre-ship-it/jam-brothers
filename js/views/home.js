@@ -68,16 +68,19 @@ export async function renderHome(el) {
       : '<p class="muted small" style="margin:0">אחרי הג׳אם הראשון יופיעו כאן השירים שהכי ניגנתם.</p>'}
   </section>
 
-  <section class="tp-strip home-top home-fold home-lastjam${foldOpen('lastjam') ? '' : ' closed'}"><div class="tp-hd"><b>מהג׳אמים האחרונים:</b>${last ? `<span class="pk-cnt">${fmtDate(last.date, false)} · ${(last.entries || []).length} שירים</span>` : ''}<button type="button" class="tl-chv" data-fold="lastjam" aria-expanded="${foldOpen('lastjam')}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div>
+  <section class="tp-strip home-top home-fold home-lastjam${foldOpen('recs') ? '' : ' closed'}"><div class="tp-hd"><b>הקלטות</b><button type="button" class="tl-chv" data-fold="recs" aria-expanded="${foldOpen('recs')}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div>
     <div class="tl-body"><div>
-    <div class="tp-hd lj-sub"><b>הקלטות</b></div>
     ${recs.length ? `<div class="home-recs" data-hrecs>${recs.map((m, i) => {
       const s = m.songId && st.per.get(m.songId)?.song;
       const u = URL.createObjectURL(m.blob); urls.push(u);
       return recRow(m, i, { url: u, title: s ? s.title : baseName(m), sub: fmtDate(sesDate.get(m.sessionId) || m.createdAt.slice(0, 10), false),
         lead: s ? `<span class="hr-art" data-song="${s.id}">${songArt(s, 'sm')}</span>` : '<span class="art sm">🎙️</span>' });
     }).join('')}</div>` : '<div class="lj-card"><p class="muted small" style="margin:0">בזמן ג׳אם לוחצים 🎙️ ליד השיר שמנגנים, וההקלטה תופיע כאן.</p></div>'}
-    <div class="tp-hd lj-sub"><b>תמונות</b><a class="top-all" href="#/media">לכל המדיה ←</a></div>
+    </div></div>
+  </section>
+
+  <section class="tp-strip home-top home-fold home-lastjam${foldOpen('pics') ? '' : ' closed'}"><div class="tp-hd"><b>תמונות וסרטונים</b><a class="top-all" href="#/media">לכל המדיה ←</a><button type="button" class="tl-chv" data-fold="pics" aria-expanded="${foldOpen('pics')}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div>
+    <div class="tl-body"><div>
     <div class="lj-card">${pics.length ? `<div class="hp-strip" data-hpics>${pics.slice(0, PICS).map((m, i) => { const u = URL.createObjectURL(m.blob); urls.push(u); return tile(m, u, `data-pi="${i}" aria-label="פתיחה"`); }).join('')}${pics.length > PICS ? `<a class="mt more" href="#/media">עוד ${pics.length - PICS}</a>` : ''}</div>`
       : '<p class="muted small" style="margin:0">תמונות וסרטונים מהג׳אמים יופיעו כאן. מוסיפים אותם ב„לכל המדיה”.</p>'}</div>
     </div></div>
