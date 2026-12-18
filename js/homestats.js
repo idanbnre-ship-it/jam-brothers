@@ -4,6 +4,8 @@ import { esc, songArt } from './ui.js';
 import { artistPic } from './artists.js';
 import { genreFor } from './store.js';
 import { K } from './config.js';
+import { ic } from './icons.js';
+const foldOpen = () => { try { return localStorage.getItem(K('homeFold:stats')) !== '0'; } catch { return true; } };
 
 const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const C = 2 * Math.PI * 44;
@@ -53,7 +55,8 @@ export function statsHTML(st) {
   const mode = (() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })();
   const cur = MODES.some(([k]) => k === mode) ? mode : 'lang';
   const ts = d.topSong?.song;
-  return `<section class="tp-strip home-top home-stats" data-stats data-smode="${cur}"><div class="tp-hd"><b>הסטטיסטיקה שלכם</b></div>
+  return `<section class="tp-strip home-top home-fold home-stats${foldOpen() ? '' : ' closed'}" data-stats data-smode="${cur}"><div class="tp-hd"><b>הסטטיסטיקה שלכם</b><button type="button" class="tl-chv" data-fold="stats" aria-expanded="${foldOpen()}" aria-label="קיפול האזור">${ic('arrow-down-01')}</button></div>
+    <div class="tl-body"><div>
     <div class="st-nums">${n('c1', st.songs.length, 'שירים במאגר')}${n('c2', st.sessions.length, st.sessions.length === 1 ? 'ג׳אם נוגן' : 'ג׳אמים נוגנו')}${d.longest ? n('c3', d.longest, 'דקות בג׳אם הכי ארוך') : n('c3', d.plays, 'ניגונים בסך הכל')}</div>
     <div class="st-card"><div class="st-top"><b>מה ניגנו</b><span class="sm-dd" data-st-dd><button type="button" class="btn small" data-dd aria-haspopup="menu"><span data-st-label>${MODES.find(([k]) => k === cur)[1]}</span> <i class="sm-car">▾</i></button>
       <span class="sm-menu end" role="menu">${MODES.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-mode="${k}"><i class="sm-ck"></i>${l}</button>`).join('')}</span></span></div>
@@ -61,7 +64,8 @@ export function statsHTML(st) {
     <div class="st-two">
       <div class="st-tile"><span class="st-av" data-st-av="${esc(d.topArtist?.[0] || '')}">${esc([...(d.topArtist?.[0] || '?')][0])}</span><small>הזמר הכי מנוגן</small><b>${esc(d.topArtist?.[0] || '–')}</b><em>${d.topArtist?.[1] || 0} ניגונים</em></div>
       <button type="button" class="st-tile" data-song="${ts.id}">${songArt(ts, 'lg')}<small>השיר הכי מנוגן</small><b>${esc(ts.title)}</b><em>${d.topSong.plays} ניגונים</em></button>
-    </div></section>`;
+    </div>
+    </div></div></section>`;
 }
 
 /** wires the section: numbers and pie run when it scrolls into view, the menu changes the pie, tapping a slice shows its count */
@@ -87,8 +91,9 @@ export function mountStats(sec, st) {
     }
     if (my === gen) draw(true);
   };
+  let ready = false; // the section came into view; the run waits while it is folded
   const run = () => {
-    if (seen) return; seen = true; sec.classList.add('in');
+    if (seen || sec.classList.contains('closed')) return; seen = true; sec.classList.add('in');
     sec.querySelectorAll('.st-nums b').forEach((b, i) => {
       const to = +b.dataset.n; if (reduce()) { b.textContent = to; return; }
       const t0 = performance.now() + 250 + i * 160;
@@ -97,8 +102,9 @@ export function mountStats(sec, st) {
     });
     show();
   };
-  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); run(); } }, { threshold: 0.35 });
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); ready = true; run(); } }, { threshold: 0.35 });
   io.observe(sec);
+  sec.addEventListener('fold-open', () => { if (ready) run(); });
   // photo of the artist, when one is found (the letter stays otherwise)
   const av = sec.querySelector('[data-st-av]');
   if (av?.dataset.stAv) artistPic(av.dataset.stAv).then((url) => { if (!url || !av.isConnected) return; const img = new Image(); img.alt = ''; img.onload = () => { if (av.isConnected) av.replaceChildren(img); }; img.src = url; });
