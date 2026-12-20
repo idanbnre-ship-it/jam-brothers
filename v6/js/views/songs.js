@@ -12,10 +12,11 @@ import { setupSwipe, collapseRow } from '../swipe.js';
 import { artistPic } from '../artists.js';
 import { ic } from '../icons.js';
 import { nameStartsLike } from '../translit.js';
+import { hasChordsIn, playText } from '../sheet.js';
 
 const FILTERS = [
   ['all', 'הכל'], ['fav', '❤️ מועדפים'], ['r5', '★★★★★'], ['r4', '★4+'], ['r3', '★3+'], ['rec', '🎙️ הוקלטו'],
-  ['sheet', '📜 עם מילים'], ['he', '🇮🇱 עברית'], ['en', '🌍 לועזית'], ['new', '🌱 עוד לא ניגנו'],
+  ['sheet', '📜 עם מילים'], ['chords', '🎸 עם אקורדים'], ['nochords', '🚫 בלי אקורדים'], ['he', '🇮🇱 עברית'], ['en', '🌍 לועזית'], ['new', '🌱 עוד לא ניגנו'],
 ];
 const SORTS = [['plays', 'הכי מנוגנים'], ['rating', 'כוכבים'], ['recent', 'נוספו לאחרונה'], ['abc', 'א–ב']];
 const LS_KEY = K('songsView');
@@ -63,6 +64,8 @@ export async function renderSongs(el, _p, query) {
         case 'r3': return (s.rating || 0) >= 3;
         case 'rec': return r.recs > 0;
         case 'sheet': return !!(s.sheet || s.chords);
+        case 'chords': return hasChordsIn(playText(s));
+        case 'nochords': return !hasChordsIn(playText(s));
         case 'he': return s.lang === 'he';
         case 'en': return s.lang !== 'he';
         case 'new': return !r.plays;
