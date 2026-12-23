@@ -15,7 +15,7 @@ import { renderSheet, fixHebrewMojibake, sheetChords, guessLoop, writtenLoops, c
 import { holdAwake, releaseAwake } from '../wake.js';
 import { K, skipDeleteConfirm, setSkipDeleteConfirm } from '../config.js';
 import { listPlanned, savePlanned, loadDraft, saveDraft, hasContent, addToCurrentJam, playInCurrentJam } from '../jamdraft.js';
-import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics } from '../autolyrics.js';
+import { LS_ICON, searching, onLyricsJob, startLyricsJob, searchSongLyrics, renameSong } from '../autolyrics.js';
 import { previewFor, togglePreview, stopPreview } from '../preview.js';
 import { toastUndo, recRow, mountRecs, loadAllRecs, heroFirst, fmtSec, waveBars, fmtSize } from '../recplayer.js';
 import { startRec, stopRec, togglePause, recording, waveHTML, isRecording, onRec, elapsed as recElapsed, fmt as fmtRec, openRecSheet, recordInVoiceMemos, importRecording } from '../bgrec.js';
@@ -503,6 +503,14 @@ export async function openSong(id, opts = {}) {
         <label class="ls-f"><span>אמן / להקה</span><input class="input" data-lsartist dir="auto" value="${esc(lsQuery.artist)}"></label>`;
       if (txt) {
         const f = await db.get('songs', song.id); if (f) Object.assign(song, f);
+        // found under another name (e.g. the Hebrew one typed in the fields): the song takes that name; the old one stays for search
+        const qt = lsQuery.title.trim(), qa = lsQuery.artist.trim();
+        if (qt && qt !== song.title) {
+          await renameSong(song.id, qt, /[\u0590-\u05FF]/.test(qa) && !/[\u0590-\u05FF]/.test(song.artist || '') ? qa : '');
+          const g = await db.get('songs', song.id); if (g) Object.assign(song, g);
+          const h = m.querySelector('.sm-tt h2'); if (h) h.textContent = song.title;
+          toast(`שם השיר עודכן ל־${song.title}`);
+        }
         lsrch.innerHTML = `<i class="ls-ok">✓</i><b>נמצאו מילים לשיר</b><span class="ls-who"><bdi>"${esc(lsQuery.title)}"</bdi>${lsQuery.artist ? ` של <bdi>${esc(lsQuery.artist)}</bdi>` : ''}</span>`;
         setTimeout(() => { if (m.isConnected) lsClose(); }, 1300);
         return;
