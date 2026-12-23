@@ -45,7 +45,7 @@ export async function renderHome(el) {
   const recsLast = allRecs.filter(inLast), picsLast = allPics.filter(inLast);
   const recs = (recsLast.length ? recsLast : allRecs).slice(0, 4), pics = picsLast.length ? picsLast : allPics;
   
-  el.innerHTML = `
+  el.innerHTML = `<div class="home-cols"><div class="home-c1">
   ${live ? `<a class="card hero hero-big hb-live" href="#/jam"><span class="hb-beams" aria-hidden="true"><i class="bm a"></i><i class="bm b"></i></span><div class="hb-top"><span class="hb-kicker"><span class="live-dot"></span>ג׳אם בעיצומו</span></div>
     <b class="hb-title">${nowSong ? esc(nowSong.title) : 'חוזרים לנגן?'}</b><small>${nowSong ? 'מנגנים עכשיו · ' : ''}${draft.ses.entries.length + (draft.ses.now ? 1 : 0)} שירים · ${draft.ses.queue.length} בתור</small>
     <span class="btn primary hb-go">🎸 חזרה לג׳אם</span></a>`
@@ -60,6 +60,7 @@ export async function renderHome(el) {
     ${picked.length ? '' : '<p class="muted small" style="margin:10px 0 0">לוחצים ＋ ובוחרים עד 10 שירים שיופיעו כאן.</p>'}
     <div class="pk-host" data-pk-search></div>
   </section>
+  </div><div class="home-c2">
 
   <section class="tp-strip home-top home-fold home-toplist${tlOpen ? '' : ' closed'}"><div class="tp-hd"><b>הכי מנוגנים</b><a class="top-all" href="#/songs?sort=plays">לכל השירים ←</a>
     ${top.length ? `<button type="button" class="tl-chv" data-tl-toggle aria-expanded="${tlOpen}" aria-label="קיפול הרשימה">${ic('arrow-down-01')}</button>` : ''}</div>
@@ -86,7 +87,8 @@ export async function renderHome(el) {
     </div></div>
   </section>
 
-  ${statsHTML(st)}`;
+  ${statsHTML(st)}
+  </div></div>`;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the hero's numbers run up from 0 the first time home opens in a visit
