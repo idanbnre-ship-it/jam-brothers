@@ -1105,3 +1105,33 @@ body.is-recording:has(.rec-sheet) .rec-strip { z-index: 30; }
 body.is-recording .modal-backdrop:has(.song-modal) { box-sizing: border-box; padding-bottom: calc(var(--rs-h) + env(safe-area-inset-bottom) + 18px); }
 body.is-recording .song-modal.sm-tall { height: calc(100dvh - env(safe-area-inset-top) - 12px - var(--rs-h) - env(safe-area-inset-bottom) - 18px); max-height: none; }
 html.sheet-stack body.is-recording:has(.song-modal) .rec-strip { transform: none; }
+
+/* ===== desktop (wide screen with a mouse): the phone layout above is untouched; everything here lives only inside this one query ===== */
+.home-cols, .home-c1, .home-c2 { display: contents; } /* phones: the wrappers vanish, the sections stay exactly as they were */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  body { flex-direction: row; }
+  /* the tab bar becomes a rail on the right (the start side) */
+  .tabbar { order: -1; width: 92px; flex: none; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 18px 8px; border-top: 0; border-inline-end: 1px solid var(--line); height: auto; box-sizing: border-box; overflow: visible; }
+  .tabbar a { flex: none; padding: 10px 0; }
+  .tabbar .tab-pill { display: none; }
+  .tabbar.has-pill a.active { background: rgb(var(--c-violet) / .16); }
+  .tabbar a.tab-jam { margin: 6px 0; padding: 6px 0 10px; }
+  .tabbar a.tab-jam.active { background: none; }
+  #view { max-width: 720px; }
+  #view:has(.home-cols) { max-width: 1180px; }
+  /* home: actions on the start side, the nice-to-see on the other */
+  .home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .home-c1, .home-c2 { display: block; min-width: 0; }
+  body:has(#modal-root .song-modal) .home-cols { grid-template-columns: minmax(0, 1fr); }
+  /* the song card docks beside the list instead of popping over it */
+  #modal-root:has(> .modal-backdrop > .song-modal) { width: 540px; flex: none; position: relative; border-inline-start: 1px solid var(--line); }
+  #modal-root > .modal-backdrop:has(> .song-modal) { position: static; height: 100%; padding: 14px; box-sizing: border-box; background: none; align-items: stretch; animation: none; pointer-events: none; }
+  #modal-root > .modal-backdrop > .song-modal { pointer-events: auto; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 24px; animation: none; overflow-y: auto; }
+  #modal-root > .modal-backdrop > .song-modal.sm-tall { height: 100%; max-height: none; }
+  #modal-root > .modal-backdrop > .song-modal > .modal-close, #modal-root > .modal-backdrop > .song-modal .sm-grip { display: none; }
+  .scroll-shade { display: none; }
+  .rec-strip { bottom: 14px; inset-inline-start: 112px; inset-inline-end: 14px; }
+  body.is-recording:has(.song-modal):not(:has(.rec-sheet)) .rec-strip { bottom: 14px; }
+  body.is-recording .modal-backdrop:has(.song-modal) { padding-bottom: 14px; }
+  body.is-recording #modal-root > .modal-backdrop > .song-modal.sm-tall { height: calc(100% - var(--rs-h) - 14px); }
+}

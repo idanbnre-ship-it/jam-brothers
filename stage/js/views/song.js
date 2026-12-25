@@ -138,6 +138,8 @@ export async function openSong(id, opts = {}) {
   const list = opts.list || null, idx = list ? list.indexOf(id) : -1, nav = idx >= 0 && list.length > 1;
   const recDate = (m) => fmtDate(sesDate.get(m.sessionId) || (m.createdAt || '').slice(0, 10), false);
 
+  // wide screens dock the card beside the list: opening another song replaces the open one
+  if (matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches) document.querySelectorAll('#modal-root > .modal-backdrop:has(> .song-modal)').forEach((w) => w.remove());
   modal(`
     <div class="sm-hd ${song.artwork ? 'has-cov' : ''}" ${cover}>
       <div class="sm-grip" aria-hidden="true"></div>
